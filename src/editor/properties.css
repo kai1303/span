@@ -1,0 +1,87 @@
+.ed-properties {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 28px;
+  padding-inline: 8px;
+}
+.ed-properties > section {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  min-width: 0;
+  gap: 4px;
+}
+.ed-properties h2 {
+  margin: 0 0 4px;
+  font-size: 13px;
+  line-height: 20px;
+  font-weight: 500;
+  color: var(--muted);
+}
+.dm .ed-properties :is(.ds-trigger, .ed-expand),
+.dm .ed-properties .em-field > :is(input:not([hidden]), output) {
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  min-height: 28px;
+  height: auto;
+  font:
+    500 13px/20px 'Inter Variable',
+    sans-serif;
+  padding: 0 8px;
+  gap: 8px;
+  color: var(--secondary);
+  min-width: 0;
+}
+.ed-properties > section > :is(.ds-trigger, .ed-expand),
+.ed-labels > .ds-trigger:first-child {
+  margin-left: -8px;
+}
+.dm .ed-properties .ed-expand,
+.ed-properties .ds-trigger > svg:not([color]) {
+  color: var(--muted);
+}
+.dm .ed-properties .em-field > input:enabled:hover,
+.dm .ed-properties .ds-trigger[aria-expanded='true'] {
+  background: var(--subtle-hover);
+}
+.ed-extra {
+  width: 100%;
+}
+.ed-extra > div {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 4px;
+  padding-top: 6px;
+}
+.ed-extra .em-field {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+  align-items: center;
+  gap: 4px;
+}
+.ed-extra .em-field > :is([role='alert'], [role='radiogroup'], small) {
+  grid-column: 1 / -1;
+}
+.ed-extra .em-field.em-wide {
+  grid-template-columns: minmax(0, 1fr);
+}
+.ed-extra .em-field > output {
+  overflow-wrap: anywhere;
+}
+.ed-labels {
+  max-width: 100%;
+  gap: 4px;
+  flex-wrap: wrap;
+}
+.dm .ed-labels .property {
+  max-width: 100%;
+  gap: 5px;
+  background: var(--subtle);
+  color: var(--secondary);
+}
+.ed-labels .property svg {
+  width: 12px;
+  height: 12px;
+  color: var(--muted);
+}

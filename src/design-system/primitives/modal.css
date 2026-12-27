@@ -1,0 +1,110 @@
+.dm .ds-modal {
+  background: lch(9.232% 0.85 272);
+  color: lch(90.826% 1.425 272);
+  width: min(680px, 100vw - 24px);
+  max-width: none;
+  max-height: calc(100dvh - min(100px, 12dvh));
+  border: var(--hairline) solid var(--edge);
+  padding: 8px 0;
+  border-radius: 21px;
+  box-shadow:
+    0 4px 40px rgb(0 0 0 / 0.1),
+    0 3px 20px rgb(0 0 0/0.125),
+    0 3px 12px rgb(0 0 0/0.125),
+    0 2px 8px rgb(0 0 0/0.125),
+    0 1px 1px rgb(0 0 0/0.125);
+}
+.dm .ds-modal[open] {
+  display: flex;
+  flex-direction: column;
+}
+.dm .ds-modal[data-size='project'] {
+  width: min(920px, 100vw - 24px);
+  height: calc(100dvh - 100px);
+}
+.ds-modal:modal::backdrop {
+  background: rgb(0 0 0/0.4);
+}
+.ds-modal-heading,
+.ds-modal-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 20px;
+  flex: none;
+}
+.ds-modal-heading {
+  font-size: 13px;
+  font-weight: 450;
+}
+.ds-modal-heading svg {
+  width: 16px;
+  height: 16px;
+}
+.ds-modal-content {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: 0 26px 10px;
+}
+.ds-modal-footer {
+  justify-content: flex-end;
+  border-top: var(--hairline) solid var(--edge);
+}
+.dm .ds-modal[data-size='compact'] {
+  width: min(448px, 100vw - 24px);
+  border-radius: 16px;
+}
+.ds-modal[data-size='compact'] .ds-modal-content {
+  padding: 0 20px 18px;
+}
+.ds-modal[data-size='compact'] .ds-modal-heading {
+  font-size: 15px;
+  font-weight: 550;
+}
+@media (max-width: 520px) {
+  .dm .ds-modal[data-size='regular'] {
+    max-height: calc(100dvh - 24px);
+    border-radius: 16px;
+  }
+  .ds-modal[data-size='regular'] .ds-modal-content {
+    padding-inline: 18px;
+  }
+  .ds-modal:is([data-size='regular'], [data-size='compact']) :is(.ds-modal-heading, .ds-modal-footer) {
+    padding: 8px 14px;
+    gap: 6px;
+  }
+}
+
+.dm .ds-modal[data-size='corner'] {
+  --corner-gap: clamp(8px, 1.5vw, 20px);
+  position: fixed;
+  z-index: 5;
+  inset: auto var(--corner-gap) max(38px, env(safe-area-inset-bottom)) auto;
+  margin: 0;
+  width: min(490px, 100vw - 2 * var(--corner-gap));
+  max-height: min(680px, 100dvh - 56px);
+  padding: 0;
+  overflow: hidden;
+  transform-origin: right bottom;
+  border-radius: 14px;
+  box-shadow: var(--floating);
+}
+.ds-modal[data-size='corner'] > .ds-modal-heading {
+  gap: 3px;
+  padding: 9px 10px 9px 18px;
+  border-bottom: var(--hairline) solid var(--edge);
+  color: var(--muted);
+  font-size: 12px;
+}
+.ds-modal[data-size='corner'] > .ds-modal-content {
+  padding: 20px 20px 6px;
+}
+@media (max-width: 520px) {
+  .dm .ds-modal[data-size='corner'] {
+    bottom: max(8px, env(safe-area-inset-bottom));
+    max-height: calc(100dvh - 24px);
+  }
+}

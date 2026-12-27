@@ -1,0 +1,78 @@
+.ar-alert {
+  --tone: var(--warning);
+  border-radius: 8px;
+  border: 1px solid color-mix(in srgb, var(--tone) 32%, transparent);
+  background: color-mix(in srgb, var(--tone) 7%, transparent);
+  padding: 10px 12px;
+  display: flex;
+  gap: 9px;
+}
+.ar-alert[data-level='error'] {
+  --tone: var(--negative);
+}
+.ar-alert > svg {
+  flex: none;
+  color: var(--tone);
+  margin-top: 3px;
+}
+.ar-alert > div {
+  min-width: 0;
+}
+.ar-alert p + p {
+  margin-top: 6px;
+}
+.ar-mermaid,
+.ar-result {
+  padding: 10px 12px;
+  background: var(--pane);
+  border: 1px solid var(--edge);
+  border-radius: 10px;
+}
+.ar-mermaid img {
+  display: block;
+  width: 100%;
+  max-height: 380px;
+  object-fit: contain;
+}
+.ar-mermaid-frame {
+  position: fixed;
+  width: 900px;
+  height: 600px;
+  left: -10000px;
+  top: 0;
+  border: 0;
+  pointer-events: none;
+}
+.ar-carousel-controls {
+  display: flex;
+}
+.ar-carousel-controls [aria-disabled='true'] {
+  opacity: 0.35;
+  cursor: default;
+}
+.ar-carousel-track {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  padding: 6px 0;
+  scrollbar-width: thin;
+}
+.ar-carousel-track article {
+  scroll-snap-align: start;
+  flex: 1 0 min(82%, 265px);
+  min-width: 0;
+}
+.ar-carousel-track h5 {
+  margin-bottom: 4px;
+  font-size: 13px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .ar-carousel-track {
+    scroll-behavior: smooth;
+  }
+}
+
+.ar-carousel > .line {
+  justify-content: space-between;
+}

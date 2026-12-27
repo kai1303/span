@@ -1,0 +1,345 @@
+.ops {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  container-type: inline-size;
+  font-size: 13px;
+  color: var(--secondary);
+}
+.ops h1,
+.ops h2,
+.ops p,
+.ops dl,
+.ops dd {
+  margin: 0;
+}
+.ops h1 {
+  font-weight: 550;
+  font-size: 23px;
+  letter-spacing: -0.65px;
+  color: var(--text);
+  overflow-wrap: anywhere;
+}
+.ops h2 {
+  font-size: 14px;
+  letter-spacing: -0.18px;
+  font-weight: 550;
+}
+.ops h1 small,
+.ops h2 small {
+  margin-left: 6px;
+  font-weight: 400;
+  font-size: 13px;
+  letter-spacing: 0;
+}
+.ops p,
+.ops small,
+.ops dt {
+  color: var(--muted);
+  line-height: 1.5;
+}
+.ops p {
+  margin-top: 5px;
+}
+.ops .ops-line {
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.ops .ops-filters {
+  gap: 7px;
+}
+.ops-filters .ds-search {
+  width: min(255px, 100%);
+  margin-right: auto;
+}
+.ops-filters .ds-search input {
+  width: 100%;
+}
+.ops-filters button {
+  max-width: 220px;
+}
+.ops .ops-block,
+.ops-list,
+.dora-chart {
+  border: 1px solid var(--edge);
+  border-radius: 10px;
+  overflow: hidden;
+}
+.ops .ops-block {
+  display: grid;
+  gap: 16px;
+  padding: 18px;
+}
+.ops .ops-row {
+  display: grid;
+  grid-template-columns: minmax(130px, 1.5fr) minmax(95px, 1fr) 1fr 0.82fr 1.15fr 1.22fr 14px;
+  gap: 10px;
+  align-items: center;
+  width: 100%;
+  min-height: 46px;
+  border-top: 1px solid var(--edge);
+  text-align: left;
+  padding: 6px 14px;
+  color: var(--secondary);
+  font-size: 13px;
+}
+.ops .ops-row > span,
+.ops .ops-proof > * {
+  min-width: 0;
+}
+.ops .ops-row > span:first-child svg,
+.ops .ops-proof svg {
+  color: var(--accent-icon);
+  flex: none;
+}
+.ops .ops-row > svg {
+  color: var(--muted);
+  opacity: 0.6;
+}
+.ops strong {
+  font-weight: 510;
+  color: var(--text);
+}
+.ops .ops-row.ops-head {
+  background: var(--surface);
+  min-height: 34px;
+  font-size: 12px;
+  color: var(--muted);
+  border: 0;
+}
+.ops .ops-list > .quiet,
+.ops-evidence > .quiet {
+  margin: 10px;
+}
+.ops .ops-alert {
+  border: 1px solid #eb857635;
+  background: #eb85760a;
+  color: #eb998d;
+  padding: 12px;
+  border-radius: 8px;
+  font-size: 13px;
+}
+.ops dl {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 18px;
+}
+.ops dt {
+  font-size: 12px;
+  margin-bottom: 6px;
+}
+.ops dd {
+  overflow-wrap: anywhere;
+}
+.ops dd .quiet {
+  padding: 0;
+  color: var(--accent-icon);
+}
+.ops .ops-body {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  color: var(--secondary);
+}
+.em-field .ops-time {
+  display: grid;
+  grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+}
+.ops-time > * {
+  min-width: 0;
+}
+.dm .em-head .ds-switcher {
+  width: 142px;
+  flex-shrink: 0;
+}
+@media (max-width: 600px) {
+  .dm .em-head:has(.ds-switcher) > .clip {
+    display: none;
+  }
+}
+
+.ops-time button {
+  max-width: 100%;
+}
+.dm .ops .dora-period {
+  margin-left: auto;
+  width: min(280px, 100%);
+}
+.dm .ops .dora-metrics {
+  width: 100%;
+}
+.dora-results {
+  display: grid;
+  gap: 20px;
+  grid-template-columns: minmax(0, 1fr);
+}
+.dora-chart {
+  display: grid;
+  grid-template-columns: minmax(230px, 26%) minmax(0, 1fr);
+  align-items: center;
+  gap: 18px;
+  padding: 20px 22px 18px;
+}
+.dora-number {
+  display: block;
+  font-size: 36px;
+  line-height: 1.4;
+  margin: 6px 0;
+  letter-spacing: -1.3px;
+  font-variant-numeric: tabular-nums;
+}
+.dora-number small {
+  font-size: 18px;
+  letter-spacing: -0.3px;
+}
+.ops .dora-comparison {
+  color: var(--muted);
+  font-size: 12px;
+  gap: 5px;
+}
+.dora-comparison[data-improved='true'] svg {
+  color: var(--positive);
+}
+.dora-comparison[data-improved='false'] svg {
+  color: var(--negative);
+}
+.ops .dora-chart p {
+  margin-top: 16px;
+  color: var(--secondary);
+}
+.dora-plot > small {
+  display: block;
+  margin: 0 0 8px 40px;
+  font-size: 12px;
+}
+.ops-evidence > p {
+  margin-bottom: 12px;
+}
+.ops .ops-proof {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) 132px;
+  gap: 24px;
+  border-bottom: 1px solid var(--edge);
+}
+.ops .ops-proof > button:first-child {
+  display: grid;
+  grid-template-columns: 20px 1fr 1.5fr 1fr;
+  gap: 9px;
+  text-align: left;
+  padding: 14px 6px;
+  font-size: 13px;
+}
+.ops-proof strong {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ops-proof .end {
+  margin-left: 0;
+  font-size: 12px;
+}
+.ops-proof .ops-related {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 4px;
+}
+.ops-proof .ops-related button.quiet {
+  display: block;
+  text-align: left;
+  max-width: 100%;
+  text-overflow: ellipsis;
+  color: var(--accent-icon);
+  font-size: 13px;
+}
+.ops-proof > span {
+  grid-column: 3;
+  text-align: right;
+}
+@container (max-width:940px) {
+  .ops .ops-row {
+    grid-template-columns: 1.3fr 1fr 0.85fr 1fr 1fr;
+  }
+  .ops .ops-row > :nth-child(3),
+  .ops .ops-row > svg {
+    display: none;
+  }
+  .ops .ops-proof {
+    grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) 110px;
+    gap: 8px;
+  }
+  .ops .ops-proof > button:first-child {
+    grid-template-columns: 16px 1fr 1.4fr 100px;
+    gap: 5px;
+  }
+}
+@container (max-width:740px) {
+  .ops .ops-row {
+    grid-template-columns: 1.35fr 1fr 1fr;
+  }
+  .ops .ops-row > :nth-child(4),
+  .ops .ops-row > :nth-child(5) {
+    display: none;
+  }
+  .ops .ops-proof {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 0;
+  }
+  .ops .ops-proof > span {
+    grid-area: 1 / 2;
+    font-size: 12px;
+  }
+  .ops-proof .ops-related {
+    grid-area: 2 / 1 / 3 / 3;
+    margin: -5px 0 8px 20px;
+  }
+  .dora-chart {
+    grid-template-columns: minmax(0, 1fr);
+    padding: 16px;
+  }
+  .dora-plot > small {
+    margin-left: 0;
+  }
+  .dm .ops .dora-period {
+    margin-left: 0;
+  }
+}
+@container (max-width:570px) {
+  .dora-metrics .ds-segment svg,
+  .ops-proof .end {
+    display: none;
+  }
+  .ops .ops-proof > button:first-child {
+    grid-template-columns: 16px 1fr 1.3fr;
+  }
+}
+@container (max-width:420px) {
+  .dora-metrics .ds-segment svg {
+    display: block;
+  }
+  .dora-metrics .ds-segment-label {
+    display: none;
+  }
+}
+@container (max-width:480px) {
+  .ops .ops-row {
+    grid-template-columns: 1fr auto;
+    gap: 4px;
+    padding: 10px;
+  }
+  .ops .ops-row > :nth-child(2) {
+    grid-area: 2/1;
+    font-size: 12px;
+    color: var(--muted);
+  }
+  .ops .ops-row > :nth-child(6) {
+    grid-area: 1/2/3/3;
+  }
+  .ops .ops-row.ops-head {
+    display: none;
+  }
+  .ops .ops-alert span {
+    display: none;
+  }
+  .ops-filters .ds-search {
+    width: 100%;
+  }
+}

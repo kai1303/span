@@ -1,0 +1,134 @@
+.sh-directory .sh-tools {
+  padding: 6px 0 14px;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.sh-tools .ds-search {
+  flex: 1 1 90px;
+  max-width: 220px;
+}
+.sh-tools .ds-search input {
+  width: 100%;
+  min-width: 0;
+}
+.sh-directory .sh-matrix {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1px;
+  background: var(--stroke);
+}
+.sh-quadrant {
+  min-width: 0;
+  padding: 13px 15px;
+  background: var(--surface);
+}
+.sh-quadrant > small {
+  display: block;
+  margin-top: 3px;
+  font-size: 11px;
+}
+.sh-quadrant[data-empty] h2 {
+  color: var(--muted);
+}
+.sh-unassessed {
+  grid-column: 1 / -1;
+}
+.sh-person {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: 5px 10px;
+  align-items: center;
+  text-align: left;
+  width: 100%;
+  padding: 10px;
+  border-radius: 7px;
+}
+.sh-quadrant .sh-person {
+  background: var(--subtle);
+  margin-top: 9px;
+}
+.sh-directory .sh-person:is(:hover, :focus-visible) {
+  background: var(--subtle-hover);
+}
+.sh-person .ds-initials {
+  width: 28px;
+  height: 28px;
+}
+.sh-identity,
+.sh-contact {
+  display: grid;
+  gap: 3px;
+  min-width: 0;
+}
+.sh-identity > span {
+  font-weight: 500;
+  gap: 4px;
+}
+.sh-person small {
+  font-size: 11px;
+}
+.sh-arrow {
+  grid-area: 1 / -2;
+  color: var(--muted);
+}
+.sh-contact,
+.sh-alerts,
+.sh-engagement {
+  grid-column: 2 / -1;
+}
+.sh-contact .line {
+  gap: 5px;
+}
+.sh-contact svg {
+  width: 12px;
+}
+.sh-alerts {
+  display: flex;
+  gap: 4px 12px;
+  flex-wrap: wrap;
+}
+.sh-alerts small {
+  color: var(--negative);
+}
+.sh-alerts .sh-due {
+  color: var(--warning);
+}
+.sh-list {
+  border-top: 1px solid var(--stroke);
+}
+.sh-list .sh-person {
+  border-radius: 0;
+  border-bottom: 1px solid var(--stroke);
+}
+@container review (min-width: 660px) {
+  .sh-list .sh-person {
+    grid-template-columns: auto minmax(0, 1.2fr) 105px minmax(0, 1fr) 155px auto;
+  }
+  .sh-list .sh-engagement {
+    grid-column: 3;
+  }
+  .sh-list .sh-contact {
+    grid-column: 4;
+  }
+  .sh-list .sh-alerts {
+    grid-column: 5;
+    justify-content: end;
+  }
+}
+@container review (max-width: 525px) {
+  .sh-directory .sh-matrix {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .sh-quadrant[data-empty] {
+    padding-block: 8px;
+  }
+  .sh-quadrant[data-empty] > small {
+    display: none;
+  }
+  .sh-directory .sh-tools .cr-filter {
+    order: 0;
+  }
+  .sh-tools .ds-search {
+    max-width: none;
+  }
+}

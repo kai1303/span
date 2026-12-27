@@ -1,0 +1,85 @@
+.ds-activity {
+  margin-top: 34px;
+}
+.ds-activity h2 {
+  font-size: 15px;
+  line-height: 23px;
+  font-weight: 600;
+  margin-bottom: 18px;
+}
+.ds-activity-event,
+.ds-activity time {
+  color: var(--muted);
+  font-size: 12px;
+}
+.ds-activity-event {
+  padding: 6px 0 6px 23px;
+  position: relative;
+  overflow-wrap: anywhere;
+}
+.ds-activity-event:before {
+  content: '';
+  position: absolute;
+  left: 6px;
+  top: 12px;
+  background: var(--dim);
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+}
+.ds-activity-event + .ds-activity-event:after {
+  content: '';
+  position: absolute;
+  left: 8.5px;
+  top: -10px;
+  height: 20px;
+  width: 1px;
+  background: var(--edge);
+}
+.ds-activity-comment,
+.ds-activity-compose {
+  margin: 14px 0;
+  padding: 14px 16px;
+  border: 1px solid var(--edge);
+  border-radius: 10px;
+  background: var(--surface);
+  color: var(--secondary);
+}
+.ds-activity-comment .line {
+  font-weight: 550;
+}
+.ds-activity-comment time {
+  font-weight: 450;
+}
+.ds-activity-comment p {
+  margin-top: 10px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font-size: 14px;
+  line-height: 22px;
+}
+.ds-activity-compose {
+  align-items: flex-end;
+  padding: 10px 12px 10px 16px;
+}
+.ds-activity-compose:focus-within {
+  border-color: var(--overlay-edge);
+}
+.dm .ds-activity-compose textarea {
+  flex: 1;
+  resize: none;
+  field-sizing: content;
+  padding: 4px 0;
+  min-height: 28px;
+  max-height: 250px;
+  line-height: 20px;
+  font-size: 14px;
+  outline: none;
+}
+.ds-activity-compose textarea::placeholder {
+  color: var(--muted);
+}
+.dm .ds-activity-compose .icon:enabled {
+  background: var(--accent);
+  color: var(--accent-text);
+}

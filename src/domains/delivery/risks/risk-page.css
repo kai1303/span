@@ -1,0 +1,126 @@
+.rk-page .rk-tools {
+  flex-wrap: wrap;
+  padding: 6px 0 14px;
+  gap: 6px;
+}
+.rk-tools .ds-search {
+  min-width: 90px;
+  flex: 1 1 100px;
+  max-width: 195px;
+}
+.rk-tools input {
+  min-width: 0;
+  width: 100%;
+}
+.rk-tools .cr-filter {
+  max-width: min(160px, 100%);
+}
+.rk-content {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: start;
+  gap: 12px;
+}
+.rk-content:has(.rv-details) {
+  grid-template-columns: minmax(0, 1fr) 318px;
+}
+.rk-view {
+  min-width: 0;
+  container: risks / inline-size;
+}
+.rk-page [role='alert'],
+.rk-due[data-late] {
+  color: var(--negative);
+}
+.rk-due {
+  font-size: 12px;
+  white-space: nowrap;
+  color: var(--muted);
+}
+.rk-name {
+  display: grid;
+  gap: 3px;
+  min-width: 0;
+  text-align: left;
+}
+.rk-name > span {
+  font-weight: 500;
+  color: var(--text);
+}
+.rk-name .line {
+  min-width: 0;
+  gap: 4px;
+  font-size: 11px;
+}
+.rk-name .line span:last-child:not(:only-of-type) {
+  flex-shrink: 2;
+}
+.rk-name svg {
+  width: 12px;
+  height: 12px;
+  color: var(--muted);
+}
+.rk-name > span svg {
+  margin-right: 5px;
+}
+.rk-page .rk-owner {
+  min-width: 0;
+  gap: 6px;
+  font-size: 12px;
+}
+.rk-owner .ds-initials {
+  width: 20px;
+  height: 20px;
+}
+.rk-content [aria-expanded='true']:is(.rk-row, .rk-card, .rk-node) {
+  background: var(--subtle-selected);
+}
+@container review (max-width:790px) {
+  .rk-content:has(.rv-details) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@container review (max-width:650px) {
+  .rk-tools .cr-filter {
+    padding-inline: 6px;
+    max-width: 110px;
+  }
+  .rk-tools .ds-search {
+    max-width: none;
+  }
+}
+@container review (max-width:525px) {
+  .rk-page .rk-tools {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+  .rk-tools .ds-search {
+    grid-area: 1/1/2/-1;
+    margin-right: 108px;
+  }
+  .rk-tools .ds-switcher {
+    grid-area: 1/1/2/-1;
+    justify-self: end;
+  }
+  .rk-tools .cr-filter {
+    max-width: none;
+    min-width: 0;
+  }
+  .rk-page .rk-tools .cr-filter {
+    order: 0;
+  }
+  .rk-tools:has(.quiet) .ds-search {
+    margin-right: 140px;
+  }
+  .rk-tools .quiet {
+    grid-area: 1/1/2/-1;
+    justify-self: end;
+    margin-right: 106px;
+  }
+}
+
+@container review (max-width:350px) {
+  .rk-page .rk-tools {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}

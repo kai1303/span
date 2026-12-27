@@ -1,0 +1,158 @@
+.dm .ds-time-trigger {
+  font-variant-numeric: tabular-nums;
+  gap: 7px;
+}
+.ds-time-trigger svg.end {
+  width: 13px;
+  color: var(--muted);
+  transition: transform 150ms;
+}
+.ds-time-trigger[aria-expanded='true'] svg.end {
+  transform: rotate(180deg);
+}
+.dm .ds-time-picker {
+  --row: 34px;
+  width: 244px;
+  border-radius: 10px;
+  font-variant-numeric: tabular-nums;
+}
+.ds-time-header,
+.ds-time-footer {
+  gap: 7px;
+  padding: 10px 12px;
+  font-size: 12px;
+  font-weight: 500;
+}
+.ds-time-header {
+  border-bottom: var(--hairline) solid var(--overlay-edge);
+}
+.ds-time-header svg {
+  width: 15px;
+  color: var(--overlay-muted);
+}
+.dm .ds-time-header input.ds-input {
+  margin-left: auto;
+  width: 72px;
+  height: 29px;
+  text-align: center;
+  padding: 2px;
+  font-variant-numeric: tabular-nums;
+}
+.ds-time-labels,
+.ds-time-columns {
+  display: grid;
+  position: relative;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  text-align: center;
+  margin-inline: 9px;
+}
+.ds-time-labels {
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--overlay-muted);
+  margin-block: 11px 2px;
+}
+.ds-time-columns::before,
+.ds-time-columns::after {
+  content: '';
+  position: absolute;
+  pointer-events: none;
+  inset: calc(2 * var(--row)) 0;
+  background: color-mix(in srgb, var(--accent) 22%, var(--raised));
+  border-radius: 7px;
+}
+.ds-time-columns::after {
+  content: ':';
+  display: grid;
+  place-items: center;
+  background: transparent;
+  color: var(--accent-icon);
+  font-size: 16px;
+  font-weight: 600;
+}
+.ds-time-wheel {
+  position: relative;
+  height: calc(5 * var(--row));
+  overflow: hidden auto;
+  overscroll-behavior: contain;
+  scroll-snap-type: y mandatory;
+  scrollbar-width: none;
+  overflow-anchor: none;
+  user-select: none;
+  touch-action: pan-y pinch-zoom;
+  mask-image: linear-gradient(transparent, black 32%, black 68%, transparent);
+}
+.ds-time-wheel::-webkit-scrollbar {
+  display: none;
+}
+.ds-time-wheel::before,
+.ds-time-wheel::after {
+  content: '';
+  display: block;
+  height: calc(2 * var(--row));
+}
+.dm .ds-time-wheel:focus-visible {
+  outline: none;
+  box-shadow: inset 0 0 0 1px var(--accent);
+  border-radius: 7px;
+}
+.ds-time-wheel [role='option'] {
+  height: var(--row);
+  display: grid;
+  place-items: center;
+  scroll-snap-align: center;
+  cursor: pointer;
+  font-size: 14px;
+  border-radius: 7px;
+  font-weight: 470;
+}
+.ds-time-wheel [aria-selected='true'] {
+  color: var(--text);
+  font-weight: 620;
+}
+.ds-time-wheel [role='option']:hover {
+  background: var(--subtle);
+}
+.ds-time-footer {
+  margin-top: 8px;
+  border-top: var(--hairline) solid var(--overlay-edge);
+}
+.ds-time-footer small {
+  font-size: 11px;
+  color: var(--negative);
+}
+.dm .ds-time-presets {
+  width: min(168px, 100%);
+  font-variant-numeric: tabular-nums;
+}
+@media (max-width: 540px) {
+  .dm .ds-time-picker {
+    --row: 44px;
+    inset: auto 0 0 !important;
+    width: 100%;
+    max-width: 100%;
+    border-radius: 16px 16px 0 0;
+    padding: 3px 8px env(safe-area-inset-bottom);
+  }
+  .ds-time-picker::backdrop {
+    background: rgb(0 0 0 / 0.35);
+  }
+  .ds-time-wheel [role='option'] {
+    font-size: 17px;
+  }
+  .dm .ds-time-header input.ds-input {
+    font-size: 16px;
+    height: 34px;
+  }
+  .ds-time-footer button {
+    min-height: 36px;
+  }
+  .dm .ds-time-presets {
+    width: min(184px, 100%);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ds-time-trigger svg.end {
+    transition: none;
+  }
+}

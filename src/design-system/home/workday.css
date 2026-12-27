@@ -1,0 +1,191 @@
+.nu-overview {
+  padding: 12px 20px 10px;
+  border-bottom: 1px solid var(--stroke);
+}
+.nu-head,
+.nu-readout,
+.nu-date,
+.nu-inspect,
+.nu-summary,
+.nu-warning {
+  display: flex;
+  align-items: center;
+}
+.nu-head {
+  gap: 12px;
+  min-height: 26px;
+}
+.nu-readout {
+  flex: 1;
+  position: relative;
+  min-width: 0;
+  gap: 16px;
+}
+.nu-date,
+.nu-inspect {
+  gap: 8px;
+  color: var(--muted);
+  font-size: 12px;
+  white-space: nowrap;
+}
+.nu-date h2 {
+  color: var(--secondary);
+  font-size: 14px;
+  font-weight: 520;
+  letter-spacing: -0.2px;
+}
+.nu-inspect {
+  min-width: 0;
+  margin-left: auto;
+}
+.nu-inspect::before {
+  content: '';
+  width: 6px;
+  height: 6px;
+  flex: none;
+  background: var(--tone);
+  border-radius: 50%;
+}
+.nu-inspect strong {
+  color: var(--secondary);
+  font-weight: 510;
+}
+.nu-ruler {
+  margin: 27px 14px 6px;
+  position: relative;
+}
+.nu-ruler::before {
+  content: '';
+  position: absolute;
+  inset: 50% 0 auto;
+  height: 1px;
+  background: var(--stroke);
+}
+.nu-tick,
+.nu-now {
+  position: absolute;
+  pointer-events: none;
+  width: 1px;
+  inset-block: 4px;
+  background: var(--edge);
+}
+.nu-tick time {
+  position: absolute;
+  top: -24px;
+  transform: translateX(-50%);
+  color: var(--muted);
+  font-size: 11px;
+}
+.nu-now {
+  background: var(--negative);
+  inset-block: 0;
+}
+.nu-now::before {
+  content: '';
+  position: absolute;
+  left: -2px;
+  top: -1px;
+  width: 5px;
+  height: 5px;
+  background: inherit;
+  border-radius: 50%;
+}
+.nu-booking,
+.nu-gap {
+  position: absolute;
+  display: grid;
+  align-items: center;
+  grid-template-columns: minmax(0, 1fr);
+  border-radius: 5px;
+}
+.nu-overview :is(.nu-booking, .nu-gap):focus-visible {
+  outline: 1px solid var(--accent-icon);
+  outline-offset: 1px;
+}
+.nu-bar,
+.nu-plan {
+  margin-inline: 1px;
+  pointer-events: none;
+  border-radius: 4px;
+}
+.nu-bar {
+  background: var(--tone);
+}
+.nu-gap {
+  container: opening / inline-size;
+}
+.nu-plan {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  white-space: nowrap;
+  overflow: hidden;
+  background: color-mix(in srgb, var(--accent-icon) 13%, var(--pane));
+  color: var(--link);
+  font-size: 11px;
+  font-weight: 510;
+}
+.nu-plan svg,
+.nu-warning svg {
+  width: 12px;
+  height: 12px;
+}
+@container opening (width < 112px) {
+  .nu-plan span {
+    display: none;
+  }
+}
+.nu-summary {
+  min-height: 24px;
+  flex-wrap: wrap;
+  gap: 4px 17px;
+  font-size: 11px;
+  color: var(--muted);
+}
+.nu-summary strong {
+  font-weight: 480;
+  color: var(--secondary);
+}
+.nu-warning {
+  color: var(--warning);
+  gap: 5px;
+  font-size: 11px;
+}
+.nu-summary button {
+  margin-left: auto;
+  margin-right: -5px;
+  border-radius: 5px;
+  padding: 4px 5px;
+}
+@container (max-width: 660px) {
+  .nu-overview {
+    padding: 10px 14px 8px;
+  }
+  .nu-readout[data-active='true'] .nu-date {
+    visibility: hidden;
+  }
+  .nu-inspect {
+    position: absolute;
+    inset-inline: 0;
+    font-size: 11px;
+    gap: 5px;
+  }
+  .nu-tick:nth-child(even) time {
+    display: none;
+  }
+}
+@container (max-width: 420px) {
+  .nu-summary {
+    column-gap: 10px;
+  }
+  .nu-inspect .nu-warning {
+    display: none;
+  }
+  .nu-summary button {
+    margin-left: 0;
+  }
+  .nu-date h2 {
+    font-size: 13px;
+  }
+}

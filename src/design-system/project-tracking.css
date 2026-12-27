@@ -1,0 +1,147 @@
+.vx-cap {
+  font-size: 13px;
+  font-weight: 530;
+  min-height: 30px;
+  margin-bottom: 6px;
+}
+.vx-cap small,
+.vx-stone small,
+.vx-graph small,
+.vx-resource small,
+.vx-update small {
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 450;
+  white-space: nowrap;
+}
+.vx-stone {
+  margin-top: 6px;
+  gap: 4px;
+}
+.vx-stone > .line,
+.vx-resource {
+  flex: 1;
+  min-width: 0;
+  text-align: left;
+  padding: 6px 5px;
+  border-radius: 6px;
+}
+.vx-resource {
+  width: 100%;
+  color: var(--secondary);
+}
+.vx-resource small {
+  max-width: 40%;
+}
+.vx-stone svg,
+.vx-resource svg,
+.vx-preview svg {
+  flex: none;
+  width: 15px;
+  height: 15px;
+  color: var(--muted);
+}
+.vx-stone[data-done='true'] svg {
+  color: var(--positive);
+}
+.vx-stone[data-done='true'] .clip {
+  color: var(--muted);
+  text-decoration: line-through;
+}
+.vx-hover {
+  display: block;
+  min-width: 0;
+  max-width: 100%;
+}
+.dm .vx-preview {
+  display: grid;
+  gap: 10px;
+  width: 275px;
+  padding: 14px 16px;
+  pointer-events: none;
+  white-space: normal;
+}
+.vx-preview strong {
+  font-size: 13px;
+  font-weight: 540;
+}
+.vx-preview small {
+  color: var(--muted);
+  font-size: 12px;
+}
+.vx-graph,
+.vx-miles,
+.vx-resources,
+.vx-update {
+  min-width: 0;
+  font-size: 13px;
+}
+.vx-key {
+  font-size: 12px;
+  color: var(--secondary);
+  gap: 14px;
+}
+.vx-key span:before {
+  content: '';
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  margin-right: 6px;
+  border-radius: 50%;
+  background: var(--accent-icon);
+}
+.vx-key span + span:before {
+  background: var(--positive);
+}
+.vx-plot {
+  position: relative;
+  height: 118px;
+  margin: 10px 9px;
+  background: repeating-linear-gradient(to top, var(--edge) 0 0.5px, transparent 0.5px 25%);
+}
+.dm .vx-plot svg {
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  position: absolute;
+  inset: 0;
+}
+.vx-plot button {
+  position: absolute;
+  inset-block: 0;
+  translate: -50% 0;
+  width: 16px;
+}
+.vx-plot button[data-focus='true'] {
+  background: linear-gradient(90deg, transparent 48%, var(--overlay-edge) 48% 52%, transparent 52%);
+}
+.vx-plot i {
+  position: absolute;
+  left: 50%;
+  translate: -50% -50%;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--accent-icon);
+  box-shadow: 0 0 0 1px var(--pane);
+}
+.vx-plot i + i {
+  background: var(--positive);
+}
+.vx-plot button[data-focus='true'] i {
+  width: 9px;
+  height: 9px;
+}
+.vx-update {
+  display: grid;
+  gap: 7px;
+  padding: 10px 12px;
+  border: var(--hairline) solid var(--edge);
+  border-radius: 9px;
+  background: var(--surface);
+  margin: 6px 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font-size: 13px;
+  color: var(--secondary);
+}

@@ -1,0 +1,74 @@
+.it-tools,
+.it-activity,
+.it-child,
+.it-page {
+  --it-muted: lch(61.803% 1.2 272);
+  --it-icon: lch(61.803% 1.2 272);
+  --it-text: lch(90.451% 1.2 272);
+  --it-line: lch(16.793% 1.93 272);
+  --it-fill: lch(9.232% 0.85 272);
+}
+.it-tools {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  margin-left: -6px;
+  min-height: 28px;
+}
+.dm .it-icon {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  height: 28px;
+  width: 28px;
+  padding: 0;
+  color: var(--it-icon);
+  border-radius: 50%;
+}
+.dm .it-icon svg {
+  width: 14px;
+  height: 14px;
+}
+.dm .it-icon:is(:hover, :focus-visible, [aria-expanded='true']) {
+  color: var(--it-text);
+  background: var(--nav-hover);
+}
+.dm .it-fail {
+  color: var(--negative);
+  max-width: 180px;
+  font-size: 12px;
+}
+.dm .it-emojis {
+  padding: 9px;
+  width: min(320px, 95vw);
+}
+.it-grid {
+  display: grid;
+  grid-template-columns: repeat(8, 1fr);
+  max-height: min(290px, 42dvh);
+  overflow: auto;
+  margin-top: 8px;
+}
+.it-grid button {
+  border-radius: 6px;
+  height: 34px;
+  font-size: 20px;
+}
+.it-grid button:hover {
+  background: var(--nav-hover);
+}
+.dm .it-watch {
+  width: 255px;
+  padding: 12px;
+}
+.it-watch .line {
+  margin: 10px auto;
+  gap: 6px;
+}
+.it-watch .quiet {
+  margin-left: auto;
+}
+.it-watch small {
+  display: block;
+  color: var(--it-muted);
+}

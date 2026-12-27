@@ -1,0 +1,63 @@
+.ds-table {
+  width: 100%;
+  table-layout: fixed;
+  border-collapse: collapse;
+  text-align: left;
+}
+.ds-table th,
+.ds-table td {
+  padding: 10px;
+  border-block: var(--hairline) solid var(--stroke);
+  font-weight: 450;
+  overflow-wrap: anywhere;
+}
+.ds-table thead th {
+  font-size: 12px;
+  padding-block: 8px;
+  background: var(--surface);
+  color: var(--muted);
+}
+.ds-table tbody tr:is(:hover, :focus-within) {
+  background: var(--subtle);
+}
+@container (max-width: 580px) {
+  .ds-table,
+  .ds-table tbody,
+  .ds-table tbody tr {
+    display: block;
+  }
+  .ds-table thead {
+    position: absolute;
+    clip-path: inset(50%);
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+  }
+  .ds-table tbody tr {
+    border-top: 1px solid var(--stroke);
+    padding-block: 12px;
+  }
+  .ds-table tbody th,
+  .ds-table tbody td {
+    display: grid;
+    width: 100%;
+    border: 0;
+    padding: 2px 6px;
+    align-items: center;
+  }
+  .ds-table tbody th {
+    padding-bottom: 8px;
+  }
+  .ds-table tbody td {
+    grid-template-columns: 95px minmax(0, 1fr);
+    min-height: 30px;
+  }
+  .ds-table td::before {
+    content: attr(data-label);
+    color: var(--muted);
+  }
+  .ds-table td > * {
+    grid-column: 2;
+    justify-self: start;
+  }
+}

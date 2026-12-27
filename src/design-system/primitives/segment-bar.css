@@ -1,0 +1,23 @@
+.ds-segments {
+  display: flex;
+}
+.ds-segments button {
+  height: 28px;
+  min-width: 0;
+  padding: 0;
+  display: grid;
+  align-items: center;
+  color: var(--accent-icon);
+}
+.ds-segments button:before {
+  content: '';
+  height: 9px;
+  border-radius: 2px;
+  background: currentColor;
+}
+.ds-segments button:is(:hover, :focus-visible) {
+  filter: brightness(1.3);
+}
+.ds-segments button[data-tone='negative'] {
+  color: var(--negative);
+}

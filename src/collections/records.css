@@ -1,0 +1,88 @@
+.cr-list {
+  container-type: inline-size;
+}
+.cr-row {
+  padding: 0 9px;
+  min-height: 50px;
+  border-top: 1px solid var(--stroke);
+  gap: 15px;
+}
+.cr-row:hover {
+  background: var(--subtle);
+}
+.cr-name {
+  flex: 1;
+  align-self: stretch;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  text-align: left;
+  padding: 7px 0;
+  color: var(--secondary);
+}
+.cr-name > span,
+.cr-name > small {
+  max-width: 100%;
+}
+.cr-name > small {
+  font-size: 11px;
+  color: var(--muted);
+}
+.cr-name [data-health='On track'] {
+  color: var(--positive);
+}
+.cr-name [data-health='At risk'] {
+  color: var(--warning);
+}
+.cr-name [data-health='Off track'],
+.cr-date[data-late='true'] {
+  color: var(--negative);
+}
+.cr-ref {
+  max-width: 18%;
+  font-size: 12px;
+  color: var(--muted);
+  text-align: left;
+}
+.cr-ref:hover,
+.cr-name:hover {
+  color: var(--text);
+}
+.cr-ref:hover {
+  text-decoration: underline;
+}
+.cr-row > .state {
+  min-width: 94px;
+}
+.cr-toggle {
+  cursor: pointer;
+  display: grid;
+  place-items: center;
+  min-width: 20px;
+  height: 32px;
+}
+
+.cr-date {
+  min-width: 46px;
+  text-align: right;
+  font-size: 11px;
+}
+@container (max-width:620px) {
+  .cr-row > .state {
+    min-width: 14px;
+    font-size: 0;
+    gap: 0;
+  }
+  .cr-row {
+    gap: 8px;
+    padding: 0 3px;
+  }
+  .cr-ref {
+    max-width: 21%;
+  }
+}
+@container (max-width:440px) {
+  .cr-ref {
+    display: none;
+  }
+}

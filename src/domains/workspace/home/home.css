@@ -1,0 +1,51 @@
+@import './panels.css';
+@import './signals.css';
+.em-home {
+  container-type: inline-size;
+  min-width: 0;
+}
+.eh-today,
+.eh-panels {
+  display: grid;
+  gap: 16px;
+}
+.eh-today {
+  grid-template-columns: minmax(670px, 2fr) minmax(280px, 1fr);
+}
+.eh-planner {
+  min-width: 0;
+}
+.eh-panels {
+  margin-top: 14px;
+  align-items: start;
+  gap: 12px;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+@container (max-width:966px) {
+  .eh-today {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .eh-today .eh-content {
+    flex: auto;
+    min-height: initial;
+  }
+  .eh-today .ds-empty {
+    position: static;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+}
+@container (max-width:844px) {
+  .eh-panels {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .eh-panels > .eh-panel:last-child {
+    grid-column: 1/-1;
+  }
+}
+@container (max-width:564px) {
+  .eh-panels {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

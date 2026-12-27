@@ -1,0 +1,48 @@
+.gallery-activity {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.12fr);
+  align-items: start;
+  gap: 28px;
+  padding: 20px;
+}
+.gallery-activity .ga-title {
+  justify-content: space-between;
+  margin-bottom: 14px;
+  flex-wrap: wrap;
+}
+.gallery-activity .rv-details {
+  margin-block: 10px;
+  border-radius: 8px;
+}
+.gallery-activity .rv-details p {
+  color: var(--secondary);
+  margin-block: 10px;
+  line-height: 1.5;
+}
+.gallery-activity .rv-details a {
+  color: var(--accent-icon);
+}
+.gallery-activity .ds-activity {
+  margin-top: 0;
+  max-height: 400px;
+  overflow: auto;
+  padding: 2px;
+}
+.gallery-activity form {
+  display: grid;
+  gap: 12px;
+  margin-top: 16px;
+}
+.gallery-activity .ds-activity-compose {
+  margin-bottom: 0;
+}
+@media (max-width: 750px) {
+  .gallery-activity {
+    grid-template-columns: minmax(0, 1fr);
+    padding: 14px;
+    gap: 22px;
+  }
+  #activity .lib-head {
+    flex-wrap: wrap;
+  }
+}

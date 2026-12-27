@@ -1,0 +1,105 @@
+.rk-list {
+  border: 1px solid var(--stroke);
+  border-radius: 11px;
+  padding: 0 6px 4px;
+}
+.rk-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 92px minmax(106px, 16%) 110px 100px;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  text-align: left;
+  padding: 0 10px;
+}
+.rk-head button {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  min-height: 34px;
+  color: var(--muted);
+  font-size: 11px;
+  justify-self: start;
+}
+.rk-head button:hover,
+.rk-head button[aria-pressed='true'] {
+  color: var(--secondary);
+}
+.rk-head svg {
+  width: 12px;
+}
+.rk-head button:last-child,
+.rk-grid .rk-due {
+  justify-self: end;
+}
+.rk-row {
+  min-height: 62px;
+  border-top: 1px solid var(--stroke);
+  color: var(--secondary);
+}
+.rk-row .state {
+  min-width: 0;
+  gap: 5px;
+  font-size: 12px;
+}
+.rk-late {
+  display: none;
+}
+@container risks (max-width:720px) {
+  .rk-grid {
+    grid-template-columns: minmax(0, 1fr) 69px 88px 87px 78px;
+    padding: 0 6px;
+    gap: 7px;
+  }
+  .rk-grid .state,
+  .rk-grid .rk-due,
+  .rk-grid .rk-owner,
+  .rk-grid .rv-health {
+    font-size: 11px;
+  }
+  .rk-grid .rk-name > span {
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  .rk-name .line span:last-child:not(:only-of-type) {
+    display: none;
+  }
+}
+@container risks (max-width:555px) {
+  .rk-grid {
+    grid-template-columns: minmax(0, 1fr) auto auto;
+    grid-template-areas: 'name name severity' 'owner status due';
+  }
+  .rk-row {
+    padding: 10px 6px;
+  }
+  .rk-grid .state {
+    grid-area: status;
+  }
+  .rk-grid .rk-name {
+    grid-area: name;
+  }
+  .rk-grid .rk-due {
+    grid-area: due;
+  }
+  .rk-grid .rk-owner {
+    grid-area: owner;
+  }
+  .rk-grid .rv-health {
+    grid-area: severity;
+    justify-self: end;
+  }
+  .rk-head {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 2px;
+  }
+  .rk-head button:first-child {
+    font-size: 0;
+  }
+  .rk-head button:first-child::before {
+    content: 'Title';
+    font-size: 11px;
+  }
+}

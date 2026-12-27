@@ -1,0 +1,105 @@
+import { useInView } from 'motion/react'
+import { memo, useMemo, useRef, useState } from 'react'
+import { Bar, BarChart, CartesianGrid, ResponsiveContainer, XAxis, YAxis, Legend } from 'recharts'
+import { barPath, AnimatedBar, BarReadout, type BarData } from './BarParts'
+import { color, number, blank, type Props, type Point } from './chartTheme'
+const axis = {
+  tickLine: false,
+  axisLine: false,
+  tick: { fill: 'var(--muted)', fontSize: 11 },
+  tickMargin: 8,
+}
+const margin = { left: 0, right: 12, top: 10, bottom: 0 }
+const grid = <CartesianGrid vertical={false} stroke="var(--edge)" strokeDasharray="3 4" />
+export const StackedBarChart = memo(function StackedBarChart({
+  label,
+  data,
+  series,
+  unit = '',
+  height = 225,
+  integers = false,
+  onSelect,
+}: Props &
+  BarData & { height?: number; integers?: boolean; onSelect?: (index: number, key: string) => void }) {
+  const chart = useRef<HTMLDivElement>(null)
+  const inView = useInView(chart, { once: true })
+  const [hidden, hide] = useState<string[]>([])
+  const visible = series.filter((s) => !hidden.includes(s.key))
+  function toggle(key: string) {
+    hide(
+      hidden.includes(key) ? hidden.filter((k) => k !== key) : visible.length === 1 ? [] : [...hidden, key],
+    )
+  }
+  // A stable dataKey lets Motion resize existing segments instead of remounting on every render.
+  const columns = useMemo(
+    () =>
+      data.map((row) => ({
+        label: row.label,
+        values: series.map((s) => (hidden.includes(s.key) ? 0 : (row.values[s.key] ?? 0))),
+      })),
+    [data, series, hidden],
+  )
+  if (!data.length || !series.length) return blank
+  const peak = integers ? Math.max(1, ...columns.map((row) => row.values.reduce((sum, n) => sum + n, 0))) : 0
+  return (
+    <div ref={chart} className="hm-chart" role="group" aria-label={label}>
+      <ResponsiveContainer height={height} width="100%" minWidth={0}>
+        <BarChart data={columns} margin={{ ...margin, right: series.length === 1 ? 24 : 12 }} title={label}>
+          {grid}
+          <XAxis {...axis} dataKey="label" minTickGap={16} />
+          <YAxis
+            {...axis}
+            width={38}
+            allowDecimals={!integers}
+            tickCount={integers ? Math.min(5, peak + 1) : 5}
+            tickFormatter={(v) => number(v) + unit}
+          />
+          <Legend
+            content={<BarReadout data={data} series={series} hidden={hidden} unit={unit} toggle={toggle} />}
+          />
+          {series.map((s, i) => (
+            <Bar
+              key={s.key}
+              dataKey={'values.' + i}
+              name={s.label}
+              unit={unit}
+              stackId="total"
+              cursor={onSelect ? 'pointer' : undefined}
+              onClick={onSelect ? (_, index) => onSelect(index, s.key) : undefined}
+              maxBarSize={30}
+              shape={({ x, y, width, height, index, stackedBarStart, payload }) => (
+                <AnimatedBar
+                  key={payload.label}
+                  label={payload.label}
+                  index={index}
+                  fill={s.color ?? color(i)}
+                  base={barPath(x, stackedBarStart, width, 0, false)}
+                  target={barPath(x, y, width, height, visible.at(-1) === s)}
+                  inView={inView}
+                />
+              )}
+              fill={s.color ?? color(i)}
+              isAnimationActive={false}
+            />
+          ))}
+        </BarChart>
+      </ResponsiveContainer>
+    </div>
+  )
+})
+
+export const VerticalBarChart = memo(function VerticalBarChart({
+  label,
+  data,
+  unit,
+  color,
+}: Props & { data: Point[]; color?: string }) {
+  return (
+    <StackedBarChart
+      label={label}
+      unit={unit}
+      series={[{ key: 'value', label, color }]}
+      data={data.map(({ label, value }) => ({ label, values: { value } }))}
+    />
+  )
+})

@@ -1,0 +1,87 @@
+.ds-level-wheel {
+  --wheel-mark: #fff0b3;
+  --wheel-accent: #73e4c7;
+  --wheel-track: color-mix(in srgb, var(--edge) 84%, #254049);
+  width: min(100%, 488px);
+  margin-inline: auto;
+  font-variant-numeric: tabular-nums;
+}
+.dm .ds-level-wheel > svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  stroke: none;
+  user-select: none;
+}
+.dm .ds-level-wheel svg:focus:not(:focus-visible) {
+  outline: none;
+}
+.dm .ds-level-wheel svg:focus-visible {
+  outline: 1px solid var(--accent-icon);
+  border-radius: 8px;
+}
+.ds-level-wheel text {
+  fill: var(--secondary);
+  font-size: 14px;
+  pointer-events: bounding-box;
+}
+.ds-level-wheel g[data-active] {
+  cursor: pointer;
+}
+.ds-level-wheel g[data-active='true'] text {
+  fill: var(--wheel-accent);
+  font-weight: 600;
+}
+.ds-level-wheel .lw-value {
+  fill: var(--text);
+  font-size: 19px;
+  font-weight: 600;
+}
+.ds-level-wheel .lw-caption {
+  font-size: 11.5px;
+}
+.ds-level-wheel .lw-live {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+.ds-level-wheel .lw-key {
+  justify-content: center;
+  margin-top: 8px;
+  gap: 16px;
+  font-size: 12px;
+  color: var(--secondary);
+}
+.lw-key span {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+.lw-key b {
+  width: 1em;
+  color: var(--text);
+}
+.lw-key span::before {
+  content: '';
+  background: #73e4c7;
+  width: 11px;
+  height: 9px;
+  border-radius: 2px;
+}
+.lw-key .lw-mark::before {
+  background: var(--wheel-mark);
+  width: 17px;
+  height: 4px;
+  border-radius: 5px;
+}
+.lw-key[data-chronological='true'] .lw-mark {
+  order: -1;
+}
+.lw-key .lw-mark b {
+  color: var(--wheel-mark);
+}
+.lw-key .lw-fill b {
+  color: var(--wheel-accent);
+}

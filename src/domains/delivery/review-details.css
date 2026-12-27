@@ -1,0 +1,53 @@
+.pr-property {
+  display: grid;
+  grid-template-columns: 92px minmax(0, 1fr);
+  padding: 5px;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+.pr-reason {
+  display: block;
+  margin: 0 0 5px 103px;
+  font-size: 11px;
+}
+.pr-update {
+  border-top: 1px solid var(--stroke);
+  margin-top: 12px;
+  padding: 14px 4px 0;
+  font-size: 12px;
+}
+.pr-update p {
+  color: var(--secondary);
+  line-height: 1.55;
+  margin: 8px 0 14px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.pr-update .ds-disclosure {
+  margin-top: 10px;
+  color: var(--muted);
+}
+.pr-update [role='alert'] {
+  color: var(--negative);
+}
+.pr-update textarea {
+  display: block;
+  width: 100%;
+  padding: 8px;
+  margin: 10px 0;
+  background: var(--pane);
+  border: 1px solid var(--edge);
+  border-radius: 7px;
+  resize: vertical;
+}
+.pr-open {
+  margin-top: 12px;
+  gap: 6px;
+}
+.pr-review .rv-link .clip {
+  white-space: normal;
+  overflow-wrap: anywhere;
+  padding: 5px 0;
+}

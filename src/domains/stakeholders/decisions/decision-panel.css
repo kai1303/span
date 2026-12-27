@@ -1,0 +1,73 @@
+.dc-content .rv-details {
+  background: var(--surface);
+  border: 1px solid var(--edge);
+  border-radius: 11px;
+}
+.dc-details {
+  display: grid;
+  gap: 12px;
+  font-size: 12px;
+  color: var(--secondary);
+  overflow-wrap: anywhere;
+}
+.dc-details h2 {
+  font-size: 12px;
+}
+.dc-details p {
+  white-space: pre-wrap;
+  line-height: 1.55;
+}
+.dc-details .quiet {
+  font-size: 12px;
+  gap: 5px;
+}
+.dc-details .primary {
+  justify-self: start;
+}
+.dc-properties {
+  display: grid;
+  grid-template-columns: 86px minmax(0, 1fr);
+  gap: 9px 6px;
+  align-items: center;
+  justify-items: start;
+}
+.dc-properties > div {
+  display: grid;
+  gap: 5px;
+  min-width: 0;
+}
+.dc-link {
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+.dc-link:hover,
+.dc-task:hover {
+  color: var(--link);
+}
+.dc-tasks {
+  border-top: 1px solid var(--stroke);
+  padding-top: 12px;
+  display: grid;
+  gap: 8px;
+  justify-items: start;
+  min-width: 0;
+}
+.dc-task {
+  width: 100%;
+  min-width: 0;
+  text-align: left;
+}
+.dc-task small {
+  flex: none;
+}
+.dc-details h2 + p {
+  margin-top: 5px;
+}
+@container decisions (min-width:781px) {
+  .dc-content .rv-details {
+    position: sticky;
+    top: 8px;
+    max-height: calc(100dvh - 96px);
+    overflow: auto;
+  }
+}

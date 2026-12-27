@@ -1,0 +1,82 @@
+.st-records > * {
+  min-width: 0;
+}
+.st-table {
+  container: strategy-table / inline-size;
+}
+.st-columns {
+  display: grid;
+  grid-template-columns: minmax(0, 1.7fr) minmax(0, 1.2fr) minmax(0, 1fr) minmax(0, 0.8fr) minmax(100px, 1fr);
+  gap: 14px;
+  align-items: center;
+  width: 100%;
+  padding: 10px 14px;
+  text-align: left;
+  color: var(--secondary);
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+.st-columns:first-child {
+  padding-block: 4px;
+  color: var(--muted);
+  font-size: 11px;
+}
+.st-columns > * {
+  min-width: 0;
+}
+.st-columns > :last-child {
+  justify-self: end;
+}
+.st-columns > .state {
+  font-size: 12px;
+  min-width: auto;
+}
+.st-columns + .st-columns {
+  border-top: 1px solid var(--stroke);
+}
+.st-columns[aria-expanded='true'],
+button.st-columns:hover {
+  background: var(--subtle);
+}
+.st-name {
+  display: grid;
+  gap: 4px;
+  font-size: 13px;
+  color: var(--text);
+}
+.st-name small {
+  font-size: 11px;
+}
+@container strategy-table (max-width:760px) {
+  .st-columns {
+    grid-template-columns: minmax(0, 1.5fr) 1fr 1fr 1fr;
+    gap: 9px;
+  }
+  .st-columns > :nth-child(2) {
+    display: none;
+  }
+}
+@container strategy-table (max-width:540px) {
+  .st-columns {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 5px 12px;
+    padding: 10px;
+  }
+  .st-columns:first-child {
+    min-height: 32px;
+  }
+  .st-columns:first-child > :nth-child(3),
+  .st-columns:first-child > :nth-child(4) {
+    display: none;
+  }
+  .st-columns > :last-child {
+    grid-area: 1 / 2;
+  }
+  .st-columns > :nth-child(4) {
+    justify-self: end;
+  }
+  .st-columns > .state {
+    min-width: 0;
+    justify-content: end;
+  }
+}

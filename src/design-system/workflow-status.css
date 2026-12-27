@@ -1,0 +1,21 @@
+.state {
+  font-size: 12px;
+  color: var(--secondary);
+  min-width: 115px;
+}
+.state svg,
+[data-state] {
+  color: var(--muted);
+}
+[data-state='In Progress'] svg,
+svg[data-state='In Progress'] {
+  color: #f0bf4a;
+}
+[data-state='Completed'] svg,
+svg[data-state='Completed'] {
+  color: #9098fd;
+}
+[data-state='Planned'] svg,
+svg[data-state='Planned'] {
+  color: #d5d5dc;
+}

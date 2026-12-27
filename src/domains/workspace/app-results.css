@@ -1,0 +1,50 @@
+.ia-panel {
+  border: 1px solid var(--edge);
+  background: var(--surface);
+  padding: 10px 14px;
+  border-radius: 10px;
+  margin-block: 10px;
+  font-size: 13px;
+}
+.ia-panel .line {
+  flex-wrap: wrap;
+}
+.ia-panel .ia-toggle {
+  font-weight: 550;
+  min-height: 28px;
+}
+.ia-panel :is(.ia-toggle, a):is(:focus-visible, :hover) {
+  color: var(--link);
+}
+.ia-panel .end {
+  font-size: 11px;
+  color: var(--muted);
+}
+.ia-panel .ic-logo {
+  width: 16px;
+  height: 16px;
+}
+.ia-panel small {
+  display: block;
+  margin-top: 4px;
+}
+.ia-panel [role='alert'] {
+  color: var(--warning);
+}
+.ia-result {
+  border-top: 1px solid var(--stroke);
+  padding: 10px 0;
+  overflow-wrap: anywhere;
+}
+.ia-name {
+  flex: 1 1 200px;
+  min-width: 0;
+}
+.ia-preview {
+  white-space: pre-wrap;
+  max-height: 220px;
+  overflow: auto;
+  padding: 10px 8px;
+  line-height: 1.6;
+  color: var(--secondary);
+}

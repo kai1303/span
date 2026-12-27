@@ -1,0 +1,111 @@
+.ds-radar {
+  width: min(100%, 420px);
+  margin-inline: auto;
+}
+.dm .ds-radar > svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+  stroke: none;
+}
+.ds-radar-ring,
+.ds-radar line {
+  fill: none;
+  stroke: var(--edge);
+  stroke-width: 1;
+}
+.ds-radar text {
+  fill: color-mix(in srgb, var(--secondary) 60%, var(--muted));
+  font-size: 12px;
+  font-weight: 450;
+}
+.ds-radar .ds-radar-tick {
+  font-size: 10px;
+  fill: var(--secondary);
+  pointer-events: none;
+  stroke: var(--pane);
+  stroke-width: 3px;
+  paint-order: stroke;
+  stroke-linejoin: round;
+}
+.ds-radar g[data-active='true'] text {
+  fill: var(--text);
+  font-weight: 600;
+}
+.ds-radar .ds-radar-guide {
+  stroke: var(--link);
+  stroke-width: 1.35;
+}
+.dm .ds-radar-key {
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 2px;
+  margin-top: 6px;
+}
+.dm .ds-radar-key .quiet {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding-inline: 6px;
+  font-size: 12px;
+  color: var(--secondary);
+  opacity: 1;
+}
+.ds-radar-key span {
+  width: 14px;
+  border-top-width: 2px;
+}
+.dm .ds-radar-key [aria-pressed='false'] {
+  color: var(--muted);
+  text-decoration: line-through;
+}
+.ds-radar-key [aria-pressed='false'] span {
+  opacity: 0.4;
+}
+.ds-radar g[data-active] {
+  cursor: pointer;
+  user-select: none;
+}
+.ds-radar text {
+  pointer-events: bounding-box;
+}
+.ds-radar g[data-active='false']:hover text {
+  fill: var(--secondary);
+}
+.ds-radar > svg:focus-visible {
+  outline: 1px solid var(--accent-icon);
+  outline-offset: 2px;
+  border-radius: 6px;
+}
+.ds-radar-key b {
+  display: inline-block;
+  width: 1em;
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+}
+.ds-radar-announcement {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+.dm .ds-radar-reading {
+  justify-content: center;
+  min-height: 22px;
+  margin-top: 3px;
+  font-size: 12px;
+  color: var(--secondary);
+  font-variant-numeric: tabular-nums;
+  gap: 6px;
+}
+.ds-radar-reading svg {
+  color: var(--link);
+  width: 12px;
+  height: 12px;
+}
+.dm .ds-radar-key .quiet[data-emphasis='true'] {
+  background: var(--raised);
+  color: var(--text);
+}

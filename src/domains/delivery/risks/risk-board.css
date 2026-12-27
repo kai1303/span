@@ -1,0 +1,57 @@
+.rk-board {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(220px, 100%), 1fr));
+  gap: 10px;
+}
+.rk-board section {
+  min-width: 0;
+  padding: 8px;
+  border-radius: 10px;
+  background: var(--surface);
+  border: 1px solid var(--stroke);
+}
+.rk-column {
+  padding: 4px;
+  font-size: 12px;
+}
+.rk-card {
+  width: 100%;
+  margin-top: 6px;
+  display: grid;
+  gap: 12px;
+  padding: 12px;
+  border-radius: 7px;
+  text-align: left;
+  background: var(--raised);
+  border: 1px solid var(--edge);
+}
+.rk-card > .line {
+  justify-content: space-between;
+  min-width: 0;
+  flex-wrap: wrap;
+}
+.rk-card:hover {
+  border-color: var(--overlay-edge);
+}
+.rk-card .rk-name > span {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.rk-card .rk-name small span:last-child:not(:only-of-type) {
+  display: none;
+}
+.rk-card .rk-name small span:first-of-type {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+@container risks (min-width:960px) {
+  .rk-board {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
+}
+@container risks (max-width:470px) {
+  .rk-board section[data-empty] {
+    display: none;
+  }
+}

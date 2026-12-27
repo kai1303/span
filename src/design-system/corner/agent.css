@@ -1,0 +1,97 @@
+.cp-thread {
+  margin: 0 4px;
+  flex: 1;
+  min-height: 0;
+  background: linear-gradient(lch(6.307% 0.85 272), var(--cp-bg));
+  border-radius: 8px 8px 0 0;
+  overflow: auto;
+  display: flex;
+  flex-direction: column;
+  padding: 24px 12px;
+}
+.cp-welcome {
+  margin: auto;
+  width: min(367px, 100%);
+  color: var(--cp-muted);
+  text-align: center;
+  font-size: 13px;
+  line-height: 20px;
+}
+.cp-welcome > svg {
+  display: block;
+  margin: 0 auto 10px;
+  color: var(--cp-text);
+  filter: drop-shadow(0 0 6px #ffffff66);
+}
+.cp-welcome h2 {
+  font:
+    600 13px/20px 'Inter Variable',
+    sans-serif;
+  color: var(--text);
+  margin: 0 0 4px;
+}
+.cp-prompts {
+  justify-content: center;
+  flex-wrap: wrap;
+  margin-top: 16px;
+}
+.dm .cp-prompts .pill {
+  padding: 0 10px;
+  font:
+    450 13px/normal 'Inter Variable',
+    sans-serif;
+  gap: 6px;
+  height: 28.5px;
+  color: var(--cp-text);
+  background:
+    linear-gradient(lch(13.861% 1.139 272), lch(13.861% 1.139 272)) padding-box,
+    linear-gradient(#ffffff24, #ffffff09) border-box;
+  border: var(--hairline) solid transparent;
+  box-shadow: var(--shadow);
+}
+.cp-prompts svg {
+  filter: drop-shadow(0 0 3px #fff5);
+}
+.cp-log {
+  width: min(100%, 740px);
+  margin: 0 auto;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  flex: none;
+  gap: 12px;
+}
+.cp-message {
+  width: fit-content;
+  margin-left: auto;
+  justify-self: end;
+  padding: 10px 14px;
+  border-radius: 12px;
+  background: var(--raised);
+  max-width: 90%;
+  overflow-wrap: anywhere;
+}
+.cp-log small {
+  display: block;
+  text-align: right;
+}
+.cp-message > p,
+.cp-local {
+  white-space: pre-wrap;
+}
+.cp-message a:hover {
+  color: var(--text);
+  text-decoration: underline;
+}
+.cp-local {
+  margin: 12px 0;
+  overflow-wrap: anywhere;
+}
+.cp-error {
+  color: var(--muted);
+  font-size: 12px;
+  margin-top: 10px;
+}
+.cp-error .quiet {
+  color: var(--text);
+  margin: 4px 0 0 -6px;
+}

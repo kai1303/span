@@ -1,0 +1,81 @@
+.im-chart-links,
+.im-projects {
+  max-height: 205px;
+  overflow-y: auto;
+  overflow-x: hidden;
+}
+.im-chart-links .ins-row {
+  width: 100%;
+  margin: 0;
+  padding: 6px 4px;
+  gap: 6px;
+}
+.im-chart-links .ins-row .end {
+  white-space: nowrap;
+}
+.im-chart-links .ins-row small {
+  font-size: 11px;
+}
+.im-project {
+  width: 100%;
+  text-align: left;
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(48px, 1fr) auto 42px;
+  align-items: center;
+  gap: 10px;
+  min-height: 40px;
+  padding: 0 4px;
+  border-radius: 6px;
+  color: var(--secondary);
+  font-size: 12px;
+}
+.im-project > :last-child {
+  text-align: right;
+}
+.im-no-score {
+  grid-column: 2/-1;
+}
+.im-history {
+  display: grid;
+  gap: 10px;
+  grid-template-columns: minmax(0, 1fr);
+  font-variant-numeric: tabular-nums;
+}
+.im-history h2 {
+  font-size: 13px;
+  font-weight: 500;
+}
+.im-log {
+  padding: 9px 0;
+  border-top: var(--hairline) solid var(--stroke);
+  font-size: 12px;
+}
+.im-single .im-value {
+  margin-block: 9px;
+}
+.im-attainment > .ins-head,
+.im-performance > .ins-head,
+.im-single > .ins-head {
+  flex-wrap: wrap;
+}
+.im-attainment > small {
+  display: block;
+  margin-top: 9px;
+}
+.im-legend {
+  justify-content: center;
+  gap: 18px;
+  margin-bottom: 5px;
+}
+.im-legend small::before {
+  display: inline-block;
+  content: '';
+  background: var(--accent-icon);
+  width: 7px;
+  height: 7px;
+  border-radius: 2px;
+  margin-right: 5px;
+}
+.im-legend small + small::before {
+  background: var(--positive);
+}

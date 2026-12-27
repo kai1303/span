@@ -1,0 +1,19 @@
+#corner-popover {
+  scroll-margin-top: 24px;
+}
+.cp-demo {
+  padding: 20px;
+  display: grid;
+  gap: 12px;
+}
+.cp-demo p,
+.cp-demo small {
+  max-width: 46ch;
+}
+.cp-git {
+  width: 14px;
+  height: 14px;
+  mask: url('./mark-github-16.svg') center / 14px 14px no-repeat;
+  background: currentColor;
+  filter: drop-shadow(0 0 3px #fff5);
+}

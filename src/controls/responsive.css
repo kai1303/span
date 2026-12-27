@@ -1,0 +1,108 @@
+@media (max-width: 840px) {
+  nav {
+    display: none;
+  }
+  nav.shown {
+    display: block;
+    position: fixed;
+    z-index: 5;
+    inset: 0 auto 0 0;
+    width: min(330px, 88vw);
+    box-shadow: var(--floating);
+  }
+  .scrim {
+    position: fixed;
+    inset: 0;
+    z-index: 4;
+    background: #0008;
+  }
+  .mobile {
+    display: flex;
+  }
+  .dm main.pane {
+    margin: 0;
+    border: none;
+    border-radius: 0;
+  }
+  .dm .topbar {
+    padding-left: 8px;
+  }
+}
+@media (max-width: 768px) {
+  .find {
+    width: 90px;
+  }
+  .parent {
+    display: none;
+  }
+  .state {
+    min-width: 0;
+  }
+  .record small:last-child {
+    display: none;
+  }
+  .dm .record {
+    padding: 0 6px;
+  }
+  .dm .tabset .pill {
+    padding-inline: 8px;
+  }
+  .fields label {
+    max-width: 100%;
+  }
+}
+
+@media (max-width: 480px) {
+  .tabs .find {
+    width: 54px;
+  }
+  .dm .tabs .pill {
+    font-size: 11px;
+    padding-inline: 7px;
+  }
+  .tabset {
+    gap: 4px;
+  }
+  .dm .tabs {
+    gap: 4px;
+  }
+  .topbar .clip {
+    flex-shrink: 1;
+  }
+  .topbar .quiet {
+    flex-shrink: 0;
+  }
+  .dm .foot {
+    gap: 5px;
+  }
+  .dialog-body {
+    padding: 12px;
+  }
+  .fields {
+    gap: 5px;
+  }
+}
+nav,
+.dm nav.shown {
+  flex-direction: column;
+}
+nav {
+  display: flex;
+}
+.dm nav .navlink {
+  flex-shrink: 0;
+}
+.dm .library-link {
+  margin-top: auto;
+}
+nav .section:last-of-type {
+  margin-bottom: 32px;
+}
+@media (max-width: 840px) {
+  nav {
+    display: none;
+  }
+  .dm nav.shown {
+    display: flex;
+  }
+}

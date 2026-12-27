@@ -1,0 +1,46 @@
+.dm .chart-tools {
+  min-height: 32px;
+  gap: 8px;
+  flex-wrap: nowrap;
+}
+.chart-tools > small {
+  min-width: 0;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+.chart-tools .chart-actions {
+  gap: 0;
+  flex: none;
+}
+.chart-actions:not(:empty)::after {
+  content: '';
+  height: 14px;
+  width: 1px;
+  margin-left: 7px;
+  background: var(--edge);
+}
+.dm .chart-actions button.quiet {
+  padding: 0;
+  width: 26px;
+  height: 28px;
+  justify-content: center;
+}
+.chart-actions svg {
+  width: 14px;
+  height: 14px;
+  flex: none;
+}
+@container (max-width: 374px) {
+  .dm .chart-tools {
+    gap: 5px;
+  }
+  .chart-actions:not(:empty)::after {
+    display: none;
+  }
+  .dm .chart-actions button.quiet {
+    width: 24px;
+  }
+  .chart-tools > small {
+    font-size: 11px;
+  }
+}

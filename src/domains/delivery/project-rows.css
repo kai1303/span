@@ -1,0 +1,141 @@
+.pr-entry {
+  display: flex;
+  align-items: center;
+  border-top: 1px solid var(--stroke);
+  padding: 2px 0;
+}
+.pr-entry .pr-row {
+  min-width: 0;
+  flex: 1;
+}
+.pr-list[data-inspect='true'] .pr-heading {
+  width: calc(100% - 28px);
+}
+.pr-entry .pr-inspect {
+  width: 28px;
+  flex: none;
+  justify-content: center;
+  color: var(--muted);
+}
+.pr-inspect[aria-expanded='true'] {
+  color: var(--accent-icon);
+}
+.pr-list {
+  container: projects / inline-size;
+  padding: 0 6px 4px;
+}
+.pr-row {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(108px, 17%) 92px 98px minmax(106px, 15%);
+  align-items: center;
+  gap: 12px;
+  text-align: left;
+  min-height: var(--project-row-summary);
+  padding: 0 10px;
+  border-radius: 7px;
+  color: var(--secondary);
+  font-size: 12px;
+}
+.pr-heading {
+  min-height: 34px;
+  font-size: 11px;
+  color: var(--muted);
+}
+.pr-selected {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  z-index: -1;
+  background: var(--subtle);
+}
+.pr-name,
+.pr-health,
+.pr-value {
+  display: grid;
+  min-width: 0;
+  gap: 2px;
+}
+.pr-name {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--text);
+}
+.pr-name svg {
+  width: 11px;
+  margin-right: 5px;
+  vertical-align: middle;
+}
+.pr-lead {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 7px;
+}
+.pr-lead .ds-initials {
+  width: 20px;
+  height: 20px;
+}
+.pr-health > small[title] {
+  color: var(--warning);
+  padding-left: 13px;
+  font-size: 11px;
+}
+.pr-target {
+  white-space: nowrap;
+}
+.pr-value {
+  font-size: 11px;
+  gap: 5px;
+}
+.pr-value > span:first-child {
+  display: flex;
+  justify-content: space-between;
+  gap: 3px;
+  flex-wrap: wrap;
+}
+.pr-value small {
+  font-size: inherit;
+}
+@container projects (max-width: 700px) {
+  .pr-row {
+    grid-template-columns: minmax(0, 1fr) 96px 76px 86px 92px;
+    gap: 8px;
+    padding: 0 7px;
+  }
+}
+@container projects (max-width: 545px) {
+  .pr-heading {
+    display: none;
+  }
+  .pr-heading + .pr-entry {
+    border-top: none;
+  }
+  .pr-entry .pr-row {
+    grid-template-columns: minmax(0, 1fr) 92px;
+    grid-template-areas: 'name health' 'lead progress' 'target progress';
+    gap: 4px 8px;
+    padding: 9px 6px;
+  }
+  .pr-name {
+    grid-area: name;
+  }
+  .pr-health {
+    grid-area: health;
+  }
+  .pr-lead {
+    grid-area: lead;
+  }
+  .pr-target {
+    grid-area: target;
+    color: var(--muted);
+    font-size: 11px;
+  }
+  .pr-target::before {
+    content: 'Target ';
+  }
+  .pr-value {
+    grid-area: progress;
+  }
+}

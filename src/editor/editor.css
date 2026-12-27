@@ -1,0 +1,96 @@
+.em-editor {
+  min-width: 0;
+  padding-bottom: 8px;
+}
+.dm .em-editor > .name {
+  font-size: 22px;
+  width: 100%;
+  line-height: 32px;
+  margin-bottom: 14px;
+  padding: 0;
+  color: var(--text);
+}
+.dm .em-editor > :is(.name, .em-note-text)::placeholder {
+  color: var(--muted);
+  opacity: 1;
+}
+.dm .em-editor > :is(.name, .em-note-text):focus-visible {
+  outline: 0;
+  box-shadow: 0 1px var(--accent);
+}
+.em-editor > .em-fields:not(:empty) {
+  margin-bottom: 18px;
+}
+.dm .em-editor > .em-note-text {
+  display: block;
+  min-height: 96px;
+  font-size: 14px;
+  line-height: 22px;
+  width: 100%;
+  resize: vertical;
+  padding: 0;
+}
+.em-quick {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  flex-wrap: wrap;
+  margin-top: 16px;
+}
+.em-quick .em-field > span {
+  display: none;
+}
+.em-quick > .em-field {
+  max-width: min(220px, 100%);
+}
+.dm .em-quick .em-field > .ds-trigger,
+.em-estimate {
+  border: var(--hairline) solid var(--edge);
+  border-radius: 999px;
+  background: lch(13.861% 1.139 272);
+  padding: 0 8px;
+  height: 26px;
+  width: auto;
+  font-size: 12px;
+  color: var(--secondary);
+}
+.em-quick .ds-trigger > svg,
+.em-estimate svg {
+  width: 14px;
+  height: 14px;
+}
+.em-estimate {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  color: var(--muted);
+}
+.em-estimate:focus-within {
+  outline: 1px solid var(--accent);
+}
+.dm .em-estimate input {
+  appearance: textfield;
+  color: var(--text);
+  padding: 0;
+  width: 4ch;
+  text-align: center;
+  font: inherit;
+}
+.em-estimate input::-webkit-inner-spin-button {
+  appearance: none;
+}
+.em-pin {
+  margin-top: 16px;
+  width: fit-content;
+  font-size: 13px;
+  color: var(--secondary);
+}
+.em-contacts {
+  flex-wrap: wrap;
+}
+.em-contacts .pill {
+  max-width: 100%;
+}
+.em-contacts svg {
+  width: 12px;
+}

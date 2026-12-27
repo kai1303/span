@@ -1,0 +1,307 @@
+.pc-form {
+  display: flex;
+  min-height: 100%;
+  flex-direction: column;
+  font:
+    450 15px/24px 'Inter Variable',
+    sans-serif;
+  min-width: 0;
+}
+.pc-form > .pc-title,
+.pc-form > .pc-summary,
+.pc-milestone-form input:not([hidden], .ds-input),
+.pc-milestone-form textarea,
+.pc-message textarea {
+  width: 100%;
+  border: 0;
+  padding: 0;
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  min-width: 0;
+  resize: none;
+}
+.pc-form > .pc-title {
+  margin-top: 12px;
+  font-size: 24px;
+  font-weight: 600;
+  letter-spacing: -0.1px;
+  height: 32px;
+  line-height: 32px;
+}
+.pc-form > .pc-summary {
+  height: 24px;
+  margin-top: 6px;
+}
+.pc-form input::placeholder,
+.pc-form textarea::placeholder,
+.pc-form .vx-prose p.is-editor-empty:first-child:before {
+  color: var(--dim);
+  opacity: 1;
+}
+.dm .pc-form > input:focus-visible,
+.dm .pc-milestone-form :is(input, textarea):focus-visible {
+  outline: 0;
+  caret-color: var(--text);
+}
+.pc-form > input:focus::placeholder {
+  color: color-mix(in srgb, var(--dim) 93%, white);
+}
+.pc-top {
+  height: 28px;
+  justify-content: space-between;
+}
+.pc-top .pc-more {
+  opacity: 0;
+  transition: opacity 0.12s;
+}
+.pc-top:is(:hover, :focus-within) .pc-more,
+.pc-top .pc-more[aria-expanded='true'],
+.pc-top .pc-more:hover {
+  opacity: 1;
+}
+@media (hover: none), (max-width: 560px) {
+  .pc-top .pc-more {
+    opacity: 1;
+  }
+}
+.dm .ds-modal[data-size='project'] > .ds-modal-heading {
+  gap: 6px;
+}
+.dm .ds-modal-heading .pc-agent {
+  color: inherit;
+  padding: 0 8px;
+  justify-content: center;
+  gap: 4px;
+  width: 136px;
+  flex: none;
+}
+.dm .pc-agent svg,
+.dm .pc-fields > .ds-trigger > svg {
+  width: 14px;
+  height: 14px;
+}
+.pc-fields {
+  margin-top: 9px;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.dm .pc-fields > .ds-trigger {
+  max-width: min(225px, 100%);
+  border-color: var(--edge);
+  padding-inline: 6px 8px;
+  letter-spacing: -0.04px;
+}
+.dm .pc-fields > .ds-trigger:has([data-state]),
+.pc-fields > .ds-trigger:first-child .clip {
+  color: var(--text);
+}
+.pc-fields .pc-symbol {
+  font-size: 12px;
+}
+.pc-fields .ds-initials {
+  height: 16px;
+  width: 16px;
+  font-size: 9px;
+}
+.dm .pc-fields > .ds-trigger .clip {
+  letter-spacing: inherit;
+}
+.dm .pc-fields > .ds-trigger:first-child .clip {
+  color: var(--text);
+}
+.dm .pc-miles > .line:first-child > .quiet {
+  height: 24px;
+  width: 58px;
+  justify-content: center;
+}
+.dm .pc-miles > .line:first-child > button:first-child {
+  height: 32px;
+  padding-inline: 6px;
+  margin-left: -6px;
+}
+.dm .pc-miles:has(> .line) {
+  padding-block: 6px;
+}
+.pc-linked-summary {
+  border-top: var(--hairline) solid var(--edge);
+  padding-block: 14px 4px;
+  color: var(--muted);
+  font-size: 13px;
+}
+.pc-top .ds-panel-row {
+  gap: 15px;
+}
+.pc-top .ds-panel-row > .ds-trigger {
+  max-width: 150px;
+}
+.pc-description {
+  border-top: var(--hairline) solid var(--overlay-edge);
+  margin-top: 21px;
+  display: flex;
+  flex: auto;
+  flex-direction: column;
+  padding: 24px 0 12px;
+}
+.pc-description .vx-editor,
+.pc-description .vx-editor > div:first-child {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+}
+.pc-description .vx-write-tools {
+  display: none;
+}
+.dm .pc-description .vx-prose {
+  padding: 0;
+  min-height: 120px;
+  flex: 1;
+  font: inherit;
+  color: var(--text);
+}
+.pc-miles {
+  border: var(--hairline) solid var(--edge);
+  margin: 0 -6px;
+  padding: 8px 12px 8px 20px;
+  border-radius: 12px;
+  font-size: 13px;
+  display: grid;
+  gap: 5px;
+  grid-template-columns: minmax(0, 1fr);
+}
+.pc-miles .quiet {
+  font-size: 12px;
+}
+.pc-miles .line > svg,
+.pc-miles .quiet svg,
+.pc-miles .line > span svg {
+  width: 14px;
+  height: 14px;
+  color: var(--muted);
+  flex: none;
+}
+.pc-mile {
+  min-width: 0;
+}
+.pc-mile button:first-child {
+  min-width: 0;
+}
+.pc-milestone-form {
+  padding: 2px 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+}
+.pc-milestone-form > .line > input {
+  font-size: 14px;
+  font-weight: 550;
+}
+.dm .pc-form .pc-milestone-form textarea {
+  min-height: 0;
+  height: 83px;
+  line-height: 21px;
+  padding-left: 23px;
+}
+.dm .pc-milestone-form .primary {
+  height: 24px;
+  font-size: 12px;
+}
+.pc-due {
+  flex: none;
+}
+.pc-due[data-set='false'] > .ds-trigger .clip {
+  display: none;
+}
+.pc-due[data-set='false'] > .ds-trigger {
+  background: none;
+}
+.dm .ds-modal[data-size='project']:has(.pc-assistant:not([hidden])) {
+  width: min(1340px, 100vw - 24px);
+  padding-right: clamp(310px, 31.4%, 420px);
+  position: fixed;
+}
+.pc-assistant:not([hidden]) {
+  position: absolute;
+  right: 0;
+  inset-block: 0;
+  width: clamp(310px, 31.4%, 420px);
+  background: var(--pane);
+  display: flex;
+  flex-direction: column;
+  padding: 18px;
+  gap: 12px;
+  border-left: 1px solid var(--edge);
+  overflow: auto;
+}
+.pc-assistant small {
+  font-size: 11px;
+  color: var(--muted);
+}
+.pc-answer {
+  margin-block: auto;
+  overflow: auto;
+  min-height: 130px;
+  overflow-wrap: anywhere;
+}
+.pc-answer > div {
+  white-space: pre-wrap;
+}
+.pc-answer .pill {
+  margin: 5px 4px 0 0;
+  background: var(--subtle-hover);
+}
+.pc-message {
+  border: 1px solid var(--edge);
+  border-radius: 12px;
+  padding: 10px;
+  display: grid;
+  gap: 5px;
+}
+.dm .pc-message textarea {
+  min-height: 60px;
+  height: 60px;
+}
+@media (max-width: 930px) {
+  .dm .ds-modal[data-size='project']:has(.pc-assistant:not([hidden])) {
+    padding-right: 0;
+  }
+  .pc-assistant:not([hidden]) {
+    width: 100%;
+    z-index: 1;
+  }
+  .ds-modal:has(> .pc-assistant:not([hidden])) > :not(.pc-assistant) {
+    visibility: hidden;
+  }
+}
+@media (max-width: 560px) {
+  .dm .ds-modal[data-size='project'] {
+    height: calc(100dvh - 24px);
+    max-height: calc(100dvh - 24px);
+    border-radius: 16px;
+  }
+  .ds-modal[data-size='project'] > .ds-modal-content {
+    padding-inline: 18px;
+  }
+  .ds-modal[data-size='project'] > .ds-modal-heading,
+  .ds-modal[data-size='project'] > .ds-modal-footer {
+    padding: 8px 13px;
+  }
+  .pc-fields {
+    gap: 6px;
+  }
+  .pc-description {
+    margin-top: 15px;
+    padding-top: 15px;
+  }
+  .pc-miles {
+    padding-left: 12px;
+  }
+  .pc-form > .pc-title {
+    font-size: 22px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pc-top .pc-more {
+    transition: none;
+  }
+}

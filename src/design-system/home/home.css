@@ -1,0 +1,50 @@
+@import './schedule.css';
+@import './charts.css';
+.hm-tile .ws-metrics {
+  grid-template-columns: minmax(0, 1fr);
+  height: 100%;
+}
+.hm-timeline,
+.hm-agenda,
+.hm-next,
+.hm-list,
+.hm-capacity,
+.hm-chart,
+.hm-donut,
+.hm-heat {
+  --tone: #999df7;
+  min-width: 0;
+  font-variant-numeric: tabular-nums;
+  color: var(--secondary);
+  font-size: 13px;
+}
+.hm-next[data-tone='mint'],
+.hm-slot[data-tone='mint'],
+.hm-agenda [data-tone='mint'] {
+  --tone: #64c9ad;
+}
+.hm-next[data-tone='amber'],
+.hm-slot[data-tone='amber'],
+.hm-agenda [data-tone='amber'] {
+  --tone: #e6ac68;
+}
+.hm-line {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.hm-line strong,
+.hm-list strong,
+.hm-agenda strong {
+  color: var(--text);
+  font-weight: 510;
+  overflow-wrap: anywhere;
+}
+.hm-empty {
+  display: grid;
+  place-items: center;
+  min-height: 100px;
+  color: var(--muted);
+}

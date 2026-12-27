@@ -1,0 +1,67 @@
+.cm-page .dc-content > div {
+  min-width: 0;
+}
+.cm-page .dc-tools {
+  gap: 6px;
+}
+.cm-filters {
+  gap: 6px;
+  min-width: 0;
+  flex-wrap: wrap;
+}
+.cm-page .dc-tools .ds-search {
+  flex-basis: 145px;
+}
+.cm-actions {
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.cm-actions .pill {
+  padding-inline: 9px;
+  font-size: 12px;
+}
+.cm-page .dc-properties > button {
+  max-width: 100%;
+  min-width: 0;
+}
+.cm-page .dc-properties .dc-date {
+  text-align: left;
+}
+.cm-page .dc-properties .dc-link {
+  min-width: 0;
+}
+.cm-page .dc-content:has(.rv-details) .cm-calendar {
+  grid-template-columns: minmax(0, 1fr);
+}
+@container decisions (max-width:900px) {
+  .cm-page .dc-tools::after {
+    content: '';
+    flex-basis: 100%;
+    margin-top: -6px;
+  }
+  .cm-page .dc-tools .ds-search {
+    max-width: none;
+    flex-basis: calc(100% - 185px);
+  }
+  .cm-filters {
+    order: 1;
+    flex: 1 1 100%;
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+  .cm-page .cm-filters .cr-filter {
+    max-width: none;
+    min-width: 0;
+  }
+}
+@container decisions (max-width:470px) {
+  .cm-filters {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .cm-page .vx-tabs {
+    gap: 3px;
+  }
+}
+.cm-page .dc-tools input {
+  width: 100%;
+}

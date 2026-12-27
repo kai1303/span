@@ -1,0 +1,113 @@
+.ds-radar-pair {
+  container-type: inline-size;
+  padding-block: 6px 2px;
+  font-variant-numeric: tabular-nums;
+}
+.ds-radar-pair [data-side='0'] {
+  --rp-ink: #aba2ff;
+}
+.ds-radar-pair [data-side='1'] {
+  --rp-ink: #7fc5ff;
+}
+.rp-plots {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  position: relative;
+  border-radius: 7px;
+}
+.rp-plots:focus-visible {
+  outline: 1px solid var(--accent-icon);
+  outline-offset: 3px;
+}
+.rp-plots:before {
+  content: '';
+  position: absolute;
+  inset: 0 50% 6px auto;
+  width: 1px;
+  background: var(--stroke);
+}
+.rp-plots .rp-side {
+  width: 100%;
+  max-width: 465px;
+}
+.rp-side .rp-title {
+  justify-content: center;
+  color: var(--text);
+  font-weight: 530;
+  font-size: 14px;
+  margin: 2px 0 8px;
+}
+.rp-title:before {
+  content: '';
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--rp-ink);
+}
+.rp-side .ds-radar-ring {
+  stroke: color-mix(in srgb, var(--edge) 86%, var(--muted));
+}
+.rp-side .ds-radar-ring:first-child {
+  fill: color-mix(in srgb, var(--rp-ink) 3%, var(--pane));
+}
+.rp-side text {
+  font-size: 14px;
+  font-weight: 430;
+}
+.rp-side .rp-score,
+.rp-side g[data-active='true'] text {
+  fill: var(--rp-ink);
+  font-weight: 610;
+}
+.rp-side .ds-radar-guide {
+  stroke: var(--rp-ink);
+}
+.rp-side g[data-active] > path {
+  fill: transparent;
+}
+.rp-footer,
+.rp-reading {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+}
+.rp-footer {
+  background: color-mix(in srgb, var(--surface) 60%, var(--raised));
+  border: 1px solid var(--stroke);
+  border-radius: 9px;
+  margin-top: 12px;
+  padding: 6px 10px 6px 14px;
+  min-height: 42px;
+  font-size: 12px;
+  color: var(--muted);
+}
+.rp-reading strong {
+  min-width: 166px;
+  font-size: 13px;
+  font-weight: 530;
+  color: var(--text);
+}
+.rp-reading b {
+  font-weight: 570;
+  color: var(--rp-ink, var(--text));
+  margin-left: 5px;
+}
+.rp-footer > button {
+  margin-left: auto;
+}
+@container (max-width: 665px) {
+  .rp-plots {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 16px;
+  }
+  .rp-plots:before {
+    display: none;
+  }
+  .rp-reading {
+    gap: 6px 16px;
+  }
+  .rp-reading strong {
+    width: 100%;
+  }
+}

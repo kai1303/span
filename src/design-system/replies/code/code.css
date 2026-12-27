@@ -1,0 +1,170 @@
+.ar-code-block {
+  margin: 4px 0;
+  width: 100%;
+  border: 1px solid var(--edge);
+  border-radius: 12px;
+  background: var(--pane);
+  overflow: hidden;
+  position: relative;
+}
+.ar-code-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 4px 4px 4px 12px;
+}
+.ar-code-language {
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 18px;
+}
+.ar-code-header .quiet {
+  width: 32px;
+  height: 32px;
+  min-height: 32px;
+}
+.ar-code-scroll {
+  display: flex;
+  align-items: stretch;
+  overflow: auto;
+  max-height: 400px;
+  padding: 0 12px 8px 8px;
+}
+.ar-code-gutter {
+  position: sticky;
+  left: -8px;
+  z-index: 1;
+  flex: 0 0 45px;
+  padding-right: 20px;
+  text-align: right;
+  user-select: none;
+  color: var(--secondary);
+  background: linear-gradient(to right, var(--pane) 0%, var(--pane) 85%, transparent 100%);
+}
+.ar-code-gutter > span {
+  display: block;
+}
+.ar-code-block .ar-code-scroll pre {
+  margin: 0;
+  padding: 0 0 8px;
+  overflow: visible;
+  min-width: max-content;
+}
+.ar-code-block .ar-code-scroll code {
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: var(--secondary);
+  white-space: pre;
+  overflow-wrap: normal;
+}
+.ar-code-gutter,
+.ar-code-block .ar-code-scroll pre,
+.ar-code-block .ar-code-scroll code {
+  font:
+    12px/18px ui-monospace,
+    monospace;
+}
+.ar-code-patch .ar-code-header {
+  border-bottom: 1px solid var(--edge);
+}
+.ar-code-patch-title,
+.ar-code-patch-counts {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 8px;
+  color: var(--secondary);
+}
+.ar-code-patch-title {
+  min-width: 0;
+}
+.ar-code-patch-title > span:first-child {
+  font-weight: 700;
+}
+.ar-code-patch .ar-code-scroll {
+  display: block;
+  padding: 0;
+  max-height: 280px;
+}
+.ar-code-patch .ar-code-scroll pre {
+  padding: 0;
+}
+.ar-code-patch-row {
+  display: grid;
+  grid-template-columns: 5.5em auto;
+}
+.ar-code-patch-gutter {
+  padding-inline: 6px 10px;
+  text-align: right;
+  color: var(--secondary);
+  user-select: none;
+  border-inline-start: 2px solid var(--ar-code-change, transparent);
+  border-inline-end: 1px solid var(--edge);
+}
+.ar-code-patch-line {
+  padding-inline: 10px;
+}
+.ar-code-patch-row[data-change='added'] {
+  --ar-code-change: var(--positive);
+}
+.ar-code-patch-row[data-change='removed'] {
+  --ar-code-change: var(--negative);
+}
+.ar-code-patch-row:is([data-change='added'], [data-change='removed']) {
+  background: color-mix(in srgb, var(--ar-code-change) 14%, transparent);
+}
+.ar-code-patch-row:is([data-change='added'], [data-change='removed']) > .ar-code-patch-gutter {
+  color: var(--ar-code-change);
+}
+.ar-code-patch-row[data-change='meta'] {
+  color: var(--secondary);
+  background: color-mix(in srgb, var(--secondary) 8%, transparent);
+}
+.ar-code-token--string {
+  color: var(--positive);
+}
+.ar-code-token--comment {
+  color: var(--negative);
+}
+.ar-code-token--constant {
+  color: var(--accent-icon);
+}
+.ar-code-token--entity {
+  color: var(--link);
+}
+.ar-code-token--punctuation {
+  color: var(--muted);
+}
+.ar-code-feedback {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+.ar-code-feedback.ar-field-error {
+  position: static;
+  display: block;
+  width: auto;
+  height: auto;
+  margin: 0;
+  padding: 0 12px 8px;
+  clip-path: none;
+  color: var(--negative);
+}
+.ar-code-scroll {
+  font-size: 12px;
+}
+.ar-agent-file-added {
+  color: var(--positive);
+}
+.ar-agent-file-removed {
+  color: var(--negative);
+}
+.ar-code-header .quiet {
+  color: var(--muted);
+}

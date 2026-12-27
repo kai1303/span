@@ -1,0 +1,162 @@
+.vx-editor {
+  min-width: 0;
+  max-width: 100%;
+  color: var(--secondary);
+  font-weight: 400;
+}
+.dm .vx-prose {
+  min-height: 126px;
+  outline: none;
+  line-height: 1.65;
+  font-size: 15px;
+  overflow-wrap: anywhere;
+  caret-color: var(--accent-icon);
+  padding: 6px 1px;
+}
+.dm .vx-prose p,
+.dm .vx-prose li p {
+  margin: 0 0 5px;
+  color: inherit;
+  font: inherit;
+}
+.dm .vx-prose :is(h1, h2, h3) {
+  margin: 14px 0 5px;
+  font-weight: 590;
+  font-size: 18px;
+  color: var(--text);
+}
+.dm .vx-prose h1 {
+  font-size: 22px;
+}
+.dm .vx-prose :is(ul, ol) {
+  padding-left: 22px;
+  list-style: revert;
+  margin: 4px 0;
+}
+.dm .vx-prose ul[data-type='taskList'] {
+  padding: 0;
+  list-style: none;
+}
+.dm .vx-prose ul[data-type='taskList'] li {
+  display: flex;
+  align-items: baseline;
+  gap: 9px;
+}
+.vx-prose li > div {
+  flex: 1;
+  min-width: 0;
+}
+.vx-prose input[type='checkbox'] {
+  appearance: auto;
+  accent-color: var(--accent);
+  width: 14px;
+  height: 14px;
+  vertical-align: middle;
+  cursor: pointer;
+}
+.vx-prose blockquote {
+  border-left: 2px solid var(--overlay-edge);
+  padding-left: 12px;
+  margin: 8px 0;
+  color: var(--muted);
+}
+.vx-prose code {
+  font-size: 13px;
+  background: var(--subtle-hover);
+  border-radius: 4px;
+  padding: 2px 4px;
+}
+.vx-prose pre {
+  white-space: pre-wrap;
+}
+.dm .vx-prose a {
+  color: var(--link);
+  border-radius: 4px;
+  cursor: pointer;
+}
+.dm .vx-prose table {
+  border-collapse: collapse;
+  table-layout: fixed;
+  width: 100%;
+  min-width: 0 !important;
+  margin: 8px 0;
+}
+.dm .vx-prose :is(td, th) {
+  padding: 5px 9px;
+  border: 1px solid var(--edge);
+  text-align: left;
+  white-space: normal;
+}
+.vx-prose th {
+  background: var(--subtle);
+}
+.vx-prose p.is-editor-empty:first-child:before {
+  content: attr(data-placeholder);
+  color: var(--muted);
+  float: left;
+  height: 0;
+  pointer-events: none;
+}
+.vx-write-tools {
+  min-height: 32px;
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+.vx-write-tools small {
+  color: var(--muted);
+  font-size: 11px;
+}
+.vx-editor:focus-within .vx-write-tools small {
+  color: var(--secondary);
+}
+.dm .vx-writing-layer {
+  padding: 5px;
+  max-height: min(320px, 45dvh);
+}
+.vx-format {
+  gap: 2px;
+}
+.vx-format button[aria-pressed='true'] {
+  background: var(--subtle-selected);
+  color: var(--accent-icon);
+}
+.vx-suggestions {
+  width: min(255px, 100vw - 30px);
+}
+.vx-suggestions > small {
+  display: block;
+  padding: 5px 9px;
+  color: var(--muted);
+}
+.vx-suggestions button {
+  width: 100%;
+  text-align: left;
+  padding: 7px 9px;
+  border-radius: 7px;
+  font-size: 13px;
+}
+.vx-suggestions button[aria-selected='true'] {
+  background: lch(20.82% 1.3 272);
+}
+.vx-suggestions svg,
+.vx-format svg {
+  flex: none;
+  width: 15px;
+  height: 15px;
+}
+.vx-suggestions .end {
+  font-size: 11px;
+  color: var(--muted);
+}
+.vx-editor:focus-within {
+  box-shadow: 0 1px 0 var(--overlay-edge);
+}
+.vx-editor {
+  padding-bottom: 4px;
+}
+.vx-editor .vx-write-tools .ds-trigger {
+  width: auto;
+}
+.vx-editor .tiptap {
+  white-space: pre-wrap;
+}

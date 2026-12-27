@@ -1,0 +1,98 @@
+nav {
+  width: 244px;
+  flex: none;
+  padding: 8px 12px;
+  background: var(--canvas);
+  overflow: auto;
+}
+.identity {
+  height: 44px;
+  gap: 4px;
+  margin-bottom: 8px;
+}
+.brand {
+  height: 28px;
+  padding: 0 9px 0 5px;
+  gap: 6px;
+  font-weight: 520;
+  color: var(--secondary);
+  border-radius: 10px;
+}
+.brand:hover {
+  background: var(--nav-hover);
+}
+.logo {
+  display: block;
+  flex-shrink: 0;
+  border-radius: 25%;
+}
+.dm .navlink {
+  gap: 6px;
+  margin-bottom: 1px;
+  text-decoration: none;
+}
+.section {
+  margin-top: 18px;
+}
+.section-title {
+  color: var(--nav-text);
+  font-size: 12px;
+  height: 28px;
+  padding-left: 9px;
+  gap: 4px;
+  margin-bottom: 1px;
+}
+.section-title svg {
+  width: 11px;
+  opacity: 0.7;
+}
+.section-title:hover {
+  color: white;
+}
+main {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  margin: 8px 8px 8px 0;
+  flex-direction: column;
+}
+header {
+  flex-shrink: 0;
+  position: relative;
+  z-index: 2;
+}
+.dm .topbar {
+  padding-left: 18px;
+  gap: 6px;
+}
+.topbar > svg {
+  color: var(--muted);
+}
+.tabs .tabset {
+  min-width: 0;
+  overflow: auto;
+  scrollbar-width: none;
+  padding: 2px;
+}
+.dm .tabs {
+  gap: 6px;
+}
+.dm .tabset {
+  margin-left: -2px;
+}
+.dm .item {
+  margin: 0 5px;
+  border-radius: 6px;
+  padding: 0 9px;
+}
+.item svg {
+  color: var(--muted);
+}
+.mobile {
+  display: none;
+}
+.scroll {
+  overflow: auto;
+  flex: 1;
+  min-height: 0;
+}

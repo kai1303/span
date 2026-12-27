@@ -1,0 +1,360 @@
+.dm .ds-modal:has(.ds-meeting-composer) {
+  width: min(560px, 100vw - 24px);
+  max-height: calc(100dvh - 32px);
+  border-radius: 16px;
+  padding: 0;
+  background: var(--surface);
+}
+.dm .ds-modal:has(.ds-meeting-composer) .ds-modal-heading {
+  padding: 14px 20px 6px;
+  gap: 10px;
+  font-size: 13px;
+  color: var(--secondary);
+}
+.dm .ds-modal:has(.ds-meeting-composer) .ds-modal-content {
+  padding: 0 22px 14px;
+  overflow-anchor: none;
+  scroll-padding: 12px;
+}
+.dm .ds-modal:has(.ds-meeting-composer) .ds-modal-footer {
+  padding: 13px 18px;
+  gap: 7px;
+}
+.mc-local {
+  color: var(--muted);
+  font-size: 11px;
+  margin-right: auto;
+  gap: 5px;
+}
+.mc-local svg {
+  width: 13px;
+  height: 13px;
+}
+.ds-meeting-composer {
+  font-size: 13px;
+  min-width: 0;
+  color: var(--secondary);
+}
+.dm input.mc-title {
+  width: 100%;
+  background: none;
+  color: var(--text);
+  border: 0;
+  padding: 9px 0 12px;
+  font-size: 22px;
+  font-weight: 550;
+  line-height: 30px;
+  letter-spacing: -0.55px;
+  border-radius: 0;
+  outline: none;
+}
+.dm input.mc-title:focus-visible {
+  box-shadow: inset 0 -1px var(--accent-icon);
+}
+.dm input.mc-title::placeholder {
+  color: var(--muted);
+}
+.mc-schedule {
+  margin: 6px 0 11px;
+  background: var(--pane);
+  border: 1px solid var(--stroke);
+  border-radius: 12px;
+  padding: 13px 14px 0;
+}
+.mc-range {
+  display: grid;
+  grid-template-columns: 1.5fr 1fr 14px 1fr;
+  gap: 9px;
+  align-items: end;
+}
+.mc-range > div {
+  min-width: 0;
+  display: grid;
+  gap: 6px;
+}
+.mc-range small,
+.mc-length,
+.mc-alternatives {
+  font-size: 12px;
+  color: var(--muted);
+}
+.mc-range small b {
+  font-size: 10px;
+  color: var(--accent-icon);
+  font-weight: 500;
+}
+.mc-range > svg {
+  width: 14px;
+  height: 34px;
+  color: var(--muted);
+}
+.dm .mc-range .ds-trigger {
+  width: 100%;
+  height: 34px;
+  padding: 0 9px;
+  gap: 6px;
+  border-radius: 7px;
+  background: var(--surface);
+  border: 1px solid var(--edge);
+  font-size: 13px;
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+}
+.dm .mc-range .ds-trigger:is(:hover, [aria-expanded='true']) {
+  border-color: var(--accent-icon);
+}
+.mc-range .ds-trigger > svg {
+  color: var(--muted);
+  width: 14px;
+}
+.mc-range .ds-time-trigger > svg:first-child {
+  display: none;
+}
+.mc-length {
+  gap: 6px;
+  margin: 11px 0;
+}
+.mc-length svg,
+.mc-status svg,
+.mc-row > span svg,
+.mc-disclose svg,
+.mc-place svg,
+.mc-history svg {
+  width: 15px;
+  height: 15px;
+  flex: none;
+}
+.mc-length .ds-time-presets {
+  margin-left: auto;
+}
+.mc-status {
+  border-top: 1px solid var(--stroke);
+  padding: 10px 0;
+  font-size: 12px;
+}
+.mc-status .line {
+  gap: 7px;
+  overflow-wrap: anywhere;
+}
+.mc-status svg {
+  color: #70cdb0;
+}
+.mc-status[data-conflict='true'] svg,
+.mc-status[data-conflict='true'] .line:first-child {
+  color: #e4b577;
+}
+.mc-status small {
+  display: block;
+  margin: 6px 0;
+  color: var(--muted);
+}
+.mc-alternatives {
+  margin: 8px 0 2px;
+  flex-wrap: wrap;
+}
+.dm .mc-alternatives .pill {
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  height: 26px;
+  padding: 0 9px;
+}
+.mc-row {
+  display: grid;
+  grid-template-columns: 122px minmax(0, 1fr);
+  align-items: baseline;
+  gap: 7px;
+  min-height: 38px;
+  padding: 5px 0;
+}
+.mc-row > span {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  color: var(--secondary);
+}
+.mc-row > span svg,
+.mc-disclose svg,
+.mc-place svg,
+.mc-history svg {
+  color: var(--muted);
+}
+.mc-links,
+.mc-people {
+  gap: 6px;
+  flex-wrap: wrap;
+  min-width: 0;
+}
+.dm .mc-context .ds-trigger,
+.dm .ds-modal:has(.ds-meeting-composer) .ds-modal-heading .ds-trigger,
+.dm .mc-chip {
+  background: var(--subtle);
+  border: 1px solid var(--stroke);
+  font-size: 12px;
+  min-height: 27px;
+  border-radius: 7px;
+  padding: 0 8px;
+  gap: 6px;
+  color: var(--secondary);
+}
+.dm .mc-chip {
+  max-width: 100%;
+  padding-left: 4px;
+}
+.mc-chip svg {
+  width: 13px;
+  height: 13px;
+  flex: none;
+}
+.mc-chip .ds-initials {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  font-size: 10px;
+}
+.mc-people small {
+  color: var(--muted);
+}
+.dm .mc-disclose,
+.dm .mc-history button {
+  width: 100%;
+  min-height: 36px;
+  gap: 9px;
+  font-size: 13px;
+  text-align: left;
+  color: var(--secondary);
+  border-radius: 7px;
+  overflow-wrap: anywhere;
+}
+.dm .mc-disclose:is(:hover, :focus-visible),
+.dm .mc-history button:hover {
+  color: var(--text);
+  background: var(--subtle);
+}
+.mc-disclose[aria-expanded='true'] .end,
+.mc-history [aria-expanded='true'] svg {
+  transform: rotate(180deg);
+}
+.mc-context {
+  border-bottom: 1px solid var(--stroke);
+  padding: 0 0 6px;
+  margin-bottom: 6px;
+}
+.mc-history {
+  font-size: 12px;
+  background: var(--pane);
+  border: 1px solid var(--stroke);
+  border-radius: 8px;
+  padding: 0 10px;
+  margin: 4px 0 7px;
+  overflow-wrap: anywhere;
+}
+.mc-history ul {
+  padding: 0 16px;
+  margin: 5px 0 10px;
+}
+.mc-history p {
+  white-space: pre-wrap;
+  max-height: 100px;
+  overflow: auto;
+  line-height: 1.5;
+}
+.mc-place {
+  display: grid;
+  gap: 9px;
+  grid-template-columns: 1fr 1.15fr;
+  padding: 6px 0 9px;
+}
+.mc-place .line {
+  gap: 6px;
+  min-width: 0;
+}
+.mc-agenda {
+  padding: 0 1px;
+}
+.mc-agenda .ev-section {
+  border: none;
+  margin: 0;
+  padding: 8px 0;
+}
+.mc-agenda .ev-section h3 {
+  display: none;
+}
+.mc-agenda .ev-add input {
+  color: var(--text);
+  background: transparent;
+  border: 0;
+}
+.mc-agenda .ev-task {
+  gap: 8px;
+}
+.mc-agenda .ev-task label {
+  min-width: 0;
+  gap: 8px;
+  overflow-wrap: anywhere;
+}
+.mc-agenda .vx-editor {
+  padding: 8px;
+  border: 1px solid var(--stroke);
+  border-radius: 9px;
+}
+.mc-agenda .vx-prose {
+  min-height: 68px;
+}
+@media (max-width: 540px) {
+  .dm .ds-modal:has(.ds-meeting-composer) {
+    width: calc(100vw - 12px);
+    max-height: calc(100dvh - 12px);
+  }
+  .dm .ds-modal:has(.ds-meeting-composer) .ds-modal-content {
+    padding: 0 15px 10px;
+  }
+  .dm .ds-modal:has(.ds-meeting-composer) .ds-modal-heading {
+    padding: 11px 14px 5px;
+  }
+  .dm .ds-modal:has(.ds-meeting-composer) .ds-modal-footer {
+    padding: 9px 14px calc(10px + env(safe-area-inset-bottom));
+  }
+  .mc-local {
+    width: 100%;
+    margin-bottom: 4px;
+  }
+  .mc-range {
+    grid-template-columns: 1fr 16px 1fr;
+    gap: 8px;
+  }
+  .mc-range > div:first-child {
+    grid-column: 1/-1;
+  }
+  .mc-range > div {
+    gap: 4px;
+  }
+  .mc-schedule {
+    padding: 10px 11px 0;
+  }
+  .mc-row {
+    grid-template-columns: 105px minmax(0, 1fr);
+  }
+  .mc-row > span {
+    gap: 6px;
+    font-size: 12px;
+  }
+  .dm .mc-range .ds-trigger,
+  .dm .mc-context .ds-trigger,
+  .dm .mc-chip,
+  .dm .mc-disclose,
+  .dm .mc-alternatives .pill {
+    min-height: 36px;
+  }
+  .mc-place {
+    grid-template-columns: 1fr;
+  }
+  .mc-length {
+    flex-wrap: wrap;
+  }
+  .mc-alternatives {
+    gap: 5px;
+  }
+  .mc-alternatives .pill {
+    padding-inline: 6px;
+  }
+}

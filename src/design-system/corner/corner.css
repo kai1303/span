@@ -1,0 +1,136 @@
+.dm .cp-dock {
+  position: fixed;
+  inset: auto 10px max(4px, env(safe-area-inset-bottom)) auto;
+  gap: 2px;
+  z-index: 3;
+  background: var(--canvas);
+  border-radius: 8px;
+  color: var(--nav-text);
+}
+.cp-dock .quiet {
+  border-radius: 8px;
+  padding: 0 2px;
+  color: inherit;
+  line-height: normal;
+}
+.cp-dock .quiet:first-child {
+  min-width: 76.92px;
+  padding: 0 12px 0 10px;
+  gap: 6px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .cp-dock .quiet:first-child {
+    transition:
+      background-color 140ms,
+      color 140ms;
+  }
+}
+.cp-dock .quiet:is([aria-expanded='true'], :hover, :focus-visible) {
+  background: lch(10.149% 0.689 272);
+  color: var(--text);
+}
+.dm .cp-window {
+  /* Animate the bounds together so text and controls never get stretched. */
+  --cp-expand: 0;
+  --cp-rest: calc(1 - var(--cp-expand));
+  --cp-gap: 24px;
+  --cp-right: calc(8px + var(--cp-gap) * var(--cp-rest));
+  --cp-bottom: calc(30px + max(4px, env(safe-area-inset-bottom)));
+  --cp-bg: lch(9.232% 0.85 272);
+  --cp-muted: lch(63.304% 1.425 272);
+  --cp-text: lch(90.826% 1.425 272);
+  position: fixed;
+  inset: auto var(--cp-right) var(--cp-bottom) auto;
+  --cp-full-width: calc(100vw - 16px);
+  --cp-full-height: calc(100dvh - var(--cp-bottom) - 8px);
+  width: calc(var(--cp-width) * var(--cp-rest) + var(--cp-full-width) * var(--cp-expand));
+  height: calc(var(--cp-height) * var(--cp-rest) + var(--cp-full-height) * var(--cp-expand));
+  max-width: calc(100vw - var(--cp-right) - 8px);
+  max-height: var(--cp-full-height);
+  margin: 0;
+  padding: 0;
+  overflow: visible;
+  border: var(--hairline) solid var(--edge);
+  border-radius: 12px 12px 16px 16px;
+  transform-origin: right bottom;
+  box-shadow: var(--floating);
+  background: var(--cp-bg);
+  color: var(--text);
+  font: inherit;
+}
+.dm .cp-window:popover-open {
+  display: flex;
+  flex-direction: column;
+}
+.dm .cp-head {
+  height: 48px;
+  flex: none;
+  gap: 2px;
+  padding: 0 6px 0 18px;
+  line-height: normal;
+  font-weight: 500;
+}
+.cp-head .quiet {
+  color: var(--cp-muted);
+  flex: none;
+  padding: 0;
+}
+.cp-head .quiet:hover {
+  color: var(--text);
+  background: var(--raised);
+}
+.cp-body {
+  min-height: 0;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  overflow: auto;
+  overscroll-behavior: contain;
+  border-radius: 0 0 16px 16px;
+}
+.cp-resizer {
+  position: absolute;
+  touch-action: none;
+  z-index: 1;
+}
+.cp-resizer[data-edge='top'] {
+  top: -6px;
+  left: 8px;
+  right: 8px;
+  height: 11px;
+  cursor: row-resize;
+}
+.cp-resizer[data-edge='left'] {
+  top: 8px;
+  bottom: 8px;
+  left: -6px;
+  width: 11px;
+  cursor: col-resize;
+}
+.cp-resizer[data-edge='corner'] {
+  top: -6px;
+  left: -6px;
+  width: 18px;
+  height: 18px;
+  cursor: nwse-resize;
+}
+.cp-resizer:is(:hover, :focus-visible) {
+  background: linear-gradient(transparent 46%, var(--overlay-edge) 46% 54%, transparent 54%);
+}
+.cp-resizer[data-edge='left']:is(:hover, :focus-visible) {
+  background: linear-gradient(90deg, transparent 46%, var(--overlay-edge) 46% 54%, transparent 54%);
+}
+@media (max-width: 459px) {
+  .dm .cp-window {
+    --cp-gap: 0px;
+  }
+}
+
+.cp-trigger-status {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}

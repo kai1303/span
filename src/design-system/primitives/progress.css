@@ -1,0 +1,13 @@
+.ds-progress {
+  display: block;
+  background: var(--edge);
+  height: 4px;
+  border-radius: 3px;
+}
+.ds-progress > i {
+  display: block;
+  height: 100%;
+  transform-origin: left;
+  border-radius: inherit;
+  background: var(--accent-icon);
+}

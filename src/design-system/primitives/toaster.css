@@ -1,0 +1,11 @@
+.dm .tst-viewport {
+  --tst-bg: var(--raised);
+  --tst-fg: var(--text);
+  --tst-ring: var(--overlay-edge);
+  --tst-success: var(--positive);
+  --tst-error: var(--negative);
+  --tst-warning: var(--warning);
+  --tst-info: var(--accent-icon);
+  font-family: 'Inter Variable', system-ui, sans-serif;
+  font-size: 13px;
+}

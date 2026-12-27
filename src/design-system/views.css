@@ -1,0 +1,193 @@
+.vx-tools,
+.vx-tabs,
+.vx-chips {
+  flex-wrap: wrap;
+  gap: 5px;
+  font-size: 12px;
+  min-width: 0;
+}
+.vx-tools {
+  margin: 0 0 10px;
+  container-type: inline-size;
+}
+.vx-tools > .end {
+  gap: 5px;
+}
+.vx-tools > .end button[aria-expanded='true'] {
+  background: var(--subtle-selected);
+  color: var(--text);
+}
+.vx-chips[data-nested='true'] {
+  padding: 4px;
+  border-radius: 10px;
+  background: var(--surface);
+  border: var(--hairline) solid var(--edge);
+}
+.vx-chips .quiet {
+  font-size: 11px;
+}
+.vx-chip {
+  min-width: 0;
+  gap: 0;
+  max-width: 100%;
+}
+.vx-chip:has(> .vx-edit),
+.vx-selected {
+  background: var(--subtle);
+  border-radius: 8px;
+  border: var(--hairline) solid var(--edge);
+  padding: 0 4px;
+}
+.vx-selected {
+  height: 28px;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+.vx-chip > button,
+.vx-picker-head button,
+.vx-edit {
+  display: flex;
+  align-items: center;
+  border-radius: 6px;
+  height: 26px;
+  padding: 0 4px;
+  gap: 6px;
+  min-width: 0;
+  white-space: nowrap;
+}
+.vx-edit .clip {
+  max-width: 165px;
+}
+.vx-chip > button:hover,
+.vx-selected:hover {
+  background: var(--subtle-hover);
+}
+.vx-chip svg,
+.vx-tools svg {
+  width: 14px;
+  height: 14px;
+  flex: none;
+}
+.vx-tool.pill {
+  gap: 6px;
+  color: var(--secondary);
+  font-size: 12px;
+}
+.vx-picker-head,
+.vx-picker-foot {
+  padding: 8px 12px;
+  border-bottom: var(--hairline) solid var(--edge);
+  font-size: 12px;
+}
+.vx-picker-foot {
+  border: 0;
+  border-top: var(--hairline) solid var(--edge);
+}
+.vx-picker .ds-menu-list {
+  max-height: min(300px, 45dvh);
+}
+.vx-wrap {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  container-type: inline-size;
+}
+.vx-wrap > div:first-child {
+  min-width: 0;
+  flex: 1;
+  width: 100%;
+}
+.vx-side {
+  flex: none;
+  width: min(235px, 32%);
+  padding: 10px;
+  max-height: 60dvh;
+  overflow: auto !important;
+}
+.vx-side > .line:first-child {
+  margin: 1px 0 8px;
+}
+.vx-facet {
+  position: relative;
+  isolation: isolate;
+  border-radius: 6px;
+  width: 100%;
+  padding: 0 9px;
+  height: 32px;
+  margin: 3px 0;
+  color: var(--secondary);
+  font-size: 12px;
+}
+.vx-fill {
+  position: absolute;
+  inset: 0 auto 0 0;
+  background: var(--subtle-hover);
+  border-radius: inherit;
+  z-index: -1;
+}
+.vx-facet[aria-pressed='true'] {
+  outline: 1px solid var(--accent);
+  color: var(--text);
+}
+.vx-facet[aria-pressed='true'] .vx-fill {
+  background: color-mix(in srgb, var(--accent) 25%, transparent);
+}
+.vx-group + .vx-group {
+  margin-top: 10px;
+}
+.vx-heading {
+  padding: 5px 9px;
+  height: 36px;
+  background: var(--subtle);
+  border-radius: 7px;
+  font-weight: 510;
+}
+.vx-heading button {
+  border-radius: 6px;
+  min-width: 0;
+  padding: 3px 5px;
+}
+.vx-heading span:not(.clip) {
+  display: flex;
+}
+.vx-heading svg {
+  width: 14px;
+  height: 14px;
+}
+.vx-tabs {
+  padding: 0 0 8px;
+}
+.vx-tabs > small,
+.vx-edit small,
+.vx-heading small {
+  font-size: 11px;
+  color: var(--muted);
+}
+@container (max-width:620px) {
+  .vx-wrap > .vx-side {
+    width: 100%;
+    max-height: 210px;
+    order: -1;
+  }
+}
+@media (max-width: 760px) {
+  .vx-wrap {
+    flex-direction: column;
+  }
+  .vx-wrap > .vx-side {
+    width: 100%;
+    order: -1;
+  }
+}
+.vx-wrap {
+  flex-wrap: wrap;
+}
+.vx-wrap > div:first-child {
+  flex-basis: min(100%, 385px);
+}
+.vx-heading .clip {
+  display: block;
+}
+.vx-chips .vx-edit {
+  max-width: calc(100% - 24px);
+}

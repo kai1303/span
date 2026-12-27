@@ -1,0 +1,131 @@
+.rk-map {
+  display: grid;
+  gap: 18px;
+  padding: 32px clamp(14px, 5%, 60px);
+  border: 1px solid var(--stroke);
+  border-radius: 12px;
+  background: radial-gradient(var(--edge) 0.7px, transparent 0.9px) 0 0 / 16px 16px;
+}
+.rk-flow {
+  display: grid;
+  grid-template-columns: minmax(0, 1.2fr) minmax(74px, 14%) minmax(0, 1fr);
+  align-items: center;
+}
+.rk-sources,
+.rk-branch {
+  min-width: 0;
+}
+.rk-branch {
+  position: relative;
+  padding: 6px 20px 6px 0;
+}
+.rk-branch:only-child {
+  padding-right: 0;
+}
+.rk-branch:not(:only-child)::after,
+.rk-branch:not(:only-child)::before {
+  content: '';
+  position: absolute;
+  right: 0;
+  top: 50%;
+  width: 20px;
+  height: 1px;
+  background: var(--overlay-edge);
+}
+.rk-branch:not(:only-child)::before {
+  width: 1px;
+  top: 0;
+  height: 100%;
+}
+.rk-branch:not(:only-child):first-child::before {
+  top: 50%;
+  height: 50%;
+}
+.rk-branch:not(:only-child):last-child::before {
+  height: 50%;
+}
+.rk-node {
+  width: 100%;
+  min-width: 0;
+  display: grid;
+  gap: 10px;
+  padding: 14px;
+  background: var(--raised);
+  border: 1px solid var(--edge);
+  border-radius: 10px;
+  text-align: left;
+  overflow-wrap: anywhere;
+  box-shadow: var(--shadow);
+}
+.rk-node:hover {
+  border-color: var(--overlay-edge);
+}
+.rk-node strong {
+  font-size: 14px;
+  font-weight: 530;
+}
+.rk-node > .line {
+  flex-wrap: wrap;
+  min-width: 0;
+  gap: 6px 12px;
+}
+.rk-node > .line:first-child,
+.rk-missing {
+  font-size: 11px;
+  color: var(--muted);
+  gap: 6px;
+}
+.rk-target {
+  background: var(--surface);
+}
+.rk-connector {
+  height: 1px;
+  background: var(--overlay-edge);
+  position: relative;
+  color: var(--muted);
+}
+.rk-connector span {
+  position: absolute;
+  left: 50%;
+  bottom: 6px;
+  transform: translateX(-50%);
+  white-space: nowrap;
+  font-size: 11px;
+}
+.rk-connector svg {
+  position: absolute;
+  right: 0;
+  top: 50%;
+  transform: translateY(-50%);
+}
+@container risks (max-width:540px) {
+  .rk-map {
+    padding: 12px;
+  }
+  .rk-flow {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .rk-branch:not(:only-child) {
+    padding-right: 0;
+  }
+  .rk-branch::before,
+  .rk-branch::after {
+    display: none;
+  }
+  .rk-connector {
+    justify-self: center;
+    width: 1px;
+    height: 44px;
+  }
+  .rk-connector span {
+    left: 10px;
+    bottom: 50%;
+    transform: translateY(50%);
+  }
+  .rk-connector svg {
+    top: auto;
+    bottom: 0;
+    right: 50%;
+    transform: translateX(50%) rotate(90deg);
+  }
+}

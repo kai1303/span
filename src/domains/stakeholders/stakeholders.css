@@ -1,0 +1,48 @@
+.sh-card {
+  margin: 10px 0 22px;
+}
+.sh-profile + .sh-review {
+  border-top: 1px solid var(--stroke);
+}
+.sh-profile,
+.sh-review {
+  padding: 15px 16px;
+  background: var(--surface);
+  min-width: 0;
+}
+.sh-chips {
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.sh-chips .pill {
+  max-width: 100%;
+}
+.sh-profile p,
+.sh-profile > div {
+  overflow-wrap: anywhere;
+}
+.sh-profile .sh-chips:last-child,
+.sh-profile p,
+.sh-first,
+.sh-clear {
+  margin-top: 10px;
+}
+.sh-first {
+  padding: 6px 0;
+  width: 100%;
+  text-align: left;
+}
+.sh-first:hover,
+.sh-first:hover svg {
+  color: var(--link);
+}
+.sh-first svg {
+  color: var(--muted);
+}
+.sh-first [data-late='true'] {
+  color: var(--warning);
+}
+.sh-clear {
+  display: block;
+  padding: 5px 0;
+}

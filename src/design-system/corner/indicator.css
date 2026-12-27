@@ -1,0 +1,40 @@
+.cp-indicator,
+.cp-indicator > span {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+.cp-indicator {
+  position: relative;
+  color: var(--link);
+}
+.cp-indicator[data-state='ready'] {
+  color: var(--secondary);
+}
+.cp-indicator[data-state='failed'] {
+  color: var(--negative);
+}
+.cp-unread {
+  min-width: 14px;
+  height: 14px;
+  padding: 0 2px;
+  font-size: 10px;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+  border-radius: 10px;
+  color: var(--text);
+  background: var(--accent);
+  box-shadow: 0 0 0 1.5px var(--canvas);
+}
+.cp-unread:empty {
+  position: absolute;
+  min-width: 7px;
+  height: 7px;
+  top: -2px;
+  right: -3px;
+  background: var(--accent-icon);
+}
+.cp-indicator[data-state='failed'] .cp-unread {
+  background: var(--negative);
+  color: var(--canvas);
+}

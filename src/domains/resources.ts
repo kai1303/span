@@ -1,0 +1,23 @@
+import type { Kind } from '../workspace.ts'
+export const resources: Record<Kind, string> = {
+  person: 'people',
+  meeting: 'meetings',
+  growth: 'growth-notes',
+  project: 'projects',
+  issue: 'tasks',
+  document: 'documents',
+  link: 'links',
+  risk: 'risks',
+  stakeholder: 'stakeholders',
+  decision: 'decisions',
+  commitment: 'commitments',
+  objective: 'objectives',
+  strategy: 'initiatives',
+  budget: 'allocations',
+  metric: 'metrics',
+  pulse: 'check-ins',
+  report: 'reports',
+  service: 'services',
+  deployment: 'deployments',
+  incident: 'incidents',
+}

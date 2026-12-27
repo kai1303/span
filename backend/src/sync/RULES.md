@@ -1,0 +1,1 @@
+Read the repository and backend rules first. Keep connectors, run scheduling, and local credentials separate. Never log provider data or persist OAuth credentials in ClickHouse. Exercise sync using fixtures and isolated test databases.

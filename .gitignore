@@ -1,0 +1,34 @@
+# Dependencies, compiled output and local development state
+node_modules/
+dist/
+/backend/target/
+*.tsbuildinfo
+*.log
+.DS_Store
+.codegraph/
+*.local
+
+# Personal records and credentials
+.workspace-data/
+.env*
+*.pem
+*.key
+*.p12
+*.pfx
+google-calendar.json
+client_secret*.json
+credentials.json
+/config.xml
+/password
+/changes.json
+/current.json
+/response.json
+/latency.csv
+
+# Local design studies and original reference material
+/design-qa.md
+/public/Gallery.html
+/public/document-preview.html
+/public/demo/
+/public/mark.svg
+/public/morning.png

@@ -1,0 +1,101 @@
+.dm.em main.pane {
+  margin-bottom: calc(32px + max(4px, env(safe-area-inset-bottom)));
+}
+.em nav {
+  width: 224px;
+  padding-top: 3px;
+}
+.em .identity {
+  margin: 0 0 6px;
+}
+.em .section {
+  margin-top: 10px;
+}
+.em .identity + .section {
+  margin: 0;
+}
+.em .section-title > span {
+  display: inline-flex;
+}
+.dm.em .section .navlink {
+  position: relative;
+  isolation: isolate;
+}
+.dm.em .section .navlink[aria-current='page'] {
+  background: transparent;
+}
+.em .navlink > .ds-selection {
+  inset: 0;
+  pointer-events: none;
+  background: var(--nav-selected);
+}
+.em .library-link {
+  margin-top: 16px;
+}
+.em-head {
+  padding-right: 12px;
+}
+.em-head .clip {
+  color: var(--secondary);
+}
+.em-head span.clip {
+  color: var(--muted);
+}
+.em-head .em-example {
+  color: #dab583;
+}
+.em-content {
+  padding: 20px 24px 50px;
+  max-width: 1228px;
+  margin: auto;
+}
+.em-page {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+.em-plan-head {
+  flex-wrap: wrap;
+  margin-bottom: 10px;
+  gap: 5px;
+}
+.em-plan {
+  min-width: 0;
+  container-type: inline-size;
+}
+.em-pins {
+  margin-top: 22px;
+}
+@container (max-width:480px) {
+  .em-plan-head .end {
+    margin-left: 0;
+  }
+}
+@media (max-width: 840px) {
+  .em nav.shown {
+    width: 255px;
+  }
+  .em-content {
+    padding: 16px 14px 40px;
+  }
+  .em .em-head {
+    padding-inline: 8px;
+    gap: 3px;
+  }
+  .em-head .end {
+    gap: 2px;
+  }
+  .em-head .quiet {
+    font-size: 11px;
+  }
+}
+@media (max-width: 550px) {
+  .em-head .pill {
+    font-size: 11px;
+    padding-inline: 7px;
+  }
+  .em-head > span.clip,
+  .em-head > a + svg {
+    display: none;
+  }
+}

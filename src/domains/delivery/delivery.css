@@ -1,0 +1,70 @@
+.dl-top {
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+.dl-roadmap,
+.dl-detail {
+  font-variant-numeric: tabular-nums;
+}
+.dl-detail {
+  padding: 14px 18px;
+  margin: 16px 0;
+}
+.dl-detail .dl-top > span,
+.dl-reasons button > span:first-child {
+  font-size: 12px;
+  flex: none;
+}
+.dl-detail .hm-projects {
+  margin: 15px 0;
+}
+.dl-reasons {
+  border-top: 1px solid var(--stroke);
+  padding-top: 10px;
+}
+.dl-reasons svg,
+.dl-undated svg {
+  color: var(--muted);
+}
+@media (max-width: 520px) {
+  .dl-detail {
+    padding: 12px;
+  }
+  .dl-reasons button {
+    flex-wrap: wrap;
+    gap: 4px;
+  }
+  .dl-reasons button > span:first-child {
+    width: 100%;
+  }
+  .dl-reasons button > .clip {
+    max-width: 85%;
+  }
+  .dl-roadmap .dl-top .end {
+    margin: 0;
+  }
+}
+.dl-type {
+  min-height: 32px;
+  gap: 18px;
+  color: var(--secondary);
+  flex-wrap: wrap;
+}
+.dl-type label {
+  cursor: pointer;
+  min-height: 28px;
+}
+.dl-tracking {
+  display: grid;
+  gap: 18px;
+  border-top: 1px solid var(--stroke);
+  padding: 14px 0 0;
+  margin-top: 12px;
+}
+.dl-tracking .pr-update {
+  margin: 0;
+}
+.vx-project-groups {
+  min-width: 0;
+}

@@ -1,0 +1,74 @@
+import { useRecordRows } from '../../../collections/useRecordRows'
+import { useState } from 'react'
+import {
+  AlarmClock,
+  CalendarClock,
+  ChevronDown,
+  CircleAlert,
+  Clock3,
+  GitPullRequest,
+  TriangleAlert,
+} from 'lucide-react'
+import { Button, Collapse, Tooltip } from '../../../design-system/primitives'
+import type { Kind } from '../../../workspace'
+import type { SummaryProps } from '../../contracts'
+import { attention } from '../domain'
+import { unresolved } from '../../delivery/domain'
+import { Panel, dayLabel } from './Panel'
+
+const limit = 6
+const icons: Partial<Record<Kind, typeof Clock3>> = {
+  meeting: CalendarClock,
+  risk: TriangleAlert,
+  decision: GitPullRequest,
+}
+
+export function Attention({ items, today, create, open }: SummaryProps) {
+  const rowProps = useRecordRows()
+  const [expanded, expand] = useState(false)
+  const queue = attention(items, today).filter(({ r }) => r.kind !== 'risk' || unresolved(r, items))
+  const lookup = new Map(items.map((i) => [i.id, i.title]))
+  const render = ({ r, rank, label }: (typeof queue)[number]) => {
+    const Icon = rank === 0 ? AlarmClock : (icons[r.kind] ?? Clock3)
+    const context = lookup.get(r.projectId) || lookup.get(r.owner ?? '')
+    const when = r.kind === 'meeting' && r.start === today ? r.time : r.target && dayLabel(r.target, today)
+    const reason = rank === 4 && r.kind === 'issue' ? 'Task' : label
+    return (
+      <Tooltip
+        key={r.id}
+        className="eh-row eh-flag"
+        {...rowProps(r)}
+        data-rank={rank}
+        onClick={() => open(r)}
+        hint={[r.title, context, label].filter(Boolean).join(' · ')}
+      >
+        <Icon aria-hidden />
+        <span className="eh-subject">{r.title}</span>
+        <small className="eh-context clip">{context}</small>
+        <small className="eh-reason">{reason}</small>
+        <small className="eh-when">{when}</small>
+      </Tooltip>
+    )
+  }
+  return (
+    <Panel
+      title="Needs attention"
+      icon={CircleAlert}
+      count={queue.length}
+      action="New task"
+      onAdd={() => create('issue', { target: today })}
+      empty="No overdue work or upcoming deadlines."
+    >
+      {queue.slice(0, limit).map(render)}
+      <Collapse open={expanded && queue.length > limit} className="eh-extra">
+        {expanded && queue.slice(limit).map(render)}
+      </Collapse>
+      {queue.length > limit && (
+        <Button className="eh-row eh-more" aria-expanded={expanded} onClick={() => expand(!expanded)}>
+          {expanded ? 'Show less' : 'Show ' + (queue.length - limit) + ' more'}
+          <ChevronDown aria-hidden />
+        </Button>
+      )}
+    </Panel>
+  )
+}

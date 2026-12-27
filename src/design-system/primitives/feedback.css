@@ -1,0 +1,49 @@
+.dm .ds-notice {
+  padding: 8px 22px;
+  background: var(--surface);
+  border-bottom: 1px solid var(--edge);
+  overflow-wrap: anywhere;
+}
+.ds-notice > button {
+  flex: none;
+}
+.ds-empty {
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 12px;
+  padding: 16px;
+  text-align: center;
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+.ds-empty[data-empty='panel'] {
+  min-height: 155px;
+  color: var(--text);
+  gap: 14px;
+}
+.ds-empty[data-empty='inline'] {
+  min-height: 160px;
+  padding: 0;
+}
+:where(.ds-empty)[data-empty='compact'] {
+  min-height: 100%;
+  gap: 6px;
+  padding: 0;
+}
+.ds-empty[data-empty='card'] {
+  padding: 46px 16px;
+  border: 1px solid var(--edge);
+  border-radius: 10px;
+  overflow: hidden;
+}
+.ds-empty[data-empty='page'] {
+  padding: 36px 18px;
+}
+.ds-empty > svg {
+  width: 24px;
+  height: 24px;
+}
+.ds-empty[data-empty='card'] > svg {
+  color: var(--accent-icon);
+}

@@ -1,0 +1,226 @@
+/* Local reconstruction of the measured dark variants. Add class dm to a container. */
+.dm {
+  --positive: #68c2a5;
+  --warning: #ddae68;
+  --negative: #ea8886;
+  --link: #a7adff;
+  --accent-icon: #999df7;
+  --canvas: lch(2.595% 0.4 272);
+  --pane: lch(5.52% 0.4 272);
+  --surface: lch(7.32% 0.85 272);
+  --raised: lch(12.72% 0.85 272);
+  --hairline: 0.5px;
+  --stroke: lch(13.08% 1.48 272);
+  --edge: lch(18.48% 1.48 272);
+  --overlay-edge: lch(25.68% 1.93 272);
+  --text: lch(100% 0 272);
+  --secondary: lch(90.451% 1.2 272);
+  --muted: lch(61.803% 1.2 272);
+  --dim: lch(36.975% 1.2 272);
+  --nav-text: lch(60.621% 1.2 272);
+  --nav-hover: lch(8.445% 1.3 272);
+  --nav-selected: lch(13.845% 1.3 272);
+  --accent: lch(47.918% 59.303 288.421);
+  --accent-hover: lch(52.418% 61.103 288.421);
+  --accent-text: lch(100% 5 288.421);
+  --subtle: lch(10.149% 0.593 272);
+  --subtle-hover: lch(14.006% 0.593 272);
+  --subtle-selected: lch(16.706% 0.979 272);
+  --overlay-text: lch(91.178% 1.425 272);
+  --overlay-muted: lch(64.714% 1.425 272);
+  --shadow: 0 0.5px 1px 1px lch(0 0 0 / 0.3);
+  --floating: 0 3px 8px lch(0 0 0 / 0.125), 0 2px 5px lch(0 0 0 / 0.125), 0 1px 1px lch(0 0 0 / 0.125);
+  --sidebar: 244px;
+  --page-gap: 8px;
+  --row: 44px;
+  --project-row: 48px;
+  --project-row-summary: 58px;
+  --group-row: 36px;
+  font:
+    450 13px/1.5 'Inter Variable',
+    -apple-system,
+    system-ui,
+    sans-serif;
+  color: var(--text);
+  background: var(--canvas);
+  -webkit-font-smoothing: antialiased;
+}
+.dm * {
+  box-sizing: border-box;
+}
+.dm :focus-visible {
+  outline: 1px solid var(--accent);
+  outline-offset: 2px;
+}
+.dm .pane {
+  border: var(--hairline) solid var(--stroke);
+  background: var(--pane);
+  box-shadow: var(--shadow);
+  border-radius: 12px;
+  overflow: clip;
+}
+.dm .topbar,
+.dm .tabs {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 8px;
+  height: 44px;
+  border-bottom: var(--hairline) solid var(--stroke);
+}
+.dm .tabs {
+  height: 43.5px;
+  border: 0;
+}
+.dm .navlink,
+.dm .pill,
+.dm .item,
+.dm .property {
+  appearance: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  white-space: nowrap;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+  border: 0;
+  background: none;
+}
+.dm .navlink {
+  display: flex;
+  width: 100%;
+  height: 28px;
+  justify-content: flex-start;
+  padding: 0 9px 0 8px;
+  gap: 6px;
+  font:
+    500 13px/normal 'Inter Variable',
+    sans-serif;
+  border-radius: 8px;
+  color: var(--nav-text);
+  transition: color 0.15s;
+}
+.dm .navlink:hover {
+  background: var(--nav-hover);
+  color: var(--secondary);
+}
+.dm .navlink[aria-current='page'] {
+  background: var(--nav-selected);
+  color: var(--text);
+}
+.dm .pill,
+.dm .property {
+  height: 28px;
+  font-size: 12px;
+  font-weight: 500;
+  line-height: normal;
+  border: var(--hairline) solid transparent;
+  border-radius: 9999px;
+  background: var(--subtle);
+  color: var(--muted);
+  padding: 0 10px;
+  transition:
+    border 0.15s,
+    background-color 0.15s,
+    color 0.15s,
+    opacity 0.15s;
+}
+.dm .pill:hover {
+  background: var(--subtle-hover);
+  color: var(--secondary);
+}
+.dm .pill:is([aria-pressed='true'], [aria-selected='true'], [aria-current='page']) {
+  color: var(--text);
+  background: var(--subtle-selected);
+}
+.dm .pill.action {
+  background: lch(10.149% 0.689 272);
+  color: var(--secondary);
+  padding-left: 8px;
+  gap: 6px;
+}
+.dm .pill.action:hover {
+  background: var(--subtle-hover);
+}
+.dm .pill.icon {
+  width: 28px;
+  padding: 0 2px;
+}
+.dm .pill.primary {
+  color: var(--accent-text);
+  background: var(--accent);
+  box-shadow: var(--shadow);
+}
+.dm .pill.primary:hover {
+  background: var(--accent-hover);
+}
+.dm .item {
+  height: 32px;
+  justify-content: space-between;
+  padding: 0 18px 0 14px;
+  font-weight: 400;
+}
+.dm .item:hover {
+  background: lch(17.349% 1.043 272);
+}
+.dm .property {
+  background: lch(17.349% 1.043 272);
+  height: 24px;
+  padding: 0 8px;
+  color: var(--overlay-muted);
+}
+.dm .property[aria-pressed='true'] {
+  color: var(--text);
+  background: lch(25.834% 1.525 272);
+}
+.dm .name {
+  font-size: 24px;
+  line-height: 32px;
+  font-weight: 600;
+  letter-spacing: -0.16px;
+}
+.dm .description {
+  font-size: 13px;
+  line-height: 20px;
+  font-weight: 450;
+  color: var(--muted);
+}
+.dm .project {
+  display: flex;
+  gap: 18px;
+  align-items: center;
+  min-height: var(--project-row);
+  font-size: 13px;
+  font-weight: 500;
+}
+.dm .project:has(.summary) {
+  min-height: var(--project-row-summary);
+}
+.dm .issue {
+  display: flex;
+  height: var(--row);
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  font-weight: 500;
+}
+.dm .summary,
+.dm .meta {
+  font-size: 12px;
+  line-height: normal;
+  font-weight: 450;
+  color: var(--muted);
+}
+.dm .issue-id {
+  letter-spacing: -0.26px;
+  font-weight: 450;
+  color: var(--muted);
+}
+@media (prefers-reduced-motion: reduce) {
+  .dm .pill,
+  .dm .property,
+  .dm .navlink {
+    transition: none;
+  }
+}

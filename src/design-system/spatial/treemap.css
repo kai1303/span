@@ -1,0 +1,23 @@
+.sp-tile-label {
+  display: grid;
+  align-content: center;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 2px;
+  height: 100%;
+  color: var(--text);
+  text-align: center;
+  font-size: 12px;
+  line-height: 15px;
+}
+.sp-tile-label strong {
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.sp-piece[data-inspection='detail'] .sp-tile-label strong {
+  font-size: 19px;
+  line-height: 22px;
+}
+.sp-tile-label[data-small] {
+  font-size: 11px;
+}

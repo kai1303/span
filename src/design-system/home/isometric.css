@@ -1,0 +1,54 @@
+.iso-map {
+  --iso-hue: var(--accent-icon);
+  min-width: 0;
+  container-type: inline-size;
+  font-variant-numeric: tabular-nums;
+}
+.iso-map[data-palette='emerald'] {
+  --iso-hue: var(--positive);
+}
+.iso-map[data-palette='amber'] {
+  --iso-hue: var(--warning);
+}
+.iso-axis {
+  fill: var(--muted);
+  font-size: 11px;
+  pointer-events: none;
+}
+.iso-tile {
+  cursor: pointer;
+  outline: none;
+}
+.iso-map [data-level='0'] {
+  --tile: color-mix(in srgb, var(--text) 11%, var(--pane));
+}
+.iso-map [data-level='1'] {
+  --tile: color-mix(in srgb, var(--iso-hue) 39%, var(--pane));
+}
+.iso-map [data-level='2'] {
+  --tile: color-mix(in srgb, var(--iso-hue) 68%, var(--pane));
+}
+.iso-map [data-level='3'] {
+  --tile: var(--iso-hue);
+}
+.iso-map [data-level='4'] {
+  --tile: color-mix(in srgb, var(--iso-hue) 62%, white);
+}
+.iso-top {
+  fill: var(--tile);
+}
+.iso-left {
+  fill: color-mix(in srgb, var(--tile) 69%, black);
+}
+.iso-right {
+  fill: color-mix(in srgb, var(--tile) 46%, black);
+}
+.iso-key .line {
+  gap: 4px;
+}
+.iso-key i {
+  width: 10px;
+  height: 10px;
+  background: var(--tile);
+  border-radius: 2px;
+}

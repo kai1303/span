@@ -1,0 +1,287 @@
+.ws-calendar,
+.ws-metrics {
+  --tone: #999df7;
+  font-size: 13px;
+  line-height: 1.45;
+  font-weight: 450;
+  color: var(--secondary);
+  font-variant-numeric: tabular-nums;
+}
+.ws-calendar [data-tone='mint'],
+.ws-metrics [data-tone='mint'] {
+  --tone: #64c9ad;
+}
+.ws-calendar [data-tone='amber'],
+.ws-metrics [data-tone='amber'] {
+  --tone: #e6ac68;
+}
+.ws-calendar,
+.ws-metric {
+  background: var(--pane);
+  border: 0.5px solid var(--edge);
+  border-radius: 12px;
+  box-shadow: var(--shadow);
+  min-width: 0;
+}
+.ws-calendar {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  max-width: 440px;
+  container-type: inline-size;
+}
+.ws-calendar.with-agenda {
+  grid-template-columns: 48% 52%;
+  max-width: none;
+}
+.ws-row {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+.ws-calendar strong {
+  font-weight: 540;
+}
+.ws-month {
+  padding: 18px 22px 16px;
+  min-width: 0;
+}
+.ws-calendar button {
+  appearance: none;
+  font: inherit;
+  color: inherit;
+  border: 0;
+  cursor: pointer;
+  background: transparent;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.ws-calendar button:hover {
+  background: var(--subtle);
+}
+.month-bar {
+  height: 28px;
+  margin-bottom: 14px;
+}
+.month-bar strong,
+.agenda-head strong {
+  color: var(--text);
+  margin-right: auto;
+  font-size: 14px;
+  letter-spacing: -0.2px;
+}
+.ws-calendar .ws-compact,
+.ws-calendar .ws-arrow {
+  border-radius: 999px;
+  height: 26px;
+  font-size: 12px;
+}
+.ws-calendar .ws-compact {
+  padding: 0 10px;
+  background: var(--subtle);
+}
+.ws-calendar .ws-arrow {
+  width: 26px;
+  color: var(--muted);
+}
+.ws-calendar .ws-compact:hover,
+.ws-calendar .ws-arrow:hover {
+  background: var(--subtle-selected);
+  color: var(--text);
+}
+.ws-days {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 3px 2px;
+}
+.ws-days > span {
+  text-align: center;
+  line-height: 24px;
+  color: var(--muted);
+  font-size: 11px;
+}
+.ws-calendar .ws-days button {
+  flex-direction: column;
+  gap: 1px;
+  height: 37px;
+  min-width: 0;
+  position: relative;
+  font-size: 12px;
+  border-radius: 8px;
+}
+.ws-days button[data-outside='true'] {
+  color: var(--dim);
+}
+.ws-days button[aria-current='date'] {
+  box-shadow: inset 0 0 0 1px #737bc4;
+  color: #abb0ff;
+}
+.ws-days button[aria-pressed='true'],
+.ws-days button[aria-pressed='true']:hover {
+  background: var(--accent);
+  color: white;
+  box-shadow: none;
+}
+.ws-dots {
+  display: flex;
+  gap: 2px;
+  height: 4px;
+}
+.ws-dots i {
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: var(--tone);
+}
+.ws-days button[aria-pressed='true'] i {
+  background: white;
+}
+.ws-agenda {
+  padding: 18px 24px 16px;
+  border-left: 0.5px solid var(--stroke);
+  min-width: 0;
+  max-height: 350px;
+  overflow: auto;
+}
+.agenda-head {
+  height: 28px;
+  margin-bottom: 14px;
+}
+.agenda-head > span,
+.ws-event small,
+.ws-time,
+.metric-context {
+  color: var(--muted);
+  font-weight: 450;
+  font-size: 12px;
+}
+.ws-calendar .ws-event {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  height: 76px;
+  text-align: left;
+  width: 100%;
+  background: none;
+  border-top: 0.5px solid var(--stroke);
+  justify-content: flex-start;
+  padding: 0 6px;
+}
+.ws-time {
+  width: 45px;
+  flex: none;
+}
+.ws-event-name {
+  padding: 0 12px;
+  border-left: 2px solid var(--tone);
+  min-width: 0;
+}
+.ws-event-name > * {
+  display: block;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.ws-event-name small {
+  margin-top: 3px;
+}
+.ws-event svg {
+  margin-left: auto;
+  color: var(--muted);
+}
+.ws-free {
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 10px;
+  color: var(--muted);
+  min-height: 160px;
+}
+.ws-free svg {
+  width: 24px;
+  height: 24px;
+}
+.ws-metrics {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(246px, 100%), 1fr));
+  gap: 12px;
+}
+.ws-metric {
+  padding: 18px 19px;
+}
+.ws-metric:has(.metric-link) {
+  position: relative;
+}
+.metric-link::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 12px;
+  z-index: 1;
+}
+.ws-metric:has(.metric-link:hover, .metric-link:focus-visible) {
+  background: var(--surface);
+}
+.ws-metric:has(.metric-link[aria-pressed='true']) {
+  border-color: var(--accent-icon);
+}
+.metric-label {
+  font-size: 12px;
+  color: var(--secondary);
+}
+.metric-values {
+  gap: 12px;
+  margin: 12px 0 6px;
+}
+.metric-values strong {
+  font-size: 32px;
+  line-height: 40px;
+  letter-spacing: -0.65px;
+  font-weight: 560;
+  color: var(--text);
+}
+.metric-values small {
+  font-size: 17px;
+  margin-left: 2px;
+}
+.metric-values span {
+  font-size: 12px;
+  border-radius: 6px;
+  padding: 2px 6px;
+  background: color-mix(in srgb, currentColor 9%, transparent);
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  color: var(--muted);
+}
+.metric-values [data-trend='good'] {
+  color: #6ec7a4;
+}
+.metric-values [data-trend='bad'] {
+  color: #ed998d;
+}
+.metric-context {
+  font-size: 12px;
+}
+@container (max-width:680px) {
+  .ws-calendar .ws-month,
+  .ws-calendar .ws-agenda {
+    grid-column: 1/-1;
+    padding: 14px 16px;
+  }
+  .ws-calendar .ws-agenda {
+    border-left: 0;
+    border-top: 0.5px solid var(--stroke);
+  }
+  .ws-calendar .ws-event {
+    height: 60px;
+    gap: 6px;
+    padding: 0;
+  }
+  .ws-month .month-bar {
+    gap: 2px;
+  }
+  .month-bar strong {
+    font-size: 13px;
+  }
+}

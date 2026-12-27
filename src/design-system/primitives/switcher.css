@@ -1,0 +1,111 @@
+.dm .ds-switcher {
+  width: min(314px, 100%);
+  min-width: 0;
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  padding: 2px;
+  gap: 1px;
+  background: var(--subtle);
+  border-radius: 7px;
+}
+.dm .ds-segment {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 0 4px;
+  height: 24px;
+  color: var(--overlay-muted);
+  font-size: 12px;
+  font-weight: 500;
+  line-height: normal;
+  background: transparent;
+  border: var(--hairline) solid transparent;
+  border-radius: 5px;
+  position: relative;
+  isolation: isolate;
+  transition:
+    color 0.15s,
+    background-color 0.15s;
+}
+.ds-segment-label {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.ds-segment > small {
+  font-size: 11px;
+  color: var(--muted);
+}
+.dm .ds-segment:enabled:is(:hover, :focus-visible) {
+  color: var(--secondary);
+  background: var(--subtle-hover);
+}
+.dm .ds-segment[aria-selected='true'] {
+  color: var(--text);
+}
+.ds-selection {
+  position: absolute;
+  inset: calc(-1 * var(--hairline));
+  background: lch(23.906% 1.429 272);
+  border-radius: inherit;
+  pointer-events: none;
+  z-index: -1;
+}
+@media (prefers-reduced-motion: reduce) {
+  .dm .ds-segment {
+    transition: none;
+  }
+}
+.dm .ds-switcher[data-fit] {
+  display: flex;
+  flex-wrap: wrap;
+  width: fit-content;
+  max-width: 100%;
+}
+.ds-switcher[data-fit] .ds-segment {
+  flex: 1 0 auto;
+  max-width: 100%;
+  padding-inline: 9px;
+}
+.dm .ds-switcher[data-compact] {
+  width: max-content;
+  grid-auto-columns: 30px;
+}
+.ds-switcher[data-compact] .ds-segment {
+  padding: 0;
+}
+.ds-switcher[data-compact] .ds-segment-label {
+  position: absolute;
+  bottom: calc(100% + 6px);
+  padding: 4px 8px;
+  font-size: 11px;
+  color: var(--secondary);
+  background: var(--raised);
+  border: var(--hairline) solid var(--overlay-edge);
+  border-radius: 6px;
+  box-shadow: var(--floating);
+  pointer-events: none;
+  visibility: hidden;
+}
+.ds-switcher[data-compact] .ds-segment:last-child .ds-segment-label {
+  right: -2px;
+}
+.ds-switcher[data-compact]:not(:has(.ds-segment:hover)) .ds-segment:focus-visible .ds-segment-label {
+  visibility: visible;
+}
+@media (hover: hover) {
+  .ds-switcher[data-compact] .ds-segment:enabled:hover .ds-segment-label {
+    visibility: visible;
+    transition: visibility 0s 0.32s;
+  }
+}
+@media (pointer: coarse) {
+  .dm .ds-switcher[data-compact] {
+    grid-auto-columns: 36px;
+  }
+  .dm .ds-segment {
+    height: 34px;
+  }
+}

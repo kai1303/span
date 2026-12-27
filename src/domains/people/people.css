@@ -1,0 +1,87 @@
+.ed-layout[data-member] {
+  padding: clamp(18px, 4cqw, 40px) clamp(14px, 5cqw, 48px) 72px;
+}
+.ed-layout[data-member][data-expanded='false'] {
+  grid-template-columns: minmax(0, 850px);
+}
+.mp-heading,
+.mp-session {
+  flex-wrap: wrap;
+}
+.mp-heading > .ds-initials {
+  width: 40px;
+  height: 40px;
+  font-size: 15px;
+}
+.mp-bio {
+  flex: 1 1 180px;
+  overflow-wrap: anywhere;
+}
+.mp-bio h1 {
+  margin: 0 0 2px;
+  font-size: 21px;
+  line-height: 1.25;
+  font-weight: 580;
+  letter-spacing: -0.4px;
+}
+.mp-actions {
+  flex-shrink: 0;
+}
+.mp-sections {
+  margin: 20px 0 14px;
+  flex-wrap: wrap;
+}
+.mp .ws-metrics {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+}
+.mp .ws-metric {
+  padding: 12px 14px;
+  border-radius: 9px;
+}
+.mp .metric-values {
+  margin: 4px 0 0;
+}
+.mp .metric-values strong {
+  font-size: 24px;
+  line-height: 30px;
+}
+.mp-dates {
+  margin: 14px 0;
+}
+.mp-dates .line {
+  width: 100%;
+  text-align: left;
+  min-height: 34px;
+  font-variant-numeric: tabular-nums;
+}
+.mp-dates svg {
+  color: var(--muted);
+}
+.mp-dates .line:hover,
+.mp-dates .line:hover small {
+  color: var(--link);
+}
+.mp-sections h2,
+.mp-session h2 {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 530;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .mp-more svg,
+  .gp-history svg {
+    transition: transform 160ms ease-out;
+  }
+}
+.mp-more[aria-expanded='true'] svg {
+  transform: rotate(90deg);
+}
+@container (max-width:510px) {
+  .mp .ws-metrics {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .mp-actions {
+    margin-left: auto;
+  }
+}

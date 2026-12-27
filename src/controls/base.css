@@ -1,0 +1,113 @@
+@font-face {
+  font-family: 'Inter Variable';
+  src: url(/InterVariable.woff2);
+  font-weight: 100 900;
+  font-display: swap;
+}
+:root {
+  color-scheme: dark;
+  background: #09090a;
+}
+body {
+  overflow: hidden;
+}
+.app {
+  height: 100dvh;
+  display: flex;
+}
+a,
+button,
+input,
+textarea {
+  font: inherit;
+  color: inherit;
+  background: none;
+  border: 0;
+  padding: 0;
+  text-decoration: none;
+  min-width: 0;
+}
+button,
+a {
+  cursor: pointer;
+}
+button:disabled {
+  cursor: default;
+  opacity: 0.45;
+}
+svg {
+  flex: none;
+  width: 14px;
+  height: 14px;
+}
+h1,
+h2,
+p {
+  margin: 0;
+}
+h2 {
+  font-size: 13px;
+  line-height: normal;
+  font-weight: 500;
+  color: var(--secondary);
+}
+h1 {
+  font-size: 24px;
+  line-height: 32px;
+  font-weight: 600;
+  letter-spacing: -0.16px;
+  overflow-wrap: anywhere;
+}
+small {
+  font-size: 12px;
+  font-weight: 450;
+  color: var(--muted);
+}
+.line,
+.quiet {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.end {
+  margin-left: auto;
+  flex: none;
+}
+.quiet {
+  height: 28px;
+  min-width: 28px;
+  justify-content: center;
+  font-size: 12px;
+  font-weight: 500;
+  padding: 0 6px;
+  color: var(--muted);
+  border-radius: 9999px;
+  white-space: nowrap;
+}
+.quiet:hover,
+.quiet[aria-expanded='true'] {
+  background: var(--subtle);
+  color: var(--secondary);
+}
+.dm .pill {
+  gap: 6px;
+  flex-shrink: 0;
+}
+.dm .pill.sel {
+  color: white;
+  background: var(--subtle-selected);
+  cursor: default;
+}
+.dm .pill.icon {
+  background: lch(10.149% 0.689 272);
+  color: var(--secondary);
+}
+.dm .pill.icon:hover {
+  background: var(--subtle-hover);
+}
+.clip {
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  min-width: 0;
+  overflow: hidden;
+}

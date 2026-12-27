@@ -1,0 +1,263 @@
+.dm .ds-modal[data-size='task'] {
+  text-rendering: optimizeLegibility;
+  --tc-muted: lch(64.805% 1.65 272);
+  --tc-control: lch(17.574% 1.589 272);
+  --tc-placeholder: lch(39.452% 1.425 272);
+  --tc-top: round(nearest, 13dvh, 1px);
+  width: min(750px, 100vw - 24px);
+  max-height: calc(100dvh - 2 * var(--tc-top));
+  inset: var(--tc-top) 0 auto;
+  position: fixed;
+  margin: 0 auto;
+  padding: 0;
+  overflow: hidden;
+  border-color: lch(22.193% 1.93 272);
+}
+.dm .ds-modal[data-size='task'][data-expanded] {
+  --tc-top: round(nearest, 6dvh, 1px);
+  width: min(820px, 100vw - 24px);
+  height: 88dvh;
+  max-height: calc(100dvh - 6dvh - var(--tc-top));
+}
+.ds-modal[data-size='task'] > .ds-modal-heading {
+  position: absolute;
+  z-index: 1;
+  top: 14px;
+  right: 12px;
+  padding: 0;
+  gap: 6px;
+}
+.dm .ds-modal[data-size='task'] > .ds-modal-heading .quiet {
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  color: var(--tc-muted);
+}
+.ds-modal[data-size='task'] > .ds-modal-content {
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+.tc-form {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  min-height: 0;
+}
+.tc-body {
+  min-height: 0;
+  padding: 17px 12px 0 18px;
+  flex: 1 1 auto;
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+}
+.tc-body[data-drop] {
+  box-shadow: inset 0 0 0 2px var(--accent);
+}
+.dm .tc-form .tc-title {
+  display: block;
+  min-height: 24px;
+  height: auto;
+  field-sizing: content;
+  text-rendering: optimizeLegibility;
+  width: calc(100% - 86px);
+  margin: 0 0 11px;
+  resize: none;
+  background: none;
+  border: none;
+  padding: 0;
+  font:
+    600 18px/24px 'Inter Variable',
+    sans-serif;
+  font-variation-settings: 'opsz' 32;
+  font-feature-settings: 'calt';
+  letter-spacing: -0.12px;
+  color: var(--text);
+  caret-color: var(--text);
+  outline: none;
+}
+.dm .tc-title::placeholder,
+.tc-description .vx-prose p.is-editor-empty:first-child::before {
+  color: var(--tc-placeholder);
+  opacity: 1;
+}
+.tc-description {
+  min-height: 76px;
+}
+.dm .tc-description .vx-editor {
+  padding: 0;
+}
+.tc-description .vx-write-tools {
+  display: none;
+}
+.dm .tc-description .vx-prose {
+  padding: 6px 0 12px;
+  min-height: 76px;
+  color: lch(90.826% 1.425 272);
+  font:
+    450 15px/22.5px 'Inter Variable',
+    sans-serif;
+  font-feature-settings: 'calt';
+  letter-spacing: -0.1px;
+  caret-color: var(--text);
+}
+.dm .tc-description .vx-prose p {
+  margin: 0;
+}
+.tc-properties {
+  display: flex;
+  gap: 6px;
+  padding: 6px 12px 12px;
+  flex-wrap: wrap;
+  align-items: center;
+  max-height: 32dvh;
+  overflow: auto;
+  flex: none;
+}
+.dm .tc-properties > .ds-trigger,
+.dm .tc-attach {
+  color: var(--tc-muted);
+  background: var(--tc-control);
+  font:
+    450 12px/normal 'Inter Variable',
+    sans-serif;
+  border-radius: 999px;
+  border: var(--hairline) solid transparent;
+  height: 24px;
+  padding: 0 8px 0 6px;
+  flex: none;
+  max-width: min(214px, 100%);
+  gap: 4px;
+}
+.dm .tc-properties > .ds-trigger:first-of-type .clip {
+  color: lch(91.201% 1.65 272);
+}
+.dm .tc-properties > .ds-trigger > svg,
+.dm .tc-attach svg {
+  width: 14px;
+  height: 14px;
+}
+.dm .tc-properties > .tc-more,
+.dm .tc-attach {
+  display: grid;
+  place-items: center;
+  padding: 0;
+  width: 24px;
+}
+.dm .tc-attach {
+  width: 28px;
+  height: 28px;
+  margin-right: auto;
+}
+.dm .ds-modal[data-size='task'] > .ds-modal-footer {
+  border: 0;
+  padding: 0 12px 12px;
+  margin-top: 12px;
+  column-gap: 12px;
+}
+/* Linear sizes the expanded form to 88dvh independently of the rounded top inset. */
+.dm .ds-modal[data-size='task'][data-expanded] > .ds-modal-footer {
+  padding-bottom: calc(11px + min(0px, 6dvh - var(--tc-top)));
+}
+.dm .ds-modal[data-size='task'] > .ds-modal-footer > button {
+  min-height: 28px;
+}
+.dm .ds-modal[data-size='task'] > .ds-modal-footer > .primary {
+  border: var(--hairline) solid transparent;
+  height: 28px;
+  padding: 0 10px;
+  font:
+    500 12px/normal 'Inter Variable',
+    sans-serif;
+  border-radius: 999px;
+}
+.tc-repeat {
+  position: relative;
+  top: 0.5px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  font-weight: 400;
+  line-height: 18px;
+  color: var(--tc-muted);
+  cursor: pointer;
+}
+.tc-repeat .ds-toggle .ds-mark {
+  width: 22px;
+  height: 14px;
+  border-width: 2px;
+}
+.tc-repeat .ds-toggle input:not(:checked) + .ds-mark {
+  background: lch(48.296% 1.13 271.996);
+}
+.tc-repeat .ds-toggle .ds-mark::after {
+  right: 8px;
+}
+.tc-repeat .ds-toggle input:checked + .ds-mark::after {
+  left: 8px;
+  right: 0;
+}
+.tc-repeat:hover {
+  color: var(--text);
+}
+.tc-extra,
+.tc-files {
+  margin: 6px 0 10px;
+  gap: 8px;
+  flex-wrap: wrap;
+  font-size: 13px;
+  color: var(--secondary);
+}
+.dm .tc-extra > .ds-input {
+  flex: 1;
+}
+.dm .tc-extra input[type='number'] {
+  width: 75px;
+}
+.tc-files {
+  display: flex;
+  min-width: 0;
+}
+.tc-files > div {
+  min-width: 0;
+  max-width: 100%;
+  border-radius: 8px;
+  padding: 5px 8px;
+  background: var(--raised);
+}
+.tc-files a {
+  min-width: 0;
+  max-width: 100%;
+  color: var(--secondary);
+}
+.tc-files small {
+  white-space: nowrap;
+}
+.tc-created {
+  display: block;
+  color: var(--positive);
+  overflow-wrap: anywhere;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .dm .ds-modal[data-size='task'] {
+    transition:
+      top 0.16s ease-out,
+      width 0.16s ease-out;
+  }
+}
+@media (max-height: 480px) {
+  .dm .ds-modal[data-size='task'] {
+    --tc-top: 12px;
+  }
+}
+@media (max-width: 340px) {
+  .dm .ds-modal[data-size='task'] > .ds-modal-footer {
+    column-gap: 6px;
+  }
+}

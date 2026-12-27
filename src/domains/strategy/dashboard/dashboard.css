@@ -1,0 +1,161 @@
+.st-board {
+  padding-bottom: 30px;
+}
+.st-tools {
+  gap: 6px;
+  flex-wrap: wrap;
+  margin-bottom: 14px;
+}
+.st-tools .ds-search {
+  flex: 1 1 150px;
+  max-width: 245px;
+  min-width: 0;
+}
+.st-tools input {
+  width: 100%;
+  min-width: 0;
+}
+.st-tools .cr-filter {
+  min-width: 0;
+  max-width: 172px;
+}
+.st-indicators {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  overflow: hidden;
+}
+.st-indicators button {
+  position: relative;
+  padding: 11px 16px;
+  text-align: left;
+  display: grid;
+  gap: 5px;
+  align-content: start;
+}
+.st-indicators button + button {
+  border-left: 1px solid var(--stroke);
+}
+.st-indicators button:hover {
+  background: var(--subtle);
+}
+.st-indicators .line,
+.st-axis,
+.st-key {
+  font-size: 12px;
+  color: var(--secondary);
+}
+.st-indicators svg {
+  color: var(--muted);
+  flex: none;
+}
+.st-indicators strong {
+  font-size: 23px;
+  font-weight: 510;
+  letter-spacing: -0.6px;
+}
+.st-indicators strong small {
+  font-size: 14px;
+  letter-spacing: 0;
+}
+.st-indicators .ds-progress {
+  position: absolute;
+  right: 14px;
+  bottom: 21px;
+  width: 24%;
+}
+.st-board [data-gain='true'] {
+  color: var(--positive);
+}
+.st-board [data-loss='true'] {
+  color: var(--negative);
+}
+.st-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin: 12px 0 16px;
+}
+.st-plot {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+  padding: 10px 16px;
+}
+.st-plot h2 {
+  font-size: 13px;
+  font-weight: 510;
+}
+.st-plot > .line:first-child {
+  min-height: 22px;
+  justify-content: space-between;
+}
+.st-plot > button,
+.st-plot > .line > button {
+  max-width: 100%;
+}
+.st-jump {
+  width: fit-content;
+  text-align: left;
+  color: var(--muted);
+  font-size: 12px;
+}
+.st-jump:hover {
+  color: var(--link);
+}
+.st-plot .hm-donut {
+  min-height: 150px;
+  flex: 1;
+  gap: 14px;
+}
+.st-plot .hm-key {
+  max-height: 155px;
+  overflow: auto;
+}
+.st-plot .hm-key button {
+  overflow-wrap: anywhere;
+}
+.st-plot .hm-ring {
+  width: min(39%, 138px);
+}
+.st-plot .hm-ring strong {
+  font-size: 16px;
+}
+.st-plot .hm-ring div {
+  background: transparent;
+}
+.st-axis,
+.st-key {
+  align-self: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  font-size: 11px;
+  color: var(--muted);
+  margin-top: auto;
+}
+.st-key i {
+  height: 7px;
+  width: 7px;
+  border-radius: 2px;
+  background: var(--accent-icon);
+}
+.st-key .forecast {
+  height: 0;
+  width: 12px;
+  border-top: 1px dashed var(--muted);
+  background: none;
+  margin-left: 9px;
+}
+.st-key .mint {
+  background: var(--positive);
+  margin-left: 9px;
+}
+.st-none {
+  display: grid;
+  place-items: center;
+  min-height: 95px;
+  flex: 1;
+  color: var(--muted);
+  font-size: 12px;
+}

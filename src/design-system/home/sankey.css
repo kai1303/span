@@ -1,0 +1,178 @@
+.ds-flow {
+  container-type: inline-size;
+  font-variant-numeric: tabular-nums;
+  min-width: 0;
+}
+.ds-flow-grid {
+  display: grid;
+  grid-template-columns: 134px 1fr min(23%, 204px) 1fr 118px;
+  align-items: end;
+}
+.ds-flow-stage {
+  min-width: 0;
+}
+.ds-flow-stage > small {
+  display: block;
+  font-size: 11px;
+  font-weight: 500;
+  margin: 4px 0 6px;
+}
+.ds-flow-stage[data-stage='1'] > small {
+  text-align: center;
+}
+.ds-flow-stage[data-stage='2'] > small {
+  text-align: right;
+}
+.ds-flow-stage > div {
+  position: relative;
+}
+.ds-flow-node {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  position: absolute;
+  width: 100%;
+  height: max(26px, var(--node-size));
+  top: 0;
+  transform: translateY(-50%);
+  text-align: left;
+  padding: 0 12px;
+  font-weight: 480;
+  font-size: 12px;
+  color: var(--secondary);
+}
+.ds-flow-node strong {
+  font-weight: 540;
+  color: var(--node-color);
+}
+.ds-flow-node::before,
+.ds-flow-node::after {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  height: var(--node-size);
+  min-height: 1px;
+  width: 4px;
+  border-radius: 1.5px;
+  background: var(--node-color);
+}
+.ds-flow-stage:not([data-stage='2']) .ds-flow-node::after {
+  content: '';
+  right: 0;
+}
+.ds-flow-stage:not([data-stage='0']) .ds-flow-node::before {
+  content: '';
+  left: 0;
+}
+.ds-flow-stage[data-stage='0'] .ds-flow-node {
+  padding-left: 0;
+}
+.ds-flow-stage[data-stage='2'] .ds-flow-node {
+  padding-right: 0;
+}
+.ds-flow-stage[data-stage='1'] .ds-flow-node {
+  background: color-mix(in srgb, var(--node-color) 7%, transparent);
+}
+.ds-flow svg.ds-flow-band {
+  width: 100%;
+  display: block;
+  overflow: visible;
+}
+.ds-flow-band path {
+  cursor: pointer;
+  fill-opacity: 0.46;
+}
+.ds-flow-band path:is(:hover, :focus-visible, [aria-pressed='true']) {
+  fill-opacity: 0.88;
+}
+.ds-flow-band path:focus-visible {
+  outline: none;
+  stroke: var(--text);
+  stroke-width: 1.25;
+  vector-effect: non-scaling-stroke;
+}
+.ds-flow .ds-flow-node:is(:hover, :focus-visible, [aria-pressed='true']) {
+  background: var(--subtle-hover);
+  color: var(--text);
+}
+.ds-flow [data-muted='true'] {
+  opacity: 0.22;
+}
+.ds-flow-caption {
+  display: block;
+  text-align: center;
+  font-size: 11px;
+  overflow-wrap: anywhere;
+  min-height: 17px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .ds-flow-node,
+  .ds-flow-band path {
+    transition:
+      opacity 0.14s,
+      fill-opacity 0.14s,
+      background-color 0.14s;
+  }
+}
+@container (max-width:710px) {
+  .ds-flow-grid {
+    grid-template-columns: 112px 1fr 145px 1fr 98px;
+  }
+  .ds-flow-node {
+    font-size: 11px;
+    padding-inline: 8px;
+    gap: 3px;
+  }
+}
+.ds-flow-pairs {
+  display: none;
+}
+@container (max-width:500px) {
+  .ds-flow-pairs {
+    display: flex;
+    gap: 4px;
+    justify-content: center;
+    margin-bottom: 6px;
+    flex-wrap: wrap;
+  }
+  .ds-flow-grid {
+    grid-template-columns: minmax(0, 1fr) minmax(42px, 0.65fr) minmax(0, 1.25fr);
+  }
+  .ds-flow-grid[data-pair='1'] {
+    grid-template-columns: minmax(0, 1.25fr) minmax(42px, 0.65fr) minmax(0, 1fr);
+  }
+  [data-pair='1'] .ds-flow-stage:first-child,
+  [data-pair='1'] .ds-flow-band:first-of-type,
+  [data-pair='0'] .ds-flow-stage:last-child,
+  [data-pair='0'] .ds-flow-band:last-of-type,
+  [data-pair='0'] .ds-flow-stage[data-stage='1'] .ds-flow-node:after {
+    display: none;
+  }
+  [data-pair='1'] .ds-flow-stage[data-stage='1'] .ds-flow-node:before {
+    display: none;
+  }
+  .ds-flow-stage[data-stage='1'] .ds-flow-node {
+    background: transparent;
+  }
+  [data-pair='1'] .ds-flow-stage[data-stage='1'] .ds-flow-node {
+    padding-left: 0;
+  }
+  [data-pair='0'] .ds-flow-stage[data-stage='1'] .ds-flow-node {
+    padding-right: 0;
+  }
+  [data-pair='0'] .ds-flow-stage[data-stage='1'] > small {
+    text-align: right;
+  }
+  [data-pair='1'] .ds-flow-stage[data-stage='1'] > small {
+    text-align: left;
+  }
+}
+.ds-flow-stage[data-stage='1'] .ds-flow-node .clip {
+  white-space: normal;
+  overflow-wrap: anywhere;
+  line-height: 1.14;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+}

@@ -1,0 +1,29 @@
+dialog.ds-peek {
+  width: min(640px, 95vw);
+  margin: auto;
+  overflow-wrap: anywhere;
+}
+.ds-peek-meta {
+  flex-wrap: wrap;
+  margin: 10px 0 18px;
+  font-size: 12px;
+  color: var(--secondary);
+}
+.ds-peek-meta span {
+  background: var(--subtle-selected);
+  border-radius: 6px;
+  padding: 2px 7px;
+}
+.dm .ds-peek .ds-peek-body {
+  margin: 0;
+  max-height: 45dvh;
+  overflow-y: auto;
+  white-space: pre-wrap;
+  color: var(--secondary);
+  font-size: 15px;
+  line-height: 24px;
+}
+.ds-peek kbd {
+  color: var(--muted);
+  font: inherit;
+}

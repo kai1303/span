@@ -1,0 +1,55 @@
+.pt-metrics {
+  display: flex;
+  gap: clamp(2px, 1cqw, 9px);
+}
+.pt-team .pt-count {
+  display: grid;
+  justify-items: start;
+  gap: 2px;
+  padding: 3px 5px;
+  border-radius: 6px;
+  color: var(--text);
+}
+.pt-count strong {
+  font-size: 14px;
+  font-weight: 540;
+  font-variant-numeric: tabular-nums;
+}
+.pt-count small {
+  font-size: 11px;
+  white-space: nowrap;
+}
+.pt-team .pt-count:disabled {
+  opacity: 1;
+  color: var(--muted);
+}
+.pt-count:nth-child(2):enabled strong {
+  color: var(--negative);
+}
+.pt-count:nth-child(3):enabled strong {
+  color: var(--positive);
+}
+.pt-count:enabled:is(:hover, :focus-visible),
+.pt-count[aria-expanded='true'] {
+  background: var(--subtle-selected);
+}
+.dm .pt-work-list {
+  width: 336px;
+  max-height: min(360px, 65dvh);
+  padding: 5px;
+}
+.pt-work-list > small {
+  display: block;
+  padding: 6px 8px;
+}
+.pt-work-list .line {
+  padding: 6px 8px;
+  width: 100%;
+  border-radius: 6px;
+}
+.pt-work-list .line:hover {
+  background: var(--overlay-edge);
+}
+.pt-work-list .line small {
+  white-space: nowrap;
+}

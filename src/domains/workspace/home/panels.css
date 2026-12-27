@@ -1,0 +1,95 @@
+.eh-panel {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.eh-heading {
+  height: 28px;
+  margin-bottom: 10px;
+}
+.eh-heading h2,
+.eh-heading button:first-child {
+  font-size: 13px;
+  font-weight: 520;
+  color: var(--secondary);
+}
+.eh-heading svg {
+  color: var(--muted);
+}
+.eh-heading button:hover,
+.eh-heading button:hover svg {
+  color: var(--text);
+}
+.eh-content.pane {
+  background: var(--surface);
+  border-color: var(--edge);
+  container-type: inline-size;
+  position: relative;
+}
+.eh-today .eh-content {
+  flex: 1;
+  min-height: 138px;
+}
+.eh-panels .eh-heading {
+  margin-bottom: 4px;
+}
+.eh-panels .eh-content {
+  max-height: 266px;
+}
+.eh-panels .ds-empty {
+  position: static;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  text-align: left;
+  padding: 8px 12px;
+  gap: 8px;
+}
+.eh-panels .ds-empty small {
+  line-height: 1.3;
+}
+:where(.eh-content) > .ds-empty {
+  position: absolute;
+  inset: 0;
+}
+.eh-row {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  gap: 8px;
+  text-align: left;
+}
+.eh-panels .eh-row {
+  min-height: 44px;
+  padding: 6px 12px;
+}
+.eh-row + .eh-row {
+  border-top: 1px solid var(--stroke);
+}
+.eh-row:hover {
+  background: var(--subtle);
+}
+.eh-content .eh-row:focus-visible {
+  outline-offset: -2px;
+}
+.eh-main {
+  display: grid;
+  min-width: 0;
+  flex: 1;
+  grid-template-columns: minmax(0, 1fr);
+  line-height: 1.3;
+  color: var(--secondary);
+  font-weight: 490;
+}
+.eh-row small {
+  font-size: 11px;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.eh-row > small:empty {
+  display: none;
+}
+
+.em-home .eh-content.pane {
+  overflow: auto;
+}

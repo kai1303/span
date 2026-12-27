@@ -1,0 +1,44 @@
+.cr-collection {
+  min-width: 0;
+}
+.cr-tools {
+  container-type: inline-size;
+  flex-wrap: wrap;
+  padding: 8px 0 12px;
+}
+.cr-tools .ds-switcher {
+  margin-left: auto;
+}
+.cr-scroll {
+  max-width: 100%;
+  overflow: auto;
+}
+.cr-scroll .board {
+  min-height: 190px;
+  padding: 0 0 16px;
+  grid-template-columns: repeat(5, minmax(184px, 1fr));
+  min-width: 956px;
+  gap: 9px;
+}
+.cr-scroll .board-title {
+  gap: 4px;
+}
+@container (max-width: 420px) {
+  .cr-tools .ds-search {
+    flex: 1 0 100%;
+  }
+}
+.cr-tools > .vx-tools {
+  flex: 1 1 200px;
+  margin: 0;
+}
+.cr-tools > .vx-tools > .end {
+  gap: 4px;
+}
+.cr-tools > .vx-tools:has(.vx-chip, .vx-selected) {
+  order: 2;
+  flex-basis: 100%;
+}
+.cr-tools > .vx-tools + small {
+  white-space: nowrap;
+}

@@ -1,0 +1,192 @@
+.ds-modal-content:has(.ai-sync) {
+  display: flex;
+  flex-direction: column;
+  padding-bottom: 0;
+}
+.ai-sync {
+  height: min(300px, 62dvh);
+  transition: height 160ms ease-out;
+  min-height: 0;
+  gap: 10px;
+}
+.ai-sync:has(
+  .ai-others,
+  .ai-permission,
+  .ai-editor,
+  .ai-choice:nth-of-type(5),
+  .ai-run + .ai-run,
+  .ai-proposal + .ai-proposal
+) {
+  height: min(432px, 64dvh);
+}
+.ai-sync > :not(.ai-panel) {
+  flex: none;
+}
+.ai-panel {
+  overflow: auto;
+  overscroll-behavior: contain;
+  flex: 1;
+  min-height: 0;
+  margin-inline: -6px;
+  padding: 2px 6px 14px;
+  border-radius: 8px;
+}
+.ai-panel:focus-visible {
+  outline: 1px solid var(--accent);
+}
+.ai-total {
+  margin-right: auto;
+  color: var(--secondary);
+  font-size: 12px;
+}
+.ai-intro {
+  font-size: 12px;
+  margin: 0 0 12px;
+  color: var(--secondary);
+}
+.ai-choice {
+  margin-bottom: 6px;
+  border-radius: 9px;
+  background: var(--subtle);
+  border: 1px solid var(--edge);
+  transition:
+    background 140ms,
+    border-color 140ms;
+}
+.ai-choice[data-chosen='true'] {
+  background: rgb(126 139 255 / 9%);
+  border-color: rgb(160 172 255 / 45%);
+}
+.ai-choice:has(:enabled):hover {
+  background: var(--subtle-hover);
+  border-color: var(--muted);
+}
+.ai-choice:has(:focus-visible) {
+  outline: 1px solid var(--accent);
+}
+.ai-row {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  padding: 10px 12px;
+  cursor: pointer;
+}
+.ai-row:has(:disabled) {
+  cursor: default;
+}
+.ai-copy {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  gap: 2px;
+}
+.ai-identity {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 10px;
+}
+.ai-identity small {
+  color: var(--secondary);
+}
+.ai-permission {
+  margin: 0 12px 0 40px;
+  border-top: 1px solid var(--edge);
+  font-size: 12px;
+}
+.ai-permission small {
+  display: block;
+  padding: 0 10px 10px 22px;
+}
+.ai-permission label {
+  padding-block: 9px;
+  cursor: pointer;
+}
+.ai-sync .ai-more,
+.ai-sync .ai-setup {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 8px;
+  padding: 8px;
+  min-height: 32px;
+  font-size: 13px;
+}
+.ai-sync .ai-setup small {
+  margin-left: auto;
+}
+.ai-more > span:first-child,
+.ai-stage > span {
+  display: inline-flex;
+}
+.ai-others {
+  display: grid;
+  gap: 2px 12px;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 216px), 1fr));
+}
+.ai-stage,
+.ai-sync .ds-notice {
+  font-size: 12px;
+  color: var(--secondary);
+}
+.ai-wrap,
+.ai-stage {
+  flex-wrap: wrap;
+}
+.ai-sync .ai-proposal,
+.ai-run,
+.ai-editor,
+.ai-editor label {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.ai-proposal + .ai-proposal {
+  margin-top: 10px;
+}
+.ai-proposal > .line:first-child {
+  align-items: flex-start;
+}
+.ai-proposal button svg,
+.ai-run button svg {
+  width: 14px;
+  height: 14px;
+}
+.ai-editor label {
+  font-size: 12px;
+  color: var(--secondary);
+  gap: 4px;
+}
+.dm .ai-sync .ai-editor textarea {
+  min-height: 60px;
+  height: 74px;
+  width: 100%;
+  padding: 8px 12px;
+  background: var(--background, #18181a);
+  color: var(--text);
+  border: 1px solid var(--edge);
+  border-radius: 8px;
+  font: inherit;
+  font-size: 13px;
+  resize: vertical;
+}
+.ai-editor textarea:focus {
+  outline: 1px solid var(--accent);
+}
+.ai-warning {
+  color: var(--warning);
+  font-size: 12px;
+}
+.ai-run {
+  padding-block: 8px 14px;
+}
+.ai-run + .ai-run {
+  border-top: 1px solid var(--edge);
+  padding-top: 14px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .ai-sync,
+  .ai-choice {
+    transition: none;
+  }
+}

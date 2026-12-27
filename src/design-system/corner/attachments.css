@@ -1,0 +1,118 @@
+.cp-file-list {
+  min-width: 0;
+  max-height: clamp(48px, 26cqh, 152px);
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: var(--overlay-edge) transparent;
+}
+.cp-file-wrap {
+  overflow: hidden;
+}
+.cp-file {
+  padding: 3px 5px;
+  gap: 6px;
+}
+.cp-file-main {
+  flex: 1;
+  min-width: 0;
+  text-align: left;
+  padding: 3px;
+  border-radius: 7px;
+  font-weight: 450;
+}
+.cp-file-main:focus-visible {
+  outline-offset: 0;
+}
+.cp-file-thumb {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 6px;
+  background: var(--subtle-selected);
+  color: var(--overlay-muted);
+  border: var(--hairline) solid var(--overlay-edge);
+  object-fit: cover;
+}
+.cp-file-info {
+  min-width: 0;
+  display: grid;
+  gap: 2px;
+  color: var(--cp-text);
+  font-size: 12px;
+  line-height: 15px;
+}
+.cp-file-info > span:last-child {
+  color: var(--cp-muted);
+  font-size: 11px;
+  line-height: 13px;
+}
+.dm .cp-file .cp-file-remove {
+  flex: none;
+  width: 24px;
+  min-width: 24px;
+  height: 24px;
+  padding: 0;
+  color: var(--cp-muted);
+}
+.cp-file-remove:is(:hover, :focus-visible) {
+  color: var(--text);
+}
+.cp-file-preview {
+  display: block;
+  width: 100%;
+  max-height: 72dvh;
+  object-fit: contain;
+  border-radius: 8px;
+}
+img.cp-file-thumb,
+.cp-file-preview {
+  background: repeating-conic-gradient(#77777c 0 25%, #85858b 0 50%) 0 0 / 16px 16px;
+}
+img.cp-file-thumb {
+  background-size: 8px 8px;
+}
+.ds-modal:has(.cp-file-preview) .ds-modal-heading span {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.cp-message:has(.cp-file-list) {
+  width: min(320px, 90%);
+  min-width: 0;
+}
+.cp-message .cp-file-list {
+  margin: 2px -5px;
+  max-height: 220px;
+}
+.cp-log:has(.cp-file-list) {
+  grid-template-columns: minmax(0, 1fr);
+}
+.cp-file-note {
+  color: var(--cp-muted);
+  font-size: 11px;
+  line-height: 16px;
+  padding: 0 8px 3px;
+}
+.cp-file-drop {
+  z-index: 5;
+  position: absolute;
+  inset: 6px;
+  display: flex;
+  gap: 10px;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  background: color-mix(in srgb, var(--cp-bg) 92%, transparent);
+  border: 1px dashed var(--accent-icon);
+  border-radius: 10px;
+  pointer-events: none;
+  color: var(--text);
+}
+.cp-file-drop svg {
+  width: 22px;
+  height: 22px;
+  color: var(--accent-icon);
+}

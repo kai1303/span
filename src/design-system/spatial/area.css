@@ -1,0 +1,33 @@
+.sp-cursor {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.sp-guide {
+  position: absolute;
+  top: 15px;
+  bottom: 23px;
+  border-left: 1px dashed var(--muted);
+}
+.sp-cursor > i {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  box-shadow: 0 0 0 2px var(--pane);
+}
+.sp-tip.sp-comparison {
+  transform: none;
+  top: 8px;
+  width: max-content;
+  max-width: min(210px, 46%);
+  display: grid;
+  gap: 4px;
+}
+.sp-comparison .line {
+  min-width: 0;
+  gap: 6px;
+}
+.sp-comparison .end {
+  padding-left: 5px;
+  white-space: nowrap;
+}

@@ -1,0 +1,147 @@
+.dm .nu {
+  container-type: inline-size;
+  font-variant-numeric: tabular-nums;
+  border-color: var(--edge);
+  --tone: #999df7;
+}
+.nu [data-tone='mint'] {
+  --tone: #69c6a7;
+}
+.nu [data-tone='amber'] {
+  --tone: #e7b36c;
+}
+.nu [data-tone='conflict'] {
+  --tone: #ef958a;
+}
+.nu [data-tone='focus'] {
+  --tone: #84bbf5;
+}
+.nu-body {
+  display: grid;
+  grid-template-columns: minmax(0, 1.6fr) minmax(260px, 1fr);
+}
+.nu-body:has(.nu-opening) {
+  grid-template-columns: minmax(0, 1fr);
+}
+.nu-opening {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 20px;
+  border-top: 1px solid var(--stroke);
+  background: var(--surface);
+}
+.nu-opening h2 {
+  color: var(--muted);
+  font-size: 12px;
+}
+.nu-opening strong {
+  font-size: 13px;
+  font-weight: 540;
+}
+.nu-opening button {
+  margin-left: auto;
+}
+.nu-opening .line {
+  gap: 6px;
+  flex-wrap: wrap;
+}
+@container (max-width:660px) {
+  .nu-opening {
+    padding-inline: 14px;
+  }
+}
+@container (max-width:460px) {
+  .nu-opening {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 2px 8px;
+  }
+  .nu-opening button {
+    grid-area: 1 / 2 / 3;
+  }
+}
+@container (max-width:304px) {
+  .nu-opening .line {
+    grid-column: 1 / -1;
+  }
+  .nu-opening button {
+    grid-area: auto;
+    margin: 5px 0 0;
+  }
+}
+.nu-list,
+.nu-side {
+  padding: 18px 20px;
+  min-width: 0;
+}
+.nu-list > h2 {
+  margin-bottom: 8px;
+}
+.nu-choice {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  text-align: left;
+  min-height: 56px;
+  width: 100%;
+}
+.nu-choice + .nu-choice {
+  border-top: 1px solid var(--stroke);
+}
+.nu-choice:enabled:hover {
+  background: var(--surface);
+}
+.nu-choice:before {
+  content: '';
+  height: 13px;
+  width: 13px;
+  border: 1px solid #67676e;
+  border-radius: 50%;
+  flex: none;
+  box-sizing: border-box;
+}
+.nu-choice[aria-pressed='true']:before {
+  border: 4px solid #999df7;
+}
+.nu-side {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  background: var(--surface);
+  border-left: 1px solid var(--stroke);
+  align-items: flex-start;
+}
+.nu-side strong {
+  font-size: 25px;
+  line-height: 1.25;
+  letter-spacing: -0.6px;
+  font-weight: 530;
+}
+.nu-body p {
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+.nu-side button {
+  margin-top: auto;
+}
+@container (max-width:660px) {
+  .nu-body {
+    grid-template-columns: 1fr;
+  }
+  .nu-side {
+    border-left: none;
+    border-top: 1px solid var(--stroke);
+    gap: 8px;
+  }
+  .nu-list,
+  .nu-side {
+    padding: 14px;
+  }
+}
+@media (max-width: 550px) {
+  .library #calendar > .lib-head .end {
+    flex-basis: 100%;
+    margin-top: 4px;
+  }
+}

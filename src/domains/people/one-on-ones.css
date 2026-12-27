@@ -1,0 +1,128 @@
+.oo {
+  container-type: inline-size;
+}
+.oo-when {
+  flex-wrap: wrap;
+  row-gap: 6px;
+}
+.oo-when {
+  padding: 13px 0;
+}
+.oo-time {
+  color: var(--secondary);
+  font-variant-numeric: tabular-nums;
+}
+.oo-time svg,
+.oo-section h2 svg {
+  color: var(--muted);
+}
+.oo-section {
+  border-top: 1px solid var(--stroke);
+  padding: 16px 0;
+  display: grid;
+  gap: 8px;
+  grid-template-columns: minmax(0, 1fr);
+}
+.oo-save {
+  min-height: 1lh;
+  min-width: 7ch;
+  text-align: right;
+}
+.oo-section h2 {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 540;
+  color: var(--secondary);
+}
+.oo .quiet {
+  font-size: 12px;
+  display: inline-flex;
+  gap: 5px;
+  align-items: center;
+  flex-shrink: 0;
+}
+.oo-section textarea {
+  color: var(--text);
+  background: var(--surface);
+  border: 1px solid var(--edge);
+  border-radius: 7px;
+  resize: vertical;
+  padding: 10px 12px;
+  min-height: 86px;
+  font: inherit;
+  width: 100%;
+}
+.oo-section textarea:focus {
+  border-color: var(--accent-icon);
+}
+.oo-point,
+.oo-row,
+.oo-new,
+.oo-suggestion {
+  min-height: 29px;
+  overflow-wrap: anywhere;
+}
+.oo-row {
+  width: 100%;
+  text-align: left;
+  min-width: 0;
+  color: var(--secondary);
+}
+.oo-row span,
+.oo-row small.end {
+  flex-shrink: 0;
+}
+.oo-row:hover,
+.oo-suggestion button:hover {
+  color: var(--link);
+}
+.oo-point [data-done='true'] {
+  text-decoration: line-through;
+  color: var(--muted);
+}
+.oo-row [data-late='true'] {
+  color: var(--negative);
+}
+.oo-new {
+  color: var(--muted);
+  padding-left: 1px;
+}
+.oo-new input {
+  flex: 1;
+  min-width: 0;
+  background: none;
+  border: 0;
+  padding: 4px 0;
+  color: var(--text);
+  font: inherit;
+}
+.oo-new input:focus-visible {
+  outline: 0;
+}
+.oo-new:focus-within {
+  box-shadow: 0 1px var(--accent-icon);
+}
+.oo-suggestion {
+  color: var(--secondary);
+  padding: 5px 8px;
+  background: var(--surface);
+  border-radius: 7px;
+  font-size: 12px;
+}
+.oo-suggestion > svg {
+  color: var(--positive);
+}
+.oo-suggestion .quiet {
+  color: var(--link);
+}
+@container (max-width:420px) {
+  .oo-section > .line:has(h2) {
+    flex-wrap: wrap;
+  }
+  .oo-section h2 {
+    gap: 5px;
+  }
+  .oo-suggestion .quiet span {
+    display: none;
+  }
+}

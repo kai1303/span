@@ -1,0 +1,9 @@
+.ds-detail-example {
+  --tc-control: lch(17.574% 1.589 272);
+  --tc-muted: lch(64.805% 1.65 272);
+  display: grid;
+  grid-template-columns: minmax(0, 600px);
+  justify-content: center;
+  gap: 16px;
+  padding: 24px;
+}

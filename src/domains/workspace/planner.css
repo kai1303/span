@@ -1,0 +1,31 @@
+.em-plan[data-calendar='true'] .em-plan-head {
+  padding-bottom: 11px;
+  border-bottom: 1px solid var(--stroke);
+  margin-bottom: 14px;
+}
+.em-plan .ec-add-day {
+  margin: 10px 0;
+}
+@container (max-width:590px) {
+  .em-plan[data-calendar='true'] .em-plan-head a.end {
+    font-size: 0;
+    gap: 0;
+    padding: 4px;
+  }
+  .em-plan[data-calendar='true'] .em-plan-head {
+    gap: 2px;
+  }
+}
+.em-days-off {
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 12px;
+}
+.em-days-off > small {
+  color: var(--warning);
+  margin-right: 4px;
+}
+.em-days-off button {
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}

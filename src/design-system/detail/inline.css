@@ -1,0 +1,32 @@
+.dm textarea.ds-inline {
+  display: block;
+  width: 100%;
+  min-height: 1lh;
+  field-sizing: content;
+  resize: none;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  padding: 0;
+  border: 0;
+  border-radius: 4px;
+  color: var(--secondary);
+  font-size: 15px;
+  font-weight: 450;
+  line-height: 24px;
+  caret-color: var(--accent-icon);
+}
+.dm textarea.ds-inline.ds-title {
+  color: var(--text);
+  font-size: 24px;
+  font-weight: 600;
+  line-height: 32px;
+  letter-spacing: -0.1px;
+}
+.dm textarea.ds-inline::placeholder {
+  color: var(--muted);
+  opacity: 1;
+}
+.dm textarea.ds-inline:focus-visible {
+  outline: 1px solid var(--edge);
+  outline-offset: 4px;
+}

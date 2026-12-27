@@ -1,0 +1,47 @@
+.dialog-body {
+  padding: 12px 22px 18px;
+}
+dialog .name,
+dialog textarea,
+dialog input[type='url'] {
+  width: 100%;
+  display: block;
+}
+dialog textarea {
+  min-height: 155px;
+  resize: vertical;
+  font-size: 15px;
+  line-height: 24px;
+}
+.fields,
+.foot,
+.metadata {
+  flex-wrap: wrap;
+}
+.fields {
+  margin: 14px 0 22px;
+  font-size: 12px;
+}
+.fields label {
+  padding: 4px 8px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  border-radius: 999px;
+  background: var(--nav-selected);
+  color: var(--secondary);
+  max-width: 100%;
+}
+.foot {
+  margin-top: 16px;
+  padding-top: 14px;
+  border-top: 0.5px solid var(--edge);
+}
+.danger,
+[role='alert'] {
+  color: #ed8686;
+  font-size: 12px;
+}
+dialog :is(input, textarea):focus-visible {
+  outline: none;
+}

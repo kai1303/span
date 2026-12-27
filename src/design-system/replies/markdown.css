@@ -1,0 +1,107 @@
+.dm .ar-markdown {
+  color: var(--secondary);
+  font-size: 13px;
+  line-height: 1.55;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.ar-markdown :is(p, ul, ol, pre, blockquote, figure, h1, h2, h3, h4, h5, h6) {
+  margin: 0;
+}
+.ar-markdown > * {
+  min-width: 0;
+}
+.ar-markdown > :not(:first-child) {
+  margin-block-start: 12px;
+}
+.ar-markdown :is(h1, h2, h3, h4, h5, h6, strong) {
+  font-weight: 610;
+  color: var(--text);
+}
+.ar-markdown :is(h1, h2, h3, h4, h5, h6) {
+  font-size: 1.067em;
+  line-height: 1.4;
+}
+.ar-markdown h1 {
+  font-size: 1.33em;
+}
+.ar-markdown h2 {
+  font-size: 1.2em;
+}
+.ar-markdown :is(ul, ol) {
+  padding-left: 1.45em;
+}
+.ar-markdown :is(li + li, li > ul, li > ol) {
+  margin-top: 4px;
+}
+.ar-markdown .contains-task-list {
+  padding-left: 0;
+  list-style: none;
+}
+.ar-markdown .task-list-item > span:first-child {
+  color: var(--link);
+}
+.ar-markdown a {
+  color: var(--link);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  text-decoration-color: color-mix(in srgb, currentColor 45%, transparent);
+}
+.ar-markdown a:hover {
+  text-decoration-color: currentColor;
+}
+.ar-markdown hr {
+  border: none;
+  border-top: 1px solid var(--edge);
+}
+.ar-markdown blockquote {
+  border-left: 2px solid var(--overlay-edge);
+  padding-left: 12px;
+  color: var(--muted);
+}
+.ar-markdown code {
+  font:
+    12px/1.55 ui-monospace,
+    monospace;
+}
+.ar-markdown :not(pre) > code {
+  border-radius: 4px;
+  background: var(--raised);
+  padding: 1px 4px;
+}
+.ar-table-scroll {
+  border: 1px solid var(--edge);
+  border-radius: 8px;
+  overflow: auto;
+}
+.ar-table-scroll table {
+  width: 100%;
+  font-size: 12px;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+  text-align: left;
+}
+.ar-table-scroll :is(td, th) {
+  padding: 6px 10px;
+  min-width: 64px;
+  overflow-wrap: normal;
+}
+.ar-table-scroll th {
+  background: var(--raised);
+  font-weight: 550;
+}
+.ar-table-scroll td {
+  border-top: 1px solid var(--edge);
+}
+.ar-markdown summary {
+  cursor: pointer;
+  font-size: 12px;
+  color: var(--muted);
+  padding: 6px 0 0;
+}
+.ar-markdown details[open] summary {
+  margin-bottom: 8px;
+}
+.ar-markdown summary:hover {
+  color: var(--text);
+}

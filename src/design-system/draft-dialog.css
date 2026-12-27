@@ -1,0 +1,97 @@
+.ds-confirm-copy {
+  font-size: 14px;
+  line-height: 21px;
+  color: var(--secondary);
+  overflow-wrap: anywhere;
+}
+.ds-confirm-copy strong {
+  color: var(--text);
+  font-weight: 550;
+}
+.ds-confirm-copy p {
+  margin: 8px 0 0;
+}
+.dm .ds-modal .ds-destructive {
+  background: #b43840;
+  color: white;
+}
+.dm .ds-modal .ds-remove {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  padding-inline: 7px;
+  color: var(--negative);
+  margin-right: auto;
+}
+.dm .ds-remove svg {
+  width: 15px;
+  height: 15px;
+}
+.ds-modal:has(form[data-draft]) > .ds-modal-footer {
+  flex-wrap: wrap;
+  column-gap: 8px;
+}
+.ds-modal:has(form[data-draft]) > .ds-modal-footer > .primary {
+  gap: 6px;
+  max-width: 100%;
+  white-space: normal;
+}
+.dm .ds-modal:has(form[data-draft]) input.ds-input::placeholder {
+  color: var(--muted);
+}
+.ds-save-keys {
+  display: inline-flex;
+  padding-right: 5px;
+}
+.ds-draft-error {
+  width: 100%;
+  color: var(--negative);
+  font-size: 13px;
+  line-height: 18px;
+  overflow-wrap: anywhere;
+  max-height: 20dvh;
+  overflow: auto;
+}
+.ds-confirm-copy + .ds-draft-error {
+  margin-top: 10px;
+}
+.dm .ds-modal :is(.ds-modal-footer, .ds-modal-heading) button:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.ds-draft-fields {
+  display: grid;
+  gap: 14px;
+  color: var(--secondary);
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+.ds-draft-fields > h2 {
+  font-size: 18px;
+  line-height: 24px;
+  font-weight: 550;
+  color: var(--text);
+  margin: 0;
+}
+.ds-draft-fields > small {
+  font-size: 12px;
+  line-height: 18px;
+  color: var(--muted);
+}
+.dm .ds-modal .ds-modal-footer [data-initial] {
+  background: var(--nav-selected);
+  color: var(--text);
+}
+.dm .ds-modal .ds-modal-footer > .ds-save-keys .ds-keys {
+  color: var(--muted);
+}
+@media (max-width: 560px), (hover: none) {
+  .ds-save-keys,
+  .ds-remove span {
+    display: none;
+  }
+  .dm .ds-modal .ds-modal-footer button {
+    min-height: 34px;
+  }
+}

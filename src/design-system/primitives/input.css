@@ -1,0 +1,38 @@
+.dm input.ds-input {
+  height: 32px;
+  width: 100%;
+  min-width: 0;
+  background: lch(9.232% 0.85 272);
+  border: var(--hairline) solid lch(30.833% 1.93 272);
+  border-radius: 8px;
+  font:
+    400 13px/normal 'Inter Variable',
+    system-ui,
+    sans-serif;
+  color: var(--text);
+  padding: 6px 12px;
+  transition: border-color 150ms;
+}
+.dm input.ds-input::placeholder {
+  color: lch(39.452% 1.425 272);
+}
+.dm input.ds-input:enabled:hover:not(:focus) {
+  border-color: lch(39.452% 1.425 272);
+}
+.dm input.ds-input:focus {
+  outline: 1px solid var(--accent);
+  outline-offset: -1px;
+  border-color: lch(28.032% 6.93 272);
+}
+.dm input.ds-input:disabled {
+  opacity: 0.5;
+}
+.dm input.ds-input:is([aria-invalid='true'], :user-invalid) {
+  border-color: var(--negative);
+  outline-color: var(--negative);
+}
+@media (prefers-reduced-motion: reduce) {
+  .dm input.ds-input {
+    transition: none;
+  }
+}

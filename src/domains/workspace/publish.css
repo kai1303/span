@@ -1,0 +1,91 @@
+.pub-body,
+.pub-list,
+.pub-preview,
+.pub-record {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  gap: 12px;
+  font-size: 13px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+.pub-body .line {
+  gap: 8px;
+}
+.pub-preview {
+  padding: 12px;
+  gap: 4px;
+  border: 1px solid var(--edge);
+  border-radius: 10px;
+  background: rgb(255 255 255 / 3%);
+}
+.pub-note,
+.pub-body small,
+.pub-target {
+  color: var(--muted);
+  font-size: 12px;
+}
+.pub-body strong {
+  font-weight: 550;
+  color: var(--text);
+}
+.pub-body [role='alert'] {
+  color: var(--warning);
+}
+.pub-body a {
+  color: #a9b5ff;
+}
+.pub-description {
+  white-space: pre-wrap;
+  max-height: 12em;
+  overflow: auto;
+  color: var(--secondary);
+}
+.pub-target {
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+.pub-target input {
+  max-width: 62%;
+}
+.pub-target button,
+.pub-body > button {
+  max-width: 100%;
+}
+.pub-body .ic-logo {
+  width: 16px;
+  height: 16px;
+  flex: none;
+}
+.pub-list {
+  gap: 4px;
+  border-top: 1px solid var(--edge);
+  padding-top: 14px;
+}
+.pub-list p {
+  margin: 2px 0;
+  color: var(--secondary);
+}
+.pub-body .pub-job {
+  min-width: 0;
+  width: 100%;
+  text-align: left;
+  min-height: 56px;
+  height: auto;
+  padding: 7px 6px;
+  border-radius: 8px;
+}
+.pub-body button.pub-job:is(:hover, :focus-visible) {
+  background: var(--subtle);
+}
+.pub-record {
+  gap: 1px;
+  flex: 1;
+}
+.pub-record small {
+  font-size: 11px;
+}
+.ic-key [data-kind='outbound']:before {
+  border-color: #bc92ff;
+}

@@ -1,0 +1,245 @@
+.auto-page {
+  margin-top: 24px;
+  font-size: 13px;
+}
+.auto-heading,
+.auto-caption,
+.auto-meta,
+.auto-settings {
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.auto-page > .auto-heading {
+  margin-bottom: 8px;
+}
+.auto-heading h2 {
+  font-size: 13px;
+  font-weight: 500;
+  margin: 0;
+}
+.auto-heading button[aria-expanded='true'] {
+  background: var(--subtle);
+  color: var(--text);
+}
+.auto-page strong,
+.auto-editor strong {
+  font-weight: 550;
+}
+.auto-page small,
+.auto-editor small,
+.auto-detail small {
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--muted);
+}
+.auto-page button svg,
+.auto-detail svg {
+  width: 14px;
+  height: 14px;
+  flex: none;
+}
+.auto-page .ic-logo,
+.auto-detail .ic-logo,
+.auto-editor .ic-logo {
+  width: 16px;
+  height: 16px;
+  flex: none;
+}
+.auto-progress {
+  padding: 10px 0;
+  color: var(--accent);
+}
+.auto-caption {
+  padding: 12px 0;
+  color: var(--secondary);
+}
+.auto-templates {
+  margin-bottom: 18px;
+  border-block: 1px solid var(--edge);
+}
+.dm .auto-template,
+.dm .auto-name {
+  display: flex;
+  align-items: center;
+  text-align: left;
+  gap: 12px;
+  background: transparent;
+  color: var(--text);
+  border-radius: 7px;
+}
+.dm .auto-template {
+  width: 100%;
+  padding: 13px 10px;
+}
+.auto-template + .auto-template {
+  box-shadow: 0 -1px var(--edge);
+}
+.auto-template > span:nth-child(2) {
+  display: grid;
+  gap: 2px;
+}
+.auto-template .end {
+  gap: 9px;
+}
+.auto-template .end svg:last-child,
+.auto-name svg {
+  color: var(--muted);
+}
+.auto-icon {
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  display: grid;
+  place-items: center;
+  background: color-mix(in srgb, currentColor 10%, transparent);
+  color: #acb2ff;
+  flex: none;
+}
+.auto-template:nth-child(1) .auto-icon {
+  color: #eab77c;
+}
+.auto-template:nth-child(3) .auto-icon {
+  color: #f2988d;
+}
+.auto-template:nth-child(4) .auto-icon {
+  color: #7ddac4;
+}
+.auto-template:nth-child(5) .auto-icon {
+  color: #8abaf8;
+}
+.auto-template .auto-icon svg {
+  width: 17px;
+  height: 17px;
+}
+.auto-item {
+  border-top: 1px solid var(--edge);
+  padding: 10px 0;
+}
+.auto-item:last-child {
+  border-bottom: 1px solid var(--edge);
+}
+.dm .auto-name {
+  padding: 6px;
+  gap: 8px;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+.auto-name .wa-icon {
+  width: 18px;
+  height: 18px;
+}
+.auto-meta {
+  padding-left: 6px;
+  gap: 7px;
+  margin-top: 4px;
+}
+.auto-meta:empty {
+  display: none;
+}
+.auto-item .ai-warning {
+  padding: 6px;
+}
+.auto-meta .auto-report {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 12px;
+  color: var(--secondary);
+}
+.auto-editor .auto-field,
+.auto-finding {
+  display: grid;
+  gap: 6px;
+}
+.auto-editor .auto-field,
+.auto-editor .auto-settings > span:first-child {
+  font-size: 12px;
+  color: var(--secondary);
+}
+.auto-editor .auto-settings > span:first-child {
+  width: 74px;
+}
+.auto-editor .auto-field .ds-input {
+  width: 100%;
+}
+.dm .auto-editor textarea {
+  resize: vertical;
+  font: inherit;
+  color: var(--text);
+  padding: 8px 10px;
+  border: 1px solid var(--edge);
+  border-radius: 8px;
+  background: var(--subtle);
+  min-height: 64px;
+  line-height: 1.45;
+}
+.auto-editor textarea:focus-visible {
+  outline: 1px solid var(--accent);
+}
+.auto-enable {
+  margin-right: auto;
+  font-size: 12px;
+  cursor: pointer;
+  gap: 7px;
+}
+.auto-sources {
+  min-width: 0;
+  padding: 2px;
+  margin: -2px;
+}
+.auto-editor .ai-choice:last-child {
+  margin-bottom: 0;
+}
+.auto-detail,
+.auto-editor {
+  overflow-wrap: anywhere;
+}
+.auto-detail a {
+  color: var(--secondary);
+}
+.auto-detail a:hover {
+  text-decoration: underline;
+}
+@container (max-width:590px) {
+  .auto-template .end :is(small, .ic-logo) {
+    display: none;
+  }
+  .auto-caption small {
+    display: none;
+  }
+  .auto-heading {
+    gap: 5px;
+  }
+  .auto-heading h2 {
+    flex-basis: 100%;
+  }
+  .auto-page > .auto-heading .end {
+    margin-left: 0;
+  }
+  .auto-item .auto-name {
+    flex-basis: 100%;
+  }
+  .auto-page .auto-item .end {
+    margin-left: 0;
+  }
+}
+@media (max-width: 500px) {
+  .ds-modal-footer:has(.auto-enable) {
+    flex-wrap: wrap;
+  }
+  .auto-enable {
+    flex-basis: 100%;
+  }
+}
+.ic-key:has([data-kind='automation'], [data-kind='preview']) {
+  flex-wrap: wrap;
+  row-gap: 6px;
+}
+.ic-key span[data-kind='automation']::before {
+  border-top: 1.5px solid #72d3ac;
+}
+
+.ic-key span[data-kind='preview']::before {
+  border-top: 1.5px dashed #ad9bff;
+}

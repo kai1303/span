@@ -1,0 +1,37 @@
+.ed-ticket {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 14px;
+  overflow-wrap: anywhere;
+}
+.dm .ed-ticket .ds-inline.ds-title {
+  font-size: 20px;
+  line-height: 26px;
+}
+.ed-ticket-meta {
+  flex-wrap: wrap;
+  gap: 6px 12px;
+}
+.ed-ticket-meta .ed-meta {
+  margin: 0;
+}
+.ed-ticket .tc-properties {
+  padding: 0;
+  max-height: none;
+  overflow: visible;
+}
+.dm .ed-ticket .vx-prose {
+  min-height: 64px;
+}
+.ed-ticket .ds-activity {
+  margin-top: 6px;
+  padding-top: 16px;
+  border-top: var(--hairline) solid var(--edge);
+}
+.ed-ticket .it-activity {
+  padding-bottom: 12px;
+}
+.ed-ticket [role='alert'] {
+  color: var(--negative);
+  flex-wrap: wrap;
+}

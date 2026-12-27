@@ -1,0 +1,105 @@
+.dm .ds-popover {
+  position: fixed;
+  inset: auto;
+  margin: 0;
+  max-width: calc(100vw - 16px);
+  max-height: calc(100dvh - 16px);
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: 0;
+  background: var(--raised);
+  color: var(--overlay-text);
+  font:
+    450 13px/1.5 'Inter Variable',
+    sans-serif;
+  border: var(--hairline) solid var(--overlay-edge);
+  border-radius: 12px;
+  box-shadow: var(--floating);
+  text-align: left;
+}
+.dm .ds-popover:focus {
+  outline: 0;
+}
+.dm .ds-trigger {
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 4px;
+  max-width: 100%;
+  min-width: 0;
+  padding: 0 8px 0 6px;
+  height: 24px;
+  font-size: 12px;
+  font-weight: 500;
+  white-space: nowrap;
+  color: lch(63.304% 1.425 272);
+  background: lch(13.861% 1.139 272);
+  border: var(--hairline) solid transparent;
+  border-radius: 999px;
+}
+.ds-trigger > svg,
+.ds-menu-row > svg {
+  flex: none;
+  width: 16px;
+  height: 16px;
+}
+.dm .ds-trigger[aria-expanded='true'],
+.dm .ds-trigger:hover {
+  color: var(--secondary);
+}
+.dm .ds-trigger:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+.dm .em-field .ds-trigger {
+  width: 100%;
+  height: 32px;
+  padding: 0 9px;
+  gap: 7px;
+  border: 1px solid var(--edge);
+  border-radius: 7px;
+  background: var(--pane);
+  font-size: 13px;
+  font-weight: 450;
+  color: var(--secondary);
+}
+
+.ds-popover[aria-hidden='true'] {
+  pointer-events: none;
+}
+.dm .ds-panel {
+  width: 331px;
+  padding: 14px 16px 12px;
+  font-size: 12px;
+}
+.dm .ds-panel > .ds-switcher {
+  width: calc(100% + 16px);
+  margin: 0 -8px 14px;
+}
+.ds-panel-group + .ds-panel-group {
+  margin: 8px -16px 0;
+  padding: 8px 16px 0;
+  border-top: var(--hairline) solid lch(16.5% 1.3 272);
+}
+.ds-panel-row {
+  min-height: 32px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  color: var(--overlay-muted);
+}
+.ds-panel-row .ds-trigger {
+  border-radius: 8px;
+  min-width: 100px;
+  justify-content: space-between;
+  background: lch(17.349% 1.139 272);
+  color: var(--overlay-text);
+  font-weight: 450;
+  padding-inline: 8px 4px;
+  box-shadow: var(--shadow);
+}
+.ds-panel-row .ds-trigger svg {
+  width: 12px;
+  color: var(--overlay-muted);
+}

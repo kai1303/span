@@ -1,0 +1,152 @@
+.gh-editor small,
+.gh-results small,
+.gh-heading a {
+  color: var(--muted);
+  font-size: 12px;
+}
+.gh-editor .gh-query {
+  width: 100%;
+  margin: 8px 0 4px;
+  padding: 8px 10px;
+  border: 1px solid var(--stroke);
+  border-radius: 7px;
+  background: var(--subtle);
+}
+.gh-editor .gh-query input {
+  width: 100%;
+}
+.gh-chosen,
+.gh-submit,
+.gh-heading {
+  flex-wrap: wrap;
+}
+.gh-chosen .pill {
+  max-width: 100%;
+}
+.gh-matches {
+  max-height: 130px;
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: 3px 7px;
+}
+.gh-matches .ic-setup-option {
+  min-height: 30px;
+}
+.gh-options,
+.gh-stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 175px), 1fr));
+  gap: 4px 16px;
+  margin-top: 12px;
+  border-top: 1px solid var(--stroke);
+}
+.gh-options h3 {
+  padding-bottom: 5px;
+}
+.gh-submit {
+  padding-top: 14px;
+  border-top: 1px solid var(--stroke);
+}
+.gh-submit small {
+  margin-right: auto;
+}
+.gh-results {
+  padding: 16px;
+  border: 1px solid var(--stroke);
+  border-radius: 10px;
+  margin: 16px 0;
+  font-size: 13px;
+}
+.gh-results .line {
+  gap: 8px;
+}
+.gh-heading h2 {
+  font-size: 14px;
+  font-weight: 550;
+  margin: 0;
+}
+.gh-heading {
+  margin-bottom: 6px;
+}
+.gh-stats {
+  padding: 14px 0;
+  row-gap: 12px;
+}
+.gh-stats strong {
+  display: block;
+  margin: 4px 0;
+  font-size: 22px;
+  font-weight: 550;
+  font-variant-numeric: tabular-nums;
+}
+.gh-pull {
+  padding: 9px 6px;
+  border-top: 1px solid var(--stroke);
+  color: var(--text);
+}
+.gh-pull:is(:hover, :focus-visible) {
+  background: var(--subtle);
+}
+.gh-pull small,
+.gh-scope {
+  display: block;
+  margin-top: 4px;
+}
+.gh-scope {
+  margin-top: 12px;
+  line-height: 1.5;
+}
+
+.gh-modal .gh-meta,
+.gh-modal .gh-totals,
+.gh-editor > .line {
+  flex-wrap: wrap;
+}
+.gh-modal .gh-meta {
+  margin: 12px 0 18px;
+  color: var(--secondary);
+}
+.gh-modal .gh-repositories {
+  margin-top: 20px;
+  padding-top: 16px;
+}
+.gh-repositories .em-sync-row {
+  padding-inline: 0;
+  margin-top: 4px;
+}
+.gh-modal .gh-totals {
+  margin-left: auto;
+  gap: 6px;
+}
+.dm .gh-modal .pill.gh-secondary {
+  border-color: var(--overlay-edge);
+  background: var(--raised);
+}
+.dm .gh-modal .pill.gh-secondary:is(:hover, :focus-visible):enabled {
+  background: var(--subtle-selected);
+  border-color: var(--dim);
+}
+.gh-modal .gh-pause {
+  --gh-color: var(--warning);
+}
+.gh-modal .gh-resume {
+  --gh-color: var(--positive);
+}
+.gh-modal .gh-link {
+  --gh-color: var(--link);
+}
+.dm .gh-modal .pill:is(.gh-link, .gh-pause, .gh-resume) {
+  color: var(--gh-color);
+  border-color: color-mix(in srgb, currentColor 24%, transparent);
+  background: color-mix(in srgb, currentColor 7%, transparent);
+}
+.dm .gh-modal .pill:is(.gh-link, .gh-pause, .gh-resume):not(:disabled):is(:hover, :focus-visible) {
+  background: color-mix(in srgb, currentColor 16%, transparent);
+  border-color: color-mix(in srgb, currentColor 48%, transparent);
+}
+.gh-modal .gh-chosen {
+  margin-top: 8px;
+}
+.gh-modal .pill.primary:enabled:focus-visible {
+  background: var(--accent-hover);
+}

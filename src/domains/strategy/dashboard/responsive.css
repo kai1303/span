@@ -1,0 +1,76 @@
+@container decisions (max-width:860px) {
+  .st-indicators button {
+    padding: 12px;
+  }
+  .st-indicators .ds-progress {
+    display: none;
+  }
+  .st-tools .cr-filter {
+    max-width: 130px;
+  }
+}
+@container decisions (max-width:710px) {
+  .st-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .st-indicators {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .st-indicators button:nth-child(3) {
+    border-left: none;
+  }
+  .st-indicators button:nth-child(n + 3) {
+    border-top: 1px solid var(--stroke);
+  }
+  .st-tools .ds-search {
+    max-width: none;
+    flex-basis: calc(100% - 145px);
+  }
+  .st-tools .cr-filter {
+    order: 1;
+    flex: 1 1 18%;
+    max-width: none;
+    padding-inline: 5px;
+  }
+  .st-plot {
+    padding: 10px 12px;
+  }
+}
+@container decisions (max-width:438px) {
+  .st-tools .cr-filter {
+    flex-basis: 42%;
+  }
+  .st-indicators .line {
+    font-size: 11px;
+    gap: 4px;
+  }
+  .st-indicators .line svg {
+    width: 13px;
+  }
+  .st-indicators strong {
+    font-size: 20px;
+  }
+  .st-plot .hm-ring {
+    width: min(43%, 127px);
+  }
+  .st-plot .hm-key {
+    min-width: 118px;
+  }
+  .st-plot .hm-key button {
+    display: grid;
+    grid-template-columns: auto 1fr;
+  }
+  .st-plot .hm-key span {
+    grid-column: 2;
+    margin-left: 0;
+  }
+}
+
+.st-plot .hm-key span {
+  flex: none;
+  white-space: nowrap;
+}
+.st-plot .hm-ring strong {
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}

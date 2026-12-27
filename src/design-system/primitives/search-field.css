@@ -1,0 +1,37 @@
+.ds-search {
+  cursor: text;
+  padding: 4px 9px;
+  background: var(--subtle);
+  border-radius: 7px;
+  font-size: 12px;
+  color: var(--muted);
+}
+.ds-search > svg {
+  flex: none;
+}
+.ds-search input {
+  width: 128px;
+  flex: 1 1 auto;
+  min-width: 0;
+  background: none;
+  border: none;
+  color: var(--secondary);
+}
+.ds-search input::placeholder {
+  color: var(--muted);
+}
+.ds-search:focus-within {
+  outline: 1px solid var(--accent);
+}
+.dm .ds-search input:focus-visible {
+  outline: none;
+}
+@media (max-width: 680px) {
+  .ds-search {
+    flex: 1;
+    min-width: 88px;
+  }
+  .ds-search input {
+    width: 100%;
+  }
+}
