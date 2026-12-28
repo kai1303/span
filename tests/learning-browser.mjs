@@ -122,7 +122,7 @@ await isolatedWorkspace(async () => {
       }),
     )
     await page.reload()
-    await panel.getByRole('button', { name: /Show all 2/ }).click()
+    await expect(panel.getByRole('button', { name: /Risk Checkout migration/ })).toBeVisible()
     await panel.getByRole('button', { name: /Risk Checkout migration/ }).click()
     await expect(panel).toContainText(
       'Historical range · ' + moveDay(today, 12) + ' to ' + moveDay(today, 18),

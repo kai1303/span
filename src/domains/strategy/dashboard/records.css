@@ -34,7 +34,6 @@
 .st-columns + .st-columns {
   border-top: 1px solid var(--stroke);
 }
-.st-columns[aria-expanded='true'],
 button.st-columns:hover {
   background: var(--subtle);
 }

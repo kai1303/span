@@ -9,7 +9,7 @@ type Props = { items: RecordItem[]; close: () => void; choose: (service: RecordI
 
 export function ChooseService({ items, close, choose }: Props) {
   const [search, setSearch] = useState('')
-  const { interactive } = useControlMotion()
+  const { interactiveRow } = useControlMotion()
   const services = items
     .filter(
       (row) =>
@@ -30,7 +30,7 @@ export function ChooseService({ items, close, choose }: Props) {
           onChange={(e) => setSearch(e.target.value)}
         />
         {services.map((row) => (
-          <MotionButton key={row.id} {...interactive} className="line" onClick={() => choose(row)}>
+          <MotionButton key={row.id} {...interactiveRow} className="line" onClick={() => choose(row)}>
             <Server />
             <span className="clip">{row.title}</span>
             <small className="end clip">{row.service?.teamName}</small>

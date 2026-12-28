@@ -42,7 +42,7 @@ export function Rows({
   c: Catalog
   open: SummaryProps['open']
 }) {
-  const { interactive, update } = useControlMotion()
+  const { interactiveRow, update } = useControlMotion()
   const Icon = icons[page]
   const [limit, more] = useState(30)
   if (!rows.length) return <EmptyState variant="card">No matching {page}</EmptyState>
@@ -65,7 +65,7 @@ export function Rows({
           const latest = c.latest.get(r.id)
           const owner = c.name(r.owner)
           return (
-            <MotionButton {...interactive} className="ops-row" key={r.id} onClick={() => open(r)}>
+            <MotionButton {...interactiveRow} className="ops-row" key={r.id} onClick={() => open(r)}>
               <span className="line">
                 <Icon />
                 <span className="clip">

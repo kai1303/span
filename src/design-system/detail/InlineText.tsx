@@ -1,11 +1,7 @@
 import { useLayoutEffect, useRef } from 'react'
-import { motion } from 'motion/react'
 import { TextArea } from '../primitives'
-import { useControlMotion } from '../motion'
 import { finishesEdit } from '../primitives/inlineEdit'
 import './inline.css'
-
-const Editable = motion.create(TextArea)
 
 type InlineTextProps = {
   label: string
@@ -29,7 +25,6 @@ export function InlineText({
   onCommit,
 }: InlineTextProps) {
   const ref = useRef<HTMLTextAreaElement>(null)
-  const { transition } = useControlMotion()
 
   // Older engines need explicit sizing when text wraps or the reading column changes width.
   useLayoutEffect(() => {
@@ -50,7 +45,7 @@ export function InlineText({
   }, [value, placeholder])
 
   return (
-    <Editable
+    <TextArea
       ref={ref}
       className={heading ? 'ds-inline ds-title' : 'ds-inline'}
       rows={1}
@@ -71,8 +66,6 @@ export function InlineText({
           event.currentTarget.blur()
         }
       }}
-      whileHover={{ backgroundColor: 'rgba(255,255,255,0.025)' }}
-      transition={transition}
     />
   )
 }

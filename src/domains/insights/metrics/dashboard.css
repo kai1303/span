@@ -52,7 +52,7 @@
 .im-cards button:hover,
 .im-project:hover,
 .im-row:hover {
-  background: var(--subtle);
+  background: var(--subtle-hover);
 }
 .im-cards button:focus-visible,
 .im-row:focus-visible,

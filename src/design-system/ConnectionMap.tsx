@@ -158,8 +158,7 @@ function RouteMap({
         key={item.id}
         className="cm-node"
         style={size ? { width: (size / width) * 100 + '%' } : undefined}
-        whileFocus={undefined}
-        whileHover={undefined}
+        data-motion-control={undefined}
         data-side={side}
         data-signal={item.signal}
         disabled={item.disabled}

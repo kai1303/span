@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react'
 import { ArrowUpRight, X } from 'lucide-react'
-import { Anchor, Button, Panel, Tooltip } from '../../../design-system/primitives'
+import { Button, Panel, Tooltip } from '../../../design-system/primitives'
 import { SankeyChart } from '../../../design-system/home/SankeyChart'
 import { sankeyLayout, flowSelection } from '../../../design-system/home/sankey'
 import { useRecordRows } from '../../../collections/useRecordRows'
@@ -36,9 +36,6 @@ export function ImpactMap({
           {paths.length}
           {partial ? '+' : ''} {paths.length === 1 ? 'path' : 'paths'}
         </small>
-        <Anchor className="quiet end" href="#/knowledge">
-          Knowledge <ArrowUpRight />
-        </Anchor>
       </div>
       <SankeyChart
         layout={layout}

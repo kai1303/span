@@ -1,0 +1,67 @@
+.mg-graph {
+  --radial-attention: #ff5057;
+  min-width: 0;
+  container-type: inline-size;
+}
+.mg-graph .mg-label {
+  gap: 6px;
+}
+.mg-graph .ds-segment {
+  padding-inline: 8px;
+  font-size: 12px;
+}
+.mg-graph .mg-canvas {
+  height: clamp(340px, 91cqi, 396px);
+}
+.mg-graph .ds-radial {
+  background: transparent;
+}
+.mg-graph .ds-radial-controls {
+  bottom: 4px;
+}
+.mg-alert-count[data-active='true']::before {
+  content: '';
+  display: inline-block;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  border: 1px solid var(--radial-attention);
+  background: var(--radial-attention);
+  background-clip: content-box;
+  padding: 1px;
+  box-sizing: content-box;
+  vertical-align: 1px;
+  margin-right: 5px;
+}
+.mg-selected {
+  font-size: 12px;
+  gap: 6px;
+  padding-top: 4px;
+  justify-content: center;
+}
+.mg-selected > * {
+  min-width: 0;
+}
+.mg-selected small {
+  max-width: 52%;
+  overflow-wrap: anywhere;
+}
+@container (max-width:400px) {
+  .mg-graph .mg-label a span {
+    display: none;
+  }
+}
+@container (max-width:319px) {
+  .mg-graph .mg-label .ds-segment {
+    padding-inline: 5px;
+  }
+  .mg-graph .mg-label small {
+    font-size: 11px;
+  }
+}
+@container (min-width:610px) {
+  .mg-graph {
+    position: sticky;
+    top: 0;
+  }
+}

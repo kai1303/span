@@ -18,7 +18,7 @@
   color: var(--muted);
 }
 .pr-inspect[aria-expanded='true'] {
-  color: var(--accent-icon);
+  color: var(--text);
 }
 .pr-list {
   container: projects / inline-size;
@@ -48,7 +48,7 @@
   inset: 0;
   border-radius: inherit;
   z-index: -1;
-  background: var(--subtle);
+  background: var(--subtle-selected);
 }
 .pr-name,
 .pr-health,

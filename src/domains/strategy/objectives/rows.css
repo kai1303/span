@@ -9,7 +9,7 @@
   overflow-wrap: anywhere;
 }
 .ok-card.ok-current {
-  border-color: var(--accent-icon);
+  background: var(--subtle-selected);
 }
 .ok-head {
   display: grid;

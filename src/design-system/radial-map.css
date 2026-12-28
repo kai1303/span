@@ -235,3 +235,67 @@
     animation: radial-appear 160ms 335ms backwards;
   }
 }
+
+.ds-radial-alert {
+  fill: none;
+  stroke: var(--radial-attention, var(--negative));
+  vector-effect: non-scaling-stroke;
+  stroke-width: 1;
+}
+.ds-radial-point[data-attention] .ds-radial-dot {
+  fill: var(--radial-attention, var(--negative));
+}
+.ds-radial-point[data-attention][data-marker] .ds-radial-dot {
+  stroke: var(--radial-attention, var(--negative));
+  stroke-width: 1;
+}
+.ds-radial-alert-pulse {
+  opacity: 0;
+  stroke-width: 1.5;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .ds-radial-alert-pulse {
+    animation: radial-alert-pulse 2.4s ease-out infinite;
+  }
+}
+@keyframes radial-alert-pulse {
+  0% {
+    opacity: 0;
+    transform: scale(1);
+  }
+  12% {
+    opacity: 0.95;
+  }
+  72%, 100% {
+    opacity: 0;
+    transform: scale(2.8);
+  }
+}
+
+/* A linked list preview must leave camera, selection and graph geometry intact. */
+@media (prefers-reduced-motion: no-preference) {
+  .ds-radial-background {
+    transition: opacity 160ms ease-out;
+  }
+  .ds-radial-alert-pulse {
+    transition: stroke-opacity 160ms ease-out;
+  }
+}
+.ds-radial-canvas:has(.ds-radial-highlight[data-preview]) .ds-radial-background {
+  opacity: 0.22;
+}
+.ds-radial-canvas:has(.ds-radial-highlight[data-preview]) .ds-radial-alert-pulse {
+  stroke-opacity: 0;
+}
+.ds-radial-preview > circle {
+  stroke: white;
+  stroke-width: 2px;
+  vector-effect: non-scaling-stroke;
+}
+.ds-radial-preview g circle {
+  vector-effect: non-scaling-stroke;
+}
+.ds-radial-preview g path {
+  stroke-width: 2.5px;
+  vector-effect: non-scaling-stroke;
+}

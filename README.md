@@ -7,7 +7,7 @@
   <a href="docs/development.md">Developer guide</a>
 </p>
 
-**Span** brings your calendar, team, projects and production history into one local workspace. Start the day by spotting a meeting conflict, prepare for a 1:1, then follow a failed deployment back to the incident it caused.
+**Span** brings your calendar, team, projects and production history into one local workspace. Its knowledge graph connects the work to the people responsible for it. Start with an overdue decision on Home, see which commitments it affects and review a proposed fix.
 
 Built with React, TypeScript and Motion, a Rust API and ClickHouse. Designed for one person on one machine.
 
@@ -47,7 +47,21 @@ For independent quarterly reviews, see [Self-assessment links](docs/assessment-l
 
 ## A Monday in Span
 
-At 9:40, [Home](http://localhost:5186/?example#/home) shows that Maya’s 1:1 overlaps the release review by 15 minutes. The afternoon has a two-hour opening. Use **Plan focus time** to protect it, then check what needs attention.
+### What’s holding up Payment migration?
+
+Open [manager Home](http://localhost:5186/?example&role=em#/home). Under **Your priorities**, hover over **Choose the cutover window** or focus it with <kbd>Tab</kbd>. The graph highlights the overdue decision and its connections. Move to another priority and the highlights fade between them while the graph stays in place.
+
+[![Home highlights the cutover decision and its links to Payment migration and the team. Red dots mark records that need attention.](docs/home-priorities.png)](docs/home-priorities.png)
+
+1. Expand **Provider certification pending**. Under **Potential impact**, inspect the affected tasks and commitments. Choose **Show paths** to see how each one connects to the risk.
+2. Open **What if** to try a different deadline or dependency without saving it. For a suggested action, choose **Review action** to see exactly what you would approve. [Action history](docs/agents.md#action-history-and-outcome-checks) tracks the result and shows when you can undo a change.
+3. Scroll to **Project health** and select **Payment migration**. The bottom-right preview lists open tasks, risks and upcoming deadlines. Click outside to close it, then select **Maya Chen** under **Team & 1:1s** to see her open actions and next meeting.
+
+The example works with built-in records. In your personal workspace, you can also [schedule knowledge extraction](docs/agents.md#knowledge-extraction) from synced Slack mentions, Google Meet transcripts and selected Span documents. You choose the sources and agent before extraction starts.
+
+### How should I plan the day?
+
+At 9:40, Home shows that Maya’s 1:1 overlaps the release review by 15 minutes. The afternoon has a two-hour opening. Use **Plan focus time** to protect it. Before the meeting, open [Team → People intelligence](docs/workspace.md#people-intelligence) and select a ribbon in **Contribution flow** to see the completed tasks behind it.
 
 | Where is the migration stuck? | What should Leo and I discuss? |
 | --- | --- |

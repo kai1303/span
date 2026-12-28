@@ -80,7 +80,10 @@
   color: var(--muted);
 }
 .ib-row:hover {
-  background: var(--subtle);
+  background: var(--subtle-hover);
+}
+.ib-row:focus-visible {
+  outline-color: var(--muted);
 }
 .ib-row[aria-current] {
   background: var(--subtle-selected);

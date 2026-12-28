@@ -7,18 +7,17 @@ import {
   ChevronRight,
   CircleAlert,
   MapPinned,
-  ListPlus,
-  MessageCircle,
   Tag,
   Timer,
   Bug,
   Sparkles,
 } from 'lucide-react'
-import { Button, Panel, toast } from '../../design-system/primitives'
+import { Button, Panel } from '../../design-system/primitives'
 import type { SummaryProps } from '../contracts'
 import { Drilldown, useDrilldown } from './Drilldown'
 import { MoveSession, moveKey } from './moveSession'
-import { followUp, type Move } from './moveRules'
+import type { Move } from './moveRules'
+import { MoveActions } from './MoveActions'
 import { deadlineEvidence } from './predictability'
 import { homeMoves } from './overviewData'
 import { insightView } from './view'
@@ -103,7 +102,6 @@ export function NextMoves({
       {shown.map((m) => {
         const Icon = icons[m.id]
         const expanded = selection === m.id
-        const draft = expanded ? followUp(m) : undefined
         return (
           <div className="im-move" key={m.id}>
             <Button
@@ -121,7 +119,7 @@ export function NextMoves({
               </small>
               {expanded ? <ChevronDown /> : <ChevronRight />}
             </Button>
-            {draft && (
+            {expanded && (
               <div className="im-action">
                 <p>{m.reason}</p>
                 <p>{m.action}</p>
@@ -132,34 +130,7 @@ export function NextMoves({
                       Classify with AI
                     </Button>
                   )}
-                  <Button variant="pill" onClick={() => view.create('issue', draft)}>
-                    <ListPlus /> Create task
-                  </Button>
-                  <Button
-                    variant="pill"
-                    onClick={() => {
-                      if (
-                        !session.agentDraft.current?.(
-                          'Suggest a concrete next step and how to verify it. Use only this evidence.\n\n' +
-                            draft.body,
-                        )
-                      )
-                        toast.info(
-                          'Finish the current chat or clear its draft before asking about this move.',
-                        )
-                    }}
-                  >
-                    <MessageCircle /> Ask agent
-                  </Button>
-                  <Button
-                    variant="quiet"
-                    onClick={() => {
-                      close()
-                      session.dismiss(m)
-                    }}
-                  >
-                    Dismiss
-                  </Button>
+                  <MoveActions move={m} create={view.create} onDismiss={close} />
                 </div>
               </div>
             )}

@@ -122,6 +122,9 @@
   border-top: var(--hairline) solid var(--stroke);
   overflow-wrap: anywhere;
 }
+.hire .hi-row:hover {
+  background: var(--subtle-hover);
+}
 .hi-row > .end {
   flex: none;
   color: var(--secondary);

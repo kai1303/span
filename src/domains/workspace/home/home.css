@@ -9,7 +9,7 @@
   display: grid;
   gap: 16px;
 }
-.eh-today {
+.em-home:not(.mg-home) .eh-today {
   grid-template-columns: minmax(670px, 2fr) minmax(280px, 1fr);
 }
 .eh-planner {
@@ -22,7 +22,7 @@
   grid-template-columns: repeat(3, minmax(0, 1fr));
 }
 @container (max-width:966px) {
-  .eh-today {
+  .em-home:not(.mg-home) .eh-today {
     grid-template-columns: minmax(0, 1fr);
   }
   .eh-today .eh-content {

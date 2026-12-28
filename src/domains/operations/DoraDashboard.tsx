@@ -68,7 +68,7 @@ export function Dora({
   const selected = metrics.indexOf(metric)
   const panelId = useId()
   const [all, expand] = useState(false)
-  const { reveal, interactive, update } = useControlMotion()
+  const { reveal, interactiveRow, update } = useControlMotion()
   function change(fields: Record<string, string>) {
     expand(false)
     for (const [key, value] of Object.entries(fields))
@@ -235,7 +235,7 @@ export function Dora({
                 const links = selected === 4 && d.fixes ? [c.byId.get(d.fixes)!] : e.linked
                 return (
                   <div key={e.row.id} className="line ops-proof">
-                    <MotionButton {...interactive} className="line" onClick={() => open(e.row)}>
+                    <MotionButton {...interactiveRow} className="line" onClick={() => open(e.row)}>
                       <Rocket />
                       <strong>{e.row.title}</strong>
                       <span className="clip">{c.name(d.serviceId)}</span>

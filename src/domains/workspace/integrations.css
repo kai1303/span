@@ -82,7 +82,7 @@ label.em-sync-row {
   flex-wrap: nowrap;
 }
 label.em-sync-row:is(:hover, :focus-within) {
-  background: var(--subtle);
+  background: var(--subtle-hover);
 }
 .em-sync-result {
   min-width: 0;

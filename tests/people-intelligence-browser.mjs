@@ -35,7 +35,8 @@ await isolatedWorkspace(async () => {
         await page.screenshot({ path: process.env.CAPTURE + '/' + name + '.png', animations: 'disabled' })
     }
     const root = 'http://127.0.0.1:5299/?example&role='
-    const tab = (name) => page.getByRole('tab', { name, exact: true }).click()
+    const tabButton = (name) => page.getByRole('tab', { name, exact: true })
+    const tab = (name) => tabButton(name).click()
     const noOverflow = async () =>
       expect(
         await page.evaluate(() =>
@@ -46,8 +47,35 @@ await isolatedWorkspace(async () => {
       ).toEqual([])
     const member = root + 'em#/team/maya?tab=insights'
     const team = root + 'em#/team'
-    await page.emulateMedia({ reducedMotion: 'reduce' })
+    const flow = page.getByRole('group', { name: 'Contribution flow', exact: true })
+    const switchStage = () =>
+      tabButton('Category').evaluate(async (button) => {
+        const grid = button.closest('.ds-flow').querySelector('.ds-flow-grid')
+        button.click()
+        await new Promise(requestAnimationFrame)
+        return Number(getComputedStyle(grid).opacity)
+      })
+    await page.emulateMedia({ reducedMotion: 'no-preference' })
+    await page.setViewportSize({ width: 912, height: 854 })
     await page.goto(team)
+    await tab('People intelligence')
+    await expect(flow).toBeVisible()
+    assert.ok((await switchStage()) < 1)
+    await tabButton('Category').press('ArrowRight')
+    await page.keyboard.press('ArrowLeft')
+    await expect(tabButton('Category')).toBeFocused()
+    await expect(flow.getByRole('group', { name: 'Project to Category' })).toBeVisible()
+    await expect(flow.locator('.ds-flow-grid')).toHaveCSS('opacity', '1')
+    await tabButton('Flow').press('ArrowRight')
+    await expect(tabButton('By project')).toBeFocused()
+    await page.keyboard.press('ArrowLeft')
+    await expect(tabButton('Flow')).toBeFocused()
+    await expect(flow.getByRole('group', { name: 'Engineer to Project' })).toBeVisible()
+    await noOverflow()
+
+    await page.emulateMedia({ reducedMotion: 'reduce' })
+    await page.setViewportSize({ width: 1366, height: 900 })
+    await page.reload()
     await tab('People intelligence')
     await expect(page.getByRole('group', { name: 'Contribution flow', exact: true })).toBeVisible()
     await page.evaluate(() => document.fonts.ready)
@@ -193,7 +221,7 @@ await isolatedWorkspace(async () => {
     await tab('People intelligence')
     await plot.scrollIntoViewIfNeeded()
     await shot('plot-mobile')
-    await tab('Category')
+    assert.equal(await switchStage(), 1)
     await expect(
       page
         .getByRole('group', { name: 'Contribution flow', exact: true })

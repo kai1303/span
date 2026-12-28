@@ -1,6 +1,5 @@
 import { useCallback, useId, useRef, useState, type ReactNode } from 'react'
 import { AnimatePresence } from 'motion/react'
-import { useControlMotion } from '../motion'
 import { Tooltip } from './Tooltip'
 import { Layer } from './Layer'
 export { Layer } from './Layer'
@@ -34,7 +33,6 @@ export function Popover({
   const [open, setOpen] = useState(false)
   const anchor = useRef<HTMLButtonElement>(null)
   const id = useId()
-  const { interactive } = useControlMotion()
   const close = useCallback((restore = true) => {
     setOpen(false)
     if (restore) anchor.current?.focus({ preventScroll: true })
@@ -42,7 +40,6 @@ export function Popover({
   return (
     <>
       <Tooltip
-        {...interactive}
         ref={anchor}
         aria-haspopup={kind}
         hint={title}

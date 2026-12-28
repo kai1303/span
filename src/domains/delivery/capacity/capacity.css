@@ -87,6 +87,9 @@
   border-bottom: 1px solid var(--stroke);
   padding: 10px 0;
 }
+.cap-row:not(.cap-head):hover {
+  background: var(--subtle-hover);
+}
 .cap-head {
   color: var(--muted);
   font-size: 12px;

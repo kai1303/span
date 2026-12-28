@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useRef, useState } from 'react'
+import { type ReactNode, createContext, useContext, useEffect, useRef, useState } from 'react'
 import { ArrowUpRight, Sparkles } from 'lucide-react'
 import { Button, Modal, MotionButton, Notice, toast } from '../../design-system/primitives'
 import { useControlMotion } from '../../design-system/motion'
@@ -61,7 +61,15 @@ const copy = {
 }
 
 type Props = { finding: Observation; refresh?: () => void }
-export function Recommendation({ finding, refresh }: Props) {
+export function Recommendation({
+  finding,
+  refresh,
+  options,
+  tools,
+}: Props & {
+  options?: ReactNode
+  tools?: ReactNode
+}) {
   const actions = useContext(RecommendationContext)
   const key = followupKey(finding)
   const [identity, identify] = useState<{ key: string; id: string }>()
@@ -96,6 +104,7 @@ export function Recommendation({ finding, refresh }: Props) {
           <Sparkles />
           {created ? copy[plan.kind][1] : rejected ? 'Previously rejected' : 'Suggested action'}
         </span>
+        {options}
         {created
           ? [created.title, created.start, created.time, created.status].filter(Boolean).join(' · ')
           : plan.steps}
@@ -128,6 +137,7 @@ export function Recommendation({ finding, refresh }: Props) {
           {rejected ? 'Review again' : 'Review action'}
         </Button>
       )}
+      {!created && tools}
       {review === id && id && actions.revision !== undefined && (
         <Review
           key={id}

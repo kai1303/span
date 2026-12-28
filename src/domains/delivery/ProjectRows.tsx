@@ -54,7 +54,7 @@ type Props = {
 
 export function ProjectRows({ visible, open, selected, editing, today, group, review }: Props) {
   const rowProps = useRecordRows()
-  const { reduced, transition, interactive } = useControlMotion()
+  const { reduced, transition, interactive, interactiveRow } = useControlMotion()
   return (
     <div className="pr-list" data-record-group data-inspect={!!open}>
       <div className="pr-row pr-heading">
@@ -75,7 +75,7 @@ export function ProjectRows({ visible, open, selected, editing, today, group, re
               {...(!editing && rowProps(p))}
               aria-current={p.id === selected || undefined}
               disabled={editing}
-              {...interactive}
+              {...interactiveRow}
               layout={reduced ? false : 'position'}
               initial={reduced ? false : { opacity: 0, y: 5 }}
               whileInView={{ opacity: 1, y: 0 }}

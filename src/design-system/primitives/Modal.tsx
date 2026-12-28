@@ -1,9 +1,16 @@
 import { registerToastDialog } from './Toaster'
-import { useLayoutEffect, useRef, type ReactNode } from 'react'
-import { motion } from 'motion/react'
+import { useEffectEvent, useLayoutEffect, useRef, type ReactNode } from 'react'
+import { motion, useIsPresent, type MotionProps } from 'motion/react'
 import { MotionButton } from './actions'
 import { useControlMotion } from '../motion'
 import './modal.css'
+
+const cornerMotion = {
+  initial: { opacity: 0, y: 14, scale: 0.965 },
+  animate: { opacity: 1, y: 0, scale: 1 },
+  transition: { duration: 0.23, ease: [0.2, 0.8, 0.2, 1] },
+  exit: { opacity: 0, y: 10, scale: 0.975, transition: { duration: 0.15, ease: 'easeIn' } },
+} satisfies MotionProps
 
 type Props = {
   title: string
@@ -35,10 +42,49 @@ export function Modal({
   const corner = size === 'corner'
   const drawer = size === 'event' || size === 'drawer'
   const ref = useRef<HTMLDialogElement>(null)
+  const trigger = useRef<HTMLElement | null>(null)
   const { interactive, reduced, transition } = useControlMotion()
+  const closing = !useIsPresent() && corner
+  const dismiss = useEffectEvent(onClose)
+  useLayoutEffect(() => {
+    if (!corner || closing || busy) return
+    const dialog = ref.current!
+    // Wait for a click so scrolling or dragging out of the editor doesn't dismiss the preview.
+    let startedInside = false
+    function start(event: PointerEvent) {
+      startedInside = event.composedPath().includes(dialog)
+    }
+    function outside(event: MouseEvent) {
+      if (event.button !== 0 || (event.detail > 0 && startedInside)) return
+      if (event.composedPath().includes(dialog) || document.querySelector('dialog:modal')) return
+      dismiss()
+    }
+    document.addEventListener('pointerdown', start, true)
+    document.addEventListener('click', outside, true)
+    return () => {
+      document.removeEventListener('pointerdown', start, true)
+      document.removeEventListener('click', outside, true)
+    }
+  }, [corner, closing, busy])
+  const animation =
+    corner && !reduced
+      ? cornerMotion
+      : {
+          initial: reduced ? (false as const) : drawer ? { opacity: 0, x: 24 } : { opacity: 0, scale: 0.985 },
+          animate: { opacity: 1, scale: 1, ...(drawer ? { x: 0 } : {}) },
+          transition,
+        }
   useLayoutEffect(() => {
     const dialog = ref.current!
-    const previous = document.activeElement
+    if (closing) {
+      if (dialog.contains(document.activeElement)) trigger.current?.focus({ preventScroll: true })
+      return
+    }
+    // A related record replaces the corner content without a new trigger outside the dialog.
+    const active = document.activeElement
+    if (active instanceof HTMLElement && active !== document.body && !dialog.contains(active))
+      trigger.current = active
+    const previous = trigger.current
     if (!corner) dialog.showModal()
     const unregister = corner ? undefined : registerToastDialog(dialog)
     const target =
@@ -51,17 +97,18 @@ export function Modal({
       unregister?.()
       if (!corner) dialog.close()
       // Nested confirmation dialogs can still own focus until React removes the subtree.
-      if (previous instanceof HTMLElement && previous !== document.body)
+      if (previous)
         queueMicrotask(() => {
           if (previous.isConnected && document.activeElement === document.body)
             previous.focus({ preventScroll: true })
         })
     }
-  }, [corner, contentKey])
+  }, [corner, contentKey, closing])
   return (
     <motion.dialog
       ref={ref}
       open={corner || undefined}
+      inert={closing}
       aria-modal={corner ? false : undefined}
       className="ds-modal"
       data-size={size}
@@ -70,9 +117,7 @@ export function Modal({
       aria-label={title}
       aria-describedby={describedBy}
       aria-busy={busy}
-      initial={reduced ? false : drawer ? { opacity: 0, x: 24 } : { opacity: 0, scale: 0.985 }}
-      animate={{ opacity: 1, scale: 1, ...(drawer ? { x: 0 } : {}) }}
-      transition={transition}
+      {...animation}
       onKeyDown={(event) => {
         if (event.key !== 'Escape' || event.defaultPrevented || event.nativeEvent.isComposing) return
         event.preventDefault()
@@ -85,7 +130,7 @@ export function Modal({
         if (!busy) onClose()
       }}
       onClick={(event) => {
-        if (event.target !== event.currentTarget || busy) return
+        if (corner || event.target !== event.currentTarget || busy) return
         const { left, top, right, bottom } = event.currentTarget.getBoundingClientRect()
         if (event.clientX < left || event.clientX > right || event.clientY < top || event.clientY > bottom)
           onClose()

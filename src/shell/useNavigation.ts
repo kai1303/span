@@ -6,6 +6,7 @@ import type { WorkspaceRole } from './entry'
 import { contributorRoute } from './contributorNavigation'
 
 const holdDelay = 300
+type Preview = { id: string; review?: () => void }
 
 export function useNavigation(role: WorkspaceRole) {
   const currentRoute = role === 'ic' ? contributorRoute : readRoute
@@ -13,7 +14,7 @@ export function useNavigation(role: WorkspaceRole) {
   const [list, remember] = useState(page)
   const focus = useRef<HTMLElement | null>(null)
   const [editing, edit] = useState<RecordItem | null>(null)
-  const [ticket, setTicket] = useState<{ id: string; review?: () => void; pressedAt?: number }>()
+  const [ticket, setTicket] = useState<Preview & { pressedAt?: number; parent?: Preview }>()
   const [searching, search] = useState<false | 'commands' | 'tasks'>(false)
   const searchField = useRef<HTMLInputElement>(null)
   const [drawer, show] = useState(false)
@@ -167,6 +168,10 @@ export function useNavigation(role: WorkspaceRole) {
     edit,
     ticket,
     preview,
+    previewRelated: (row: RecordItem) => {
+      if (ticket) setTicket({ id: row.id, parent: { id: ticket.id, review: ticket.review } })
+    },
+    backToPreview: ticket?.parent ? () => setTicket(ticket.parent) : undefined,
     selectInbox,
     searching,
     search,

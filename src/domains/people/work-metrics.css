@@ -9,6 +9,7 @@
   padding: 3px 5px;
   border-radius: 6px;
   color: var(--text);
+  background-color: transparent;
 }
 .pt-count strong {
   font-size: 14px;
@@ -29,9 +30,13 @@
 .pt-count:nth-child(3):enabled strong {
   color: var(--positive);
 }
-.pt-count:enabled:is(:hover, :focus-visible),
-.pt-count[aria-expanded='true'] {
-  background: var(--subtle-selected);
+@media (hover: hover) {
+  .pt-count:enabled:hover {
+    background-color: var(--subtle);
+  }
+}
+.pt-count:enabled[aria-expanded='true'] {
+  background-color: var(--subtle-selected);
 }
 .dm .pt-work-list {
   width: 336px;
@@ -48,7 +53,7 @@
   border-radius: 6px;
 }
 .pt-work-list .line:hover {
-  background: var(--overlay-edge);
+  background: var(--subtle-hover);
 }
 .pt-work-list .line small {
   white-space: nowrap;

@@ -127,7 +127,7 @@ Open work due today and completed work missing a completion date appear separate
 
 **Next 7 days** includes today and the next six local dates. It flags open work labeled **Blocked** and work due today or tomorrow that remains in Backlog or Planned. Compare the open count with recorded completions over the prior seven full days. Counts treat each item equally and cannot predict its effort. Project and owner filters apply throughout. Historical ranges hide the live outlook.
 
-**Home → Next Moves** shows **Check upcoming deadlines** only while work is at risk. Expand it for dates, reasons and follow-up actions.
+On manager Home, **Your priorities** includes recommendations for high or critical risks, overdue work and deadlines at risk. Expand a finding or use the chevron beside a task to see its **Suggested action**. When you choose a different action, **Review action**, **Create task** and **Ask agent** use the same selection. **Potential impact** lists linked commitments, tasks and other affected records once each. Select a linked commitment to inspect its priority or use its arrow to open the record. Select a task title to open it. **Show paths** explains how each item connects to the finding.
 
 ## Engineering investment
 
@@ -135,9 +135,9 @@ Open [Insights](http://localhost:5186/?example&role=em#/insights) and select a p
 
 Click a share in either period to inspect the tasks. **Flow** traces the selected period from project through category to delivery timing. Select a ribbon or node to see its evidence. Open a task preview to edit its labels. Use one category per task, such as **Feature**, **Bug**, **Technical debt**, **Maintenance** or **Incident**. Missing or conflicting categories appear under **Unclassified**. A direct link to a source incident takes priority. Reports reflect the latest saved labels.
 
-**Next Moves** flags open high or critical risks, overdue work, declining on-time delivery and unclassified tasks. It also flags a rise of at least ten percentage points in the share of bug fixes when at least two tasks were fixes and both periods have completions. Historical views omit live risks and overdue work. Home shows the first suggestion and any upcoming deadline alert.
+**Next Moves** flags open high or critical risks, overdue work, declining on-time delivery and unclassified tasks. It also flags a rise of at least ten percentage points in the share of bug fixes when at least two tasks were fixes and both periods have completions. Historical views omit live risks and overdue work. Contributor Home shows the first suggestion and any upcoming deadline alert. Portfolio trends stay in Insights for managers.
 
-Next Moves shows three suggestions at first. Choose **Show all** to see the rest. Open a suggestion to inspect its records, **Create task** to review a draft, or **Ask agent** to prepare a question with up to ten record titles and dates. You control when to save or send. Dismissals apply to Home and Insights until you restore them, the evidence changes or you reload the app.
+Next Moves shows three suggestions at first. Choose **Show all** to see the rest. Open a suggestion to inspect its records, **Create task** to review a draft, or **Ask agent** to prepare a question with up to ten record titles and dates. You control when to save or send. Dismissing a recommendation on manager Home hides it for that record. Dismissing a group in Insights hides its recommendations on Home too. You can restore dismissed suggestions, and they return when the evidence changes or you reload the app.
 
 Choose **Classify with AI** in Engineering investment or expand **Classify completed tasks** under Next Moves. The list covers the selected and previous periods. Span skips incident links, existing categories, conflicts and tasks at the label limit. Check the titles and select an agent before running. The agent receives title excerpts of up to 300 characters in batches of 12. Your provider may process those titles externally. Task bodies, notes, assignees and record IDs stay out of the request.
 

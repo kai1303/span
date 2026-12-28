@@ -2,6 +2,7 @@ import { Fragment, useId, useState, type CSSProperties, type FocusEvent } from '
 import { motion } from 'motion/react'
 import { Switcher, Tooltip } from '../primitives'
 import { useControlMotion } from '../motion'
+import { useViewMotion } from '../useViewMotion'
 import { useChartReveal } from '../ChartMotion'
 import { blank, color, number } from './chartTheme'
 import { flowSelection, type SankeyLayout } from './sankey'
@@ -24,6 +25,7 @@ export function SankeyChart({ layout, label, headings, selected, onSelect }: Pro
   const [hover, point] = useState('')
   const [focus, focusOn] = useState('')
   const [pair, setPair] = useState(headings.length === 4 ? 0 : 1)
+  const grid = useViewMotion(pair)
   const { height, stages, bands } = layout
   if (!stages[0].length) return blank
   const current = flowSelection(layout, hover || focus || selected)
@@ -67,16 +69,23 @@ export function SankeyChart({ layout, label, headings, selected, onSelect }: Pro
             headings.length === 4 ? headings[index + 1] : headings[index] + ' → ' + headings[index + 1]
           }
           onChange={(index) => {
+            point('')
+            focusOn('')
             setPair(index)
             onSelect('')
           }}
           onReselect={() => onSelect('')}
         />
       </div>
-      <div className="ds-flow-grid" data-pair={pair}>
+      <div ref={grid} className="ds-flow-grid" data-pair={pair}>
         {stages.map((blocks, i) => (
           <Fragment key={i}>
-            <div className="ds-flow-stage" data-stage={i} data-visible={i === pair || i === pair + 1}>
+            <div
+              className="ds-flow-stage"
+              data-stage={i}
+              data-visible={i === pair || i === pair + 1}
+              data-side={i === pair ? 'left' : i === pair + 1 ? 'right' : undefined}
+            >
               <small>{headings[i]}</small>
               <motion.div initial={false} animate={{ height }} transition={transition}>
                 {blocks.map((b, j) => (

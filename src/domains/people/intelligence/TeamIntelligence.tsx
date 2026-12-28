@@ -1,6 +1,14 @@
 import { useMemo, useState } from 'react'
 import { Network3D } from '../../../design-system/spatial'
-import { Button, Panel, SankeyChart, flowSelection, Switcher } from '../../../design-system'
+import {
+  Button,
+  Collapse,
+  Panel,
+  SankeyChart,
+  flowSelection,
+  Switcher,
+  useViewMotion,
+} from '../../../design-system'
 import type { SummaryProps } from '../../contracts'
 import { Drilldown, useDrilldown } from '../../insights/Drilldown'
 import { example } from '../../workspace/repository'
@@ -19,6 +27,7 @@ export function TeamIntelligence(view: SummaryProps) {
   const period = range(today, days)
   const { enabled, status, pulls } = useHistory(today)
   const [format, show] = useState('Flow')
+  const surface = useViewMotion(format === 'Flow' ? 0 : 1)
   const { rows, layout, breakdown } = useMemo(
     () => contributionFlow(items, range(today, days)),
     [items, today, days],
@@ -51,35 +60,38 @@ export function TeamIntelligence(view: SummaryProps) {
           {rows.length} completed tasks with one identified owner. Outcomes show completion against the due
           date.
         </small>
-        {format === 'By project' && !!rows.length && (
-          <div className="pi-projects">
-            <div>
-              <small>Project</small>
-              <small>Contributors</small>
-              <small>Tasks</small>
-            </div>
-            {breakdown.map((g) => (
-              <Button
-                key={g.key}
-                aria-pressed={selected === g}
-                onClick={() => select(selected === g ? '' : g.key)}
-              >
-                <span>{g.label}</span>
-                <small>{g.contributors.join(', ')}</small>
-                <strong>{g.ids.length}</strong>
-              </Button>
-            ))}
+        <Collapse open={!!rows.length} resize duration={0.22}>
+          <div ref={surface}>
+            {format === 'By project' ? (
+              <div className="pi-projects">
+                <div>
+                  <small>Project</small>
+                  <small>Contributors</small>
+                  <small>Tasks</small>
+                </div>
+                {breakdown.map((g) => (
+                  <Button
+                    key={g.key}
+                    aria-pressed={selected === g}
+                    onClick={() => select(selected === g ? '' : g.key)}
+                  >
+                    <span>{g.label}</span>
+                    <small>{g.contributors.join(', ')}</small>
+                    <strong>{g.ids.length}</strong>
+                  </Button>
+                ))}
+              </div>
+            ) : (
+              <SankeyChart
+                label="Contribution flow"
+                headings={['Engineer', 'Project', 'Category', 'Outcome']}
+                layout={layout}
+                selected={selection}
+                onSelect={select}
+              />
+            )}
           </div>
-        )}
-        {format === 'Flow' && !!rows.length && (
-          <SankeyChart
-            label="Contribution flow"
-            headings={['Engineer', 'Project', 'Category', 'Outcome']}
-            layout={layout}
-            selected={selection}
-            onSelect={select}
-          />
-        )}
+        </Collapse>
         <Drilldown
           inline
           view={view}

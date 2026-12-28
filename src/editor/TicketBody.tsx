@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react'
 import { Button } from '../design-system/primitives'
 import { InlineText } from '../design-system/detail'
 import { TaskProperties } from '../design-system/TaskProperties'
@@ -10,9 +11,9 @@ import { Notes, supportsWriting } from './Notes'
 import { Activity } from './Activity'
 import './ticket-modal.css'
 
-type Props = { draft: Draft; items: RecordItem[]; today: string }
+type Props = { draft: Draft; items: RecordItem[]; today: string; children?: ReactNode }
 
-export function TicketBody({ draft, items, today }: Props) {
+export function TicketBody({ draft, items, today, children }: Props) {
   const { item, update, commit, error } = draft
   const issue = item.kind === 'issue'
   const context = [item.projectId, item.owner, ...(item.people ?? [])]
@@ -55,6 +56,7 @@ export function TicketBody({ draft, items, today }: Props) {
         </div>
       )}
       {item.summary && <p>{item.summary}</p>}
+      {children}
       {supportsWriting(item) ? (
         <Notes {...body} {...{ item, items, today }} placeholder="Add description…" />
       ) : (

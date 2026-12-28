@@ -26,9 +26,11 @@
   border-radius: 6px;
   color: var(--secondary);
 }
-.im-signal:hover,
+.im-signal:hover {
+  background: var(--subtle-hover);
+}
 .im-signal[aria-expanded='true'] {
-  background: var(--subtle);
+  background: var(--subtle-selected);
 }
 .im-signal strong {
   color: var(--text);

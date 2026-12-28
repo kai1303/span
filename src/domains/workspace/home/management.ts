@@ -60,10 +60,13 @@ export function managementOverview(signals: Signal[], today: string, followups?:
     const overdue = members.filter((m) => due(m) && due(m) < today).length
     const missing = members.filter((m) => m.records[0]?.kind === 'commitment' && !m.records[0].owner).length
     const todayCount = members.filter((m) => due(m) === today).length
-    if (row.related.length)
-      reasons.push(row.related.length + ' linked commitment' + (row.related.length === 1 ? '' : 's'))
-    else if (impacts.length) reasons.push(impacts.length + (s.impact?.limited ? '+' : '') + ' affected')
-    if (overdue && !s.context.startsWith('Overdue')) reasons.push(overdue + ' overdue')
+    if (impacts.length) reasons.push(impacts.length + (s.impact?.limited ? '+' : '') + ' affected')
+    // The risk summary covers the entire impact list. Ranking still uses the grouped findings.
+    const late =
+      s.category === 'Risk' && impacts.length
+        ? impacts.filter((p) => p.target && p.target < today).length
+        : overdue
+    if (late && !s.context.startsWith('Overdue')) reasons.push(late + ' overdue')
     if (todayCount && row.related.length) reasons.push(todayCount + ' due today')
     if (missing) reasons.push(missing + ' unassigned')
     if (row.related.some((m) => followups?.has(followupKey(m)))) {

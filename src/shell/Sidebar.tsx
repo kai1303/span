@@ -28,7 +28,7 @@ export function Sidebar({
   search: () => void
   create: () => void
 }) {
-  const { reduced, transition } = useControlMotion()
+  const { reduced, transition, interactiveRow } = useControlMotion()
   const groupId = useId()
   const range = page.group === 'Insights' ? navigationRange(page.key, page.insightQuery) : undefined
   const [collapsed, toggle] = useState<string[]>([])
@@ -50,6 +50,7 @@ export function Sidebar({
           <ChevronsUpDown />
         </TooltipLink>
         <Tooltip
+          {...interactiveRow}
           variant="quiet"
           className="end"
           aria-label="Search"
@@ -62,6 +63,7 @@ export function Sidebar({
           <Search />
         </Tooltip>
         <Tooltip
+          {...interactiveRow}
           variant="icon"
           aria-label="New task"
           hint="New task"

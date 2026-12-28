@@ -15,6 +15,11 @@
   line-height: 24px;
   caret-color: var(--accent-icon);
 }
+@media (hover: hover) {
+  .dm textarea.ds-inline:hover {
+    background-color: rgba(255, 255, 255, 0.025);
+  }
+}
 .dm textarea.ds-inline.ds-title {
   color: var(--text);
   font-size: 24px;

@@ -45,7 +45,8 @@ import { parseDay } from '../../design-system/dates'
 import { hasWorkflow } from '../../collections/filters'
 import type { SummaryProps } from '../contracts'
 import { validity } from './knowledge'
-import { branches, domains, knowledgeMap, mapWindow, type Entry } from './knowledgeMap'
+import { sectorColors, graphNodes, graphFocus } from './knowledgePresentation'
+import { domains, knowledgeMap, mapWindow, type Entry } from './knowledgeMap'
 import { example } from './repository'
 import { useAiSync } from './useAiSync'
 import { KnowledgeTrace } from './TracePanel'
@@ -60,16 +61,6 @@ import './ai-sync.css'
 import './knowledge-page.css'
 
 const views = ['Graph', 'Explorer', 'Review', 'Ontology', 'Quality'] as const
-const sectorColors = {
-  Delivery: 'var(--negative)',
-  Operations: 'var(--positive)',
-  Strategy: 'var(--warning)',
-  People: 'var(--link)',
-  Organization: '#bc9cf5',
-  Engineering: '#66b8ef',
-  Knowledge: '#d3cc79',
-  Communication: '#e79aba',
-}
 const icons = { Graph: Network, Explorer: List, Review: CheckCircle2, Ontology: Shapes, Quality: Activity }
 function glyph(entry: Entry) {
   if (entry.claim) return { slack: MessageSquare, googlemeet: Video, documents: FileText }[entry.claim.app]
@@ -159,11 +150,7 @@ export function KnowledgePage({ items, open, askGraph, today }: Props) {
           ? mapWindow(model, matches, expand)
           : overview
     return {
-      nodes: nodes.map((n) => ({
-        ...n,
-        color: 'var(--secondary)',
-        sectorColor: sectorColors[n.group],
-      })),
+      nodes: graphNodes(nodes),
       links,
     }
   }, [matches, model, overview, expand, result])
@@ -178,13 +165,7 @@ export function KnowledgePage({ items, open, askGraph, today }: Props) {
         ids: sectionNodes.map((n) => n.id),
         relations: new Map<string, string>(),
       }
-    if (!entry) return
-    const relations = new Map<string, string>()
-    for (const { id, label } of model.neighbors.get(entry.id) ?? []) {
-      const row = model.entries.get(id)?.row
-      relations.set(id, label === 'Includes' && row ? (branches[row.kind] ?? label) : label)
-    }
-    return { title: 'Focus', ids: [entry.id], relations }
+    return graphFocus(model, entry)
   }, [entry, section, sectionNodes, model])
   const visibleLinks = inspected
     ? map.links.filter(({ from, to }) => from === inspected.id || to === inspected.id).length

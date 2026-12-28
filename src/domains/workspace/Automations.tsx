@@ -84,7 +84,7 @@ export function Automations({
   clear: () => void
 }) {
   const { data, busy, pending, refresh, error, dialog, open, edit, create, submit } = board
-  const { reveal, interactive, update } = useControlMotion()
+  const { reveal, interactive, interactiveRow, update } = useControlMotion()
   const [templatesOpen, setTemplatesOpen] = useState(false)
   const locked = pending || busy
   const rule = dialog && dialog.type !== 'edit' ? dialog.rule : undefined
@@ -152,7 +152,7 @@ export function Automations({
                     <motion.article key={r.id} {...update} className="auto-item">
                       <div className="line auto-heading">
                         <MotionButton
-                          {...interactive}
+                          {...interactiveRow}
                           className="auto-name"
                           onClick={() => edit(r)}
                           disabled={locked}
@@ -232,7 +232,7 @@ export function Automations({
                   return null
                 return (
                   <MotionButton
-                    {...interactive}
+                    {...interactiveRow}
                     className="auto-template"
                     key={template.name}
                     onClick={() => create(template)}

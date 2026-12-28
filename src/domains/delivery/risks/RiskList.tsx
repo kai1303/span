@@ -9,7 +9,7 @@ import './risk-list.css'
 type Props = ViewProps & { sort: Sort; order: (sort: Sort) => void }
 export function RiskList({ rows, selected, today, open, inspect, sort, order }: Props) {
   const props = useRecordRows()
-  const { interactive } = useControlMotion()
+  const { interactiveRow } = useControlMotion()
   return (
     <div className="rk-list" data-record-group>
       <div className="rk-grid rk-head">
@@ -36,7 +36,7 @@ export function RiskList({ rows, selected, today, open, inspect, sort, order }: 
           key={row.item.id}
           {...props(row.item, (button) => inspect(row.item.id, button))}
           aria-expanded={selected === row.item.id}
-          {...interactive}
+          {...interactiveRow}
           onClick={() => open(row.item)}
         >
           <RiskName row={row} />

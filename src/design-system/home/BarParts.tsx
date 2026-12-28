@@ -1,4 +1,4 @@
-import { MotionButton } from '../primitives'
+import { Button } from '../primitives'
 import { motion, useReducedMotion } from 'motion/react'
 import { useActiveTooltipLabel, useIsTooltipActive } from 'recharts'
 import { color, number } from './chartTheme'
@@ -108,13 +108,11 @@ export function BarReadout({
         )
         if (series.length === 1) return <span key={s.key}>{amount}</span>
         return (
-          <MotionButton
+          <Button
             key={s.key}
             type="button"
             aria-pressed={enabled}
             aria-label={s.label}
-            whileHover={{ backgroundColor: 'var(--subtle)' }}
-            transition={{ duration: reduced ? 0 : 0.12 }}
             onClick={() => toggle(s.key)}
           >
             <span>
@@ -122,7 +120,7 @@ export function BarReadout({
               {s.label}
             </span>
             {amount}
-          </MotionButton>
+          </Button>
         )
       })}
     </div>

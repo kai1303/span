@@ -1,7 +1,5 @@
-import { HomeMoves } from '../../insights/NextMoves'
 import type { ReactNode } from 'react'
 import type { SummaryProps } from '../../contracts'
-import { Attention } from './Attention'
 import type { BriefingModel } from './useBriefing'
 import { DailyBriefing } from './DailyBriefing'
 import { Delivery, Goals } from './Outcomes'
@@ -23,9 +21,7 @@ export function Home({
       <DailyBriefing {...props} management />
       <div className="eh-today">
         <div className="eh-planner">{planner}</div>
-        <Attention {...props} />
       </div>
-      <HomeMoves {...props} />
       <div className="eh-panels">
         <Delivery {...props} />
         <People {...props} />

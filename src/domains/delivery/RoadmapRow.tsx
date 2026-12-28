@@ -29,6 +29,7 @@ function EventRow({
   open,
 }: { event: RoadmapEvent } & Pick<Props, 'axis' | 'plan' | 'today' | 'open'>) {
   const { record, label, date } = event
+  const { interactiveRow } = useControlMotion()
   const left = dayPosition(plan, date)
   const outside = date && left === undefined
   const after = outside && Date.parse(date) > plan.to
@@ -38,6 +39,7 @@ function EventRow({
   const tone = overdue ? 'var(--negative)' : label === 'Blocked by' ? 'var(--warning)' : 'var(--muted)'
   return (
     <Tooltip
+      {...interactiveRow}
       data-record-link={record.id}
       className="rm-grid rm-event"
       onClick={() => open(record)}
@@ -74,7 +76,7 @@ function EventRow({
 
 export function RoadmapRow({ row, items, lane, axis, open, plan, today }: Props) {
   const rowProps = useRecordRows()
-  const { interactive } = useControlMotion()
+  const { interactiveRow } = useControlMotion()
   const group = useId()
   const [expanded, toggle] = useState(row.blocked)
   const events = useMemo(() => roadmapEvents(row, items), [row, items])
@@ -108,7 +110,7 @@ export function RoadmapRow({ row, items, lane, axis, open, plan, today }: Props)
         )}
         <Tooltip
           className="rm-grid rm-lane"
-          {...interactive}
+          {...interactiveRow}
           {...rowProps(project)}
           onClick={() => open(project)}
           hint={title}

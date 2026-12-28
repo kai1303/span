@@ -119,7 +119,7 @@
 .ins-row:is(:hover, :focus-visible),
 .ins-source:is(:hover, :focus-visible),
 .ins-meter:is(:hover, :focus-visible) {
-  background: var(--subtle);
+  background: var(--subtle-hover);
 }
 .ins-row small {
   display: block;

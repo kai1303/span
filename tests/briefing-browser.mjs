@@ -67,9 +67,10 @@ try {
   await page.goto('http://127.0.0.1:5292/?role=em#/home')
   const panel = page.getByRole('region', { name: 'Daily briefing' })
   const article = panel.locator('article')
-  await expect(article).toHaveCount(4)
+  await expect(article).toHaveCount(5)
+  await expect(panel.getByRole('heading', { name: 'Your priorities' })).toBeVisible()
   await expect(panel).toContainText('Maya Chen → Leo Tran')
-  const decision = panel.getByRole('button', { name: /Enable guest checkout/ })
+  const decision = panel.locator('.mg-main').getByRole('button', { name: /Enable guest checkout/ })
   await decision.click()
   await expect(panel.getByRole('link', { name: /Release review/ })).toHaveCount(2)
   for (const width of [1366, 944, 390, 320]) {
@@ -78,8 +79,7 @@ try {
     assert.ok(await panel.evaluate((el) => el.scrollWidth <= el.clientWidth + 1), 'overflow ' + width)
   }
   await page.setViewportSize({ width: 1366, height: 844 })
-  await panel.getByRole('button', { name: 'Show all 5' }).click()
-  await expect(article).toHaveCount(5)
+  await expect(panel.getByRole('button', { name: /Show all/ })).toHaveCount(0)
   unavailable = true
   await panel.getByRole('button', { name: 'Refresh briefing' }).click()
   await expect(panel).toContainText('Briefing incomplete')
@@ -95,7 +95,7 @@ try {
   await page.clock.fastForward(31000)
   await expect(panel).toContainText('Publish support rota')
   await panel.getByRole('button', { name: /Risk Vendor/ }).click()
-  await panel.getByRole('button', { name: 'Vendor certification delayed', exact: true }).click()
+  await article.getByRole('button', { name: 'Vendor certification delayed', exact: true }).click()
   await expect(
     page.getByRole('dialog', { name: 'RISK-R' }).getByRole('textbox', { name: 'Title' }),
   ).toHaveValue('Vendor certification delayed')
@@ -125,7 +125,7 @@ try {
   await expect(panel).toContainText(moveDay(tomorrow, 13))
   await expect(panel).toContainText('defer 2 tasks')
   await expect(panel).toContainText('Due before the projected finish')
-  await expect(panel).not.toContainText('Migration batch')
+  await expect(panel.locator('.eb-detail')).not.toContainText('Migration batch')
   for (const width of [1366, 944, 390, 320]) {
     await page.setViewportSize({ width, height: 844 })
     if (process.env.CAPTURE)

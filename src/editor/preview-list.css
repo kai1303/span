@@ -1,0 +1,59 @@
+.preview-list {
+  min-width: 0;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  border-block: var(--hairline) solid var(--edge);
+  padding-block: 4px 10px;
+}
+.preview-list strong {
+  font-weight: 550;
+}
+.preview-list :is(small, svg) {
+  color: var(--muted);
+}
+.preview-list svg {
+  width: 14px;
+  height: 14px;
+  flex: none;
+}
+.preview-list-heading {
+  min-height: 34px;
+  margin-block: 6px 2px;
+}
+.preview-list-heading button[aria-expanded='true'] svg {
+  transform: rotate(180deg);
+}
+.preview-list-next,
+.preview-list-row {
+  min-height: 34px;
+  gap: 9px;
+}
+.preview-list-row {
+  width: calc(100% + 14px);
+  margin-inline: -7px;
+  padding: 6px 7px;
+  border-radius: 6px;
+  text-align: left;
+  line-height: 1.4;
+}
+.preview-list-row:is(:hover, :focus-visible) {
+  background: var(--subtle-hover);
+}
+.preview-list-row small {
+  flex: 0 0 auto;
+  max-width: 45%;
+  text-align: right;
+}
+.preview-list-row small[data-late='true'] {
+  color: var(--negative);
+}
+.preview-list-next {
+  min-height: 40px;
+}
+.preview-list-next strong {
+  white-space: nowrap;
+}
+.preview-list-next span {
+  text-align: right;
+  color: var(--secondary);
+}

@@ -194,8 +194,20 @@
   [data-stages='4'] .ds-flow-grid > [data-visible='false'] {
     display: none;
   }
-  [data-pair='2'] [data-stage='2'] .ds-flow-node:before,
-  [data-pair='1'] [data-stage='2'] .ds-flow-node:after {
+  [data-stages='4'] [data-side='left'] .ds-flow-node::before,
+  [data-stages='4'] [data-side='right'] .ds-flow-node::after {
     display: none;
+  }
+  [data-stages='4'] [data-side='left'] > small {
+    text-align: left;
+  }
+  [data-stages='4'] [data-side='right'] > small {
+    text-align: right;
+  }
+  [data-stages='4'] [data-side='left'] .ds-flow-node {
+    padding-left: 0;
+  }
+  [data-stages='4'] [data-side='right'] .ds-flow-node {
+    padding-right: 0;
   }
 }

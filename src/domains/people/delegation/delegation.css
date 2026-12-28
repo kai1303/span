@@ -31,6 +31,12 @@
 .dg-row {
   border-bottom: 1px solid var(--stroke);
 }
+.dg-row > .dg-grid:hover {
+  background: var(--subtle-hover);
+}
+.dg-row[data-expanded='true'] > .dg-grid {
+  background: var(--subtle-selected);
+}
 .dg-title,
 .dg-person {
   min-width: 0;
@@ -191,11 +197,14 @@
   border-radius: 8px;
   text-align: left;
 }
-.dg-choice[aria-pressed='true'] {
-  border-color: var(--accent);
-}
 .dg-choice:hover {
-  background: var(--hover);
+  background: var(--subtle-hover);
+}
+.dg-choice[aria-pressed='true'] {
+  background: var(--subtle-selected);
+}
+.dg-choice:focus-visible {
+  outline-color: var(--muted);
 }
 .dg-choice > svg {
   color: var(--accent-icon);

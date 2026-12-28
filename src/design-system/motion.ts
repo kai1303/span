@@ -5,7 +5,7 @@ import { useReducedMotion } from 'motion/react'
 export function useControlMotion() {
   const reduced = !!useReducedMotion()
   const transition = { duration: reduced ? 0 : 0.16, ease: 'easeOut' as const }
-  const highlight = { backgroundColor: 'rgba(255,255,255,0.065)' }
+  const press = { whileTap: { opacity: 0.75 }, transition: { duration: reduced ? 0 : 0.1 } }
   return {
     reduced,
     transition,
@@ -20,12 +20,9 @@ export function useControlMotion() {
       exit: { opacity: 0, y: reduced ? 0 : -3 },
       transition,
     },
-    interactive: {
-      whileHover: highlight,
-      whileFocus: highlight,
-      whileTap: { opacity: 0.75 },
-      transition: { duration: reduced ? 0 : 0.1 },
-    },
+    // Motion can capture the CSS hover color as its resting value. Keep fills in CSS.
+    interactive: { ...press, 'data-motion-control': true },
+    interactiveRow: { ...press, 'data-motion-row': true },
   }
 }
 

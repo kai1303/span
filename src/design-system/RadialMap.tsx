@@ -1,5 +1,5 @@
 import { memo, useEffect, useId, useMemo, useState, type ReactNode } from 'react'
-import { motion } from 'motion/react'
+import { AnimatePresence, motion, useIsPresent, type MotionValue } from 'motion/react'
 import { ArrowLeft, CircleDotDashed, Maximize, Minus, Plus, Waypoints, type LucideIcon } from 'lucide-react'
 import { Button, Switcher, Tooltip } from './primitives'
 import { useControlMotion } from './motion'
@@ -24,6 +24,8 @@ type Props = {
   links: MapLink[]
   emphasis?: { ids: ReadonlySet<string>; links: ReadonlySet<MapLink> }
   ambient?: boolean
+  attention?: ReadonlyMap<string, string>
+  preview?: MotionValue<readonly string[]>
   flow?: FlowFocus
   onBranchSelect?: (group: string, label: string) => void
   selected?: string
@@ -36,9 +38,29 @@ function rotation(angle: number) {
   return degrees > 90 ? degrees - 180 : degrees
 }
 
+// Only the current preview should dim the map while the previous one fades away.
+function PreviewHighlight({ id, children }: { id: string; children: ReactNode }) {
+  const present = useIsPresent()
+  const { reduced, transition } = useControlMotion()
+  return (
+    <motion.g
+      className="ds-radial-highlight ds-radial-preview"
+      data-preview={present || undefined}
+      data-highlight={id}
+      initial={reduced ? false : { opacity: 0 }}
+      animate={{ opacity: 1 }}
+      exit={{ opacity: 0 }}
+      transition={transition}
+    >
+      {children}
+    </motion.g>
+  )
+}
+
 // Keep pointer updates local so the camera and animated node children stay untouched.
 function NodeLayer({
   children,
+  preview,
   projection,
   positions,
   links,
@@ -49,6 +71,7 @@ function NodeLayer({
   onHighlight,
 }: {
   children: ReactNode
+  preview?: Props['preview']
   projection?: ReturnType<typeof mapFlow>
   positions: ReadonlyMap<string, MapPoint>
   links: MapLink[]
@@ -59,11 +82,78 @@ function NodeLayer({
   onHighlight: Props['onHighlight']
 }) {
   const [active, highlight] = useState<string>()
-  const origin = active && positions.get(active)
+  const [external, setExternal] = useState<readonly string[]>([])
+  useEffect(() => {
+    setExternal(preview?.get() ?? [])
+    return preview?.on('change', setExternal)
+  }, [preview])
+  const { reduced } = useControlMotion()
   useEffect(() => {
     onHighlight?.(active)
   }, [active, onHighlight])
   useEffect(() => () => onHighlight?.(undefined), [onHighlight])
+  function drawHighlight(active: string) {
+    const origin = positions.get(active)
+    if (!origin) return null
+    const block = projection?.positions.get(active)
+    const shapes = (
+      <>
+        {projection
+          ? links.map(({ from, to }, index) =>
+              from === active || to === active ? (
+                <path
+                  key={index}
+                  d={projection.lanes[index].d}
+                  stroke={strokes.get(from)?.get(to)}
+                  strokeWidth={projection.lanes[index].width}
+                />
+              ) : null,
+            )
+          : [...directNeighbors(active, links)].map((id) => {
+              const p = positions.get(id)
+              return (
+                p && (
+                  <g key={id}>
+                    <path d={curve(origin, p)} stroke={strokes.get(active)?.get(id)} strokeOpacity={0.95} />
+                    <circle cx={p.x} cy={p.y} r={size * 0.59} strokeWidth={1} strokeOpacity={0.8} />
+                  </g>
+                )
+              )
+            })}
+        {!projection && (
+          <circle
+            cx={origin.x}
+            cy={origin.y}
+            r={size * (external.length ? 1.15 : 0.86)}
+            strokeWidth={2.5}
+            fill="var(--canvas)"
+          />
+        )}
+        {projection && block && !!external.length && (
+          <rect
+            x={block.x - 5 * projection.unit}
+            y={block.y - block.size / 2}
+            width={10 * projection.unit}
+            height={block.size}
+            rx={2}
+            strokeWidth={2}
+          />
+        )}
+      </>
+    )
+    if (external.length) {
+      return (
+        <PreviewHighlight key={active} id={active}>
+          {shapes}
+        </PreviewHighlight>
+      )
+    }
+    return (
+      <g className="ds-radial-highlight" data-highlight={active}>
+        {shapes}
+      </g>
+    )
+  }
   return (
     <g
       onPointerMove={(event) => {
@@ -82,43 +172,20 @@ function NodeLayer({
         if (['Escape', 'Enter', ' '].includes(event.key)) highlight(undefined)
       }}
     >
-      {origin && (
-        <g
-          className="ds-radial-highlight"
-          data-highlight={active}
-          pointerEvents="none"
-          aria-hidden="true"
-          fill="none"
-          stroke="var(--text)"
-          strokeWidth={highlightWidth}
-        >
-          {projection
-            ? links.map(({ from, to }, index) =>
-                from === active || to === active ? (
-                  <path
-                    key={index}
-                    d={projection.lanes[index].d}
-                    stroke={strokes.get(from)?.get(to)}
-                    strokeWidth={projection.lanes[index].width}
-                  />
-                ) : null,
-              )
-            : [...directNeighbors(active, links)].map((id) => {
-                const p = positions.get(id)
-                return (
-                  p && (
-                    <g key={id}>
-                      <path d={curve(origin, p)} stroke={strokes.get(active)?.get(id)} strokeOpacity={0.95} />
-                      <circle cx={p.x} cy={p.y} r={size * 0.59} strokeWidth={1} strokeOpacity={0.8} />
-                    </g>
-                  )
-                )
-              })}
-          {!projection && (
-            <circle cx={origin.x} cy={origin.y} r={size * 0.86} strokeWidth={2.5} fill="var(--canvas)" />
-          )}
-        </g>
-      )}
+      <g
+        pointerEvents="none"
+        aria-hidden="true"
+        fill="none"
+        stroke="var(--text)"
+        strokeWidth={highlightWidth}
+      >
+        {preview && !reduced ? (
+          <AnimatePresence initial={false}>{external.map(drawHighlight)}</AnimatePresence>
+        ) : (
+          external.map(drawHighlight)
+        )}
+        {!external.length && active && drawHighlight(active)}
+      </g>
       {children}
     </g>
   )
@@ -205,6 +272,8 @@ export const RadialMap = memo(function RadialMap({
   nodes,
   links,
   ambient,
+  attention,
+  preview,
   emphasis,
   flow,
   onBranchSelect,
@@ -371,7 +440,7 @@ export const RadialMap = memo(function RadialMap({
         }}
       >
         <defs>{gradients}</defs>
-        <g pointerEvents="none">
+        <g className="ds-radial-background" pointerEvents="none">
           <g
             className="ds-radial-links"
             fill="none"
@@ -449,6 +518,7 @@ export const RadialMap = memo(function RadialMap({
           </g>
         )}
         <NodeLayer
+          preview={preview}
           onHighlight={onHighlight}
           projection={projection}
           highlightWidth={highlightWidth}
@@ -458,8 +528,9 @@ export const RadialMap = memo(function RadialMap({
           links={links}
           size={free ? 28 : ring.spacing}
         >
-          {nodes.map((node) => {
+          {nodes.map((node, index) => {
             const { id, label, icon: Icon, color } = node
+            const alert = attention?.get(id)
             const p = positions.get(id)!
             const main = id === center
             // Keep the stretching bars vertical throughout the morph. The outer
@@ -498,12 +569,18 @@ export const RadialMap = memo(function RadialMap({
                 aria-pressed={id === selected}
                 className="ds-radial-point"
                 data-node={id}
+                data-attention={!!alert || undefined}
                 data-traced={emphasis?.ids.has(id) || undefined}
                 data-marker={block ? true : undefined}
                 data-stage={block?.level}
                 data-unlinked={projection?.separate.has(id) || undefined}
                 aria-description={
-                  projection?.separate.has(id) ? 'Outside this network' : flow?.relations.get(id)
+                  [
+                    alert && 'Needs attention · ' + alert,
+                    projection?.separate.has(id) ? 'Outside this network' : flow?.relations.get(id),
+                  ]
+                    .filter(Boolean)
+                    .join('. ') || undefined
                 }
                 data-center={main || undefined}
                 data-neighbor={neighbor || undefined}
@@ -572,6 +649,18 @@ export const RadialMap = memo(function RadialMap({
                   pointerEvents="none"
                   style={{ transform: `rotate(${Icon ? 0 : -angle}deg) scale(${scale})` }}
                 >
+                  {alert && !block && (
+                    <>
+                      <circle className="ds-radial-alert" r={15} />
+                      {!reduced && (
+                        <circle
+                          className="ds-radial-alert ds-radial-alert-pulse"
+                          r={15}
+                          style={{ animationDelay: -(index % 8) * 0.3 + 's' }}
+                        />
+                      )}
+                    </>
+                  )}
                   {main && (
                     <circle r={Icon ? 17 : 14} stroke="var(--text)" strokeWidth={2} fill="var(--canvas)" />
                   )}

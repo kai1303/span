@@ -9,6 +9,7 @@ import { HiringPage } from '../domains/hiring/HiringPage'
 import { hiringBrief } from '../domains/hiring/hiringBrief'
 import { isHiring } from '../domains/hiring/model'
 import { useEffect, useState, useMemo, useRef } from 'react'
+import { AnimatePresence } from 'motion/react'
 import { useViewMotion } from '../design-system/useViewMotion'
 import { Detail } from '../editor/Detail'
 import { TicketModal } from '../editor/TicketModal'
@@ -462,14 +463,20 @@ function Workspace({ role, workspace }: { role: WorkspaceRole; workspace: Return
         preview={ticket && drafts.forRecord(ticket).item}
         drawer={nav.drawer}
       />
-      {ticket && (
-        <TicketModal
-          draft={drafts.forRecord(ticket)}
-          review={nav.ticket?.review}
-          openFullPage={open}
-          {...{ items, today, close, edit }}
-        />
-      )}
+      <AnimatePresence>
+        {ticket && (
+          <TicketModal
+            key="record-preview"
+            draft={drafts.forRecord(ticket)}
+            review={nav.ticket?.review}
+            previewRelated={nav.previewRelated}
+            parentId={nav.ticket?.parent?.id}
+            backToPreview={nav.backToPreview}
+            openFullPage={open}
+            {...{ items, today, now, close, edit }}
+          />
+        )}
+      </AnimatePresence>
       {nav.searching && (
         <Search
           key={nav.searching}

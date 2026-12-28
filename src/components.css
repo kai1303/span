@@ -55,6 +55,14 @@
   outline: 1px solid var(--accent);
   outline-offset: 2px;
 }
+@media (hover: hover) {
+  .dm :where([data-motion-control]:enabled:not([data-motion-row])):hover {
+    background-color: var(--subtle);
+  }
+}
+.dm [data-motion-control][aria-haspopup][aria-expanded='true'] {
+  background-color: var(--subtle-selected);
+}
 .dm .pane {
   border: var(--hairline) solid var(--stroke);
   background: var(--pane);

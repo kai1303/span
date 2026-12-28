@@ -120,12 +120,14 @@
   font-weight: 520;
   color: var(--text);
 }
-.hi-rule-row:hover,
+.hi-rule-row:hover {
+  background: var(--subtle-hover);
+}
 .hi-rule-row[aria-expanded='true'] {
-  background: var(--raised);
+  background: var(--subtle-selected);
 }
 .hi-rule-row:focus-visible {
-  outline: 2px solid var(--accent);
+  outline: 1px solid var(--muted);
   outline-offset: -2px;
 }
 .hi-rule-number {

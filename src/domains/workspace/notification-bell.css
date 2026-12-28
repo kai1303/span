@@ -61,7 +61,7 @@
   overflow-wrap: anywhere;
 }
 .dm .wn-row:is(:hover, :focus-visible) {
-  background: var(--subtle-selected);
+  background: var(--subtle-hover);
   outline-offset: -1px;
 }
 .wn-row > svg {

@@ -128,7 +128,7 @@ await isolatedWorkspace(async (_, database) => {
     ]
     await page.route('**/ai-sync/knowledge/timeline', (r) => r.fulfill({ json: claims }))
     await page.goto(base + '?role=em#/home')
-    const blocker = panel.getByRole('button', { name: /Payments is blocked/ })
+    const blocker = panel.locator('.mg-main').getByRole('button', { name: /Payments is blocked/ })
     await blocker.click()
     await review()
     claims = []
@@ -238,7 +238,10 @@ await isolatedWorkspace(async (_, database) => {
       }),
     ]
     await page.goto(base + '?role=em#/home')
-    await panel.getByRole('button', { name: /Migration is blocked/ }).click()
+    await panel
+      .locator('.mg-main')
+      .getByRole('button', { name: /Migration is blocked/ })
+      .click()
     await review()
     await expect(dialog).toContainText('Medium')
     await approve.click()

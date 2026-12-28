@@ -25,7 +25,6 @@ export function DependencyRow({ direction, title, onOpen, disabled }: Props) {
       {...interactive}
       whileHover="engaged"
       whileFocus="engaged"
-      variants={{ engaged: interactive.whileFocus }}
     >
       <small>
         <Icon aria-hidden />

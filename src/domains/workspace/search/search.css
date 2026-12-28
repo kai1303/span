@@ -72,7 +72,7 @@
 }
 .ws-row:is(:hover, :focus-within),
 .ws-again:is(:hover, :focus-visible) {
-  background: var(--subtle);
+  background: var(--subtle-hover);
 }
 .ws-again svg,
 .ws-row > svg:where(:not([data-state])) {

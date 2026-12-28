@@ -84,12 +84,21 @@
 .fi-row svg {
   flex: none;
 }
-.fi-row:hover,
-.fi-row[aria-expanded='true'],
+.fi-row:hover {
+  background: var(--subtle-hover);
+  color: var(--text);
+}
 .fi-stats button:is(:hover, [aria-pressed='true']),
 .fi-tools button[aria-pressed='true'] {
   background: var(--subtle);
   color: var(--text);
+}
+.fi-row[aria-expanded='true'] {
+  background: var(--subtle-selected);
+  color: var(--text);
+}
+.fi-row:focus-visible {
+  outline-color: var(--muted);
 }
 .fi-detail,
 .fi-history {

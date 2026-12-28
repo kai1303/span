@@ -2,22 +2,21 @@
   cursor: pointer;
   user-select: none;
 }
-.dm [data-record-row][data-picked] {
-  box-shadow:
-    inset 3px 0 var(--accent-icon),
-    inset 0 0 0 100vmax color-mix(in srgb, var(--accent) 18%, transparent);
+.dm :is([data-record-row], [data-motion-row]):where(:not(:disabled)):is(:hover, :focus-visible) {
+  background-color: var(--subtle-hover);
 }
-.dm [data-record-row][data-previewed] {
-  box-shadow:
-    inset 3px 0 var(--accent-icon),
-    inset 0 0 0 100vmax color-mix(in srgb, var(--accent-icon) 13%, transparent);
-}
+.dm :is([data-record-row], [data-motion-row]):is(
+    [data-picked],
+    [data-previewed],
+    [aria-expanded='true'],
+    [aria-pressed='true']
+  ),
 .dm [data-record-link][aria-current='true'] {
-  color: var(--link);
-  box-shadow: inset 0 0 0 100vmax color-mix(in srgb, var(--accent-icon) 13%, transparent);
+  background-color: var(--subtle-selected);
+  box-shadow: none;
 }
-.dm [data-record-row]:focus-visible,
-.dm [data-row-title]:focus-visible {
+.dm :is([data-record-row], [data-motion-row], [data-row-title], [data-record-link]):focus-visible {
+  outline-color: var(--muted);
   outline-offset: -2px;
 }
 .cr-selection {

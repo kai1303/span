@@ -4,6 +4,8 @@ import { item, proof } from './graph-retrieval-fixture.mjs'
 import { exampleData } from '../src/domains/workspace/sample.ts'
 import { dailyBriefing } from '../src/domains/workspace/home/briefingSignals.ts'
 import { managementOverview, exposurePaths } from '../src/domains/workspace/home/management.ts'
+import { priorityQueue } from '../src/domains/workspace/home/priorityQueue.ts'
+import { knowledgeMap, mapWindow } from '../src/domains/workspace/knowledgeMap.ts'
 import { compareHome } from '../src/domains/workspace/home/visitChanges.ts'
 import { followupKey } from '../src/domains/workspace/recommendations.ts'
 import { evidence } from '../src/shell/agentEvidence.ts'
@@ -97,4 +99,65 @@ test('visit comparison retains opaque signatures and reports only visible change
     ['link'],
   )
   assert.deepEqual((await compareHome(changed, facts, today, 3, result.visit)).updates, [])
+})
+
+test('merge direct attention records once and group affected tasks under the risk', () => {
+  const queue = priorityQueue(items, today, managementOverview(signals, today).priorities)
+  const ids = queue.all.map((row) => ('reminder' in row ? row.reminder.id : row.records[0].id))
+  assert.equal(new Set(ids).size, ids.length)
+  assert.equal(queue.top.length, 5)
+  assert.equal(queue.top[0].id, 'Risk:processor')
+  assert.deepEqual(
+    queue.linked
+      .get('Risk:processor')
+      .map((row) => row.reminder.id)
+      .sort(),
+    ['pay-receipts', 'pay-retries', 'review'],
+  )
+  assert.ok(queue.alerts.has('pay-retries'))
+  assert.ok(queue.alerts.has('pay-audit'))
+  assert.ok(!queue.alerts.has('migrate'))
+  const model = knowledgeMap(items, [])
+  assert.ok(queue.alerts.has('one'))
+  assert.equal(model.entries.has('one'), false)
+})
+
+test('an overdue task gets a place in a large graph until resolved, without confusing equal titles', () => {
+  const rows = Array.from({ length: 200 }, (_, i) => item('issue', 'task' + i, 'Same name'))
+  const task = rows.at(-1)
+  task.target = '2026-12-27'
+  const model = knowledgeMap(rows, [])
+  const queue = priorityQueue(rows, today, [])
+  assert.deepEqual([...queue.alerts.keys()], [task.id])
+  const graph = mapWindow(model, model.all, undefined, [...queue.alerts.keys()])
+  assert.equal(graph.nodes.length, 180)
+  assert.ok(graph.nodes.some((n) => n.id === task.id))
+  task.status = 'Completed'
+  assert.equal(priorityQueue(rows, today, []).alerts.size, 0)
+})
+
+test('manager recommendations stay attached to their own priority, including grouped tasks', () => {
+  const queue = priorityQueue(items, today, managementOverview(signals, today).priorities)
+  const attached = [...queue.advice.values()].flat().map(({ move }) => move.rows[0].id)
+  assert.equal(attached.length, new Set(attached).size)
+  assert.equal(queue.advice.get('Risk:processor')[0].move.id, 'risks')
+  assert.equal(queue.advice.get('Commitment:pay-audit')[0].move.id, 'overdue')
+  const { move } = queue.advice.get('reminder:pay-retries')[0]
+  assert.deepEqual(
+    move.rows.map((r) => r.id),
+    ['pay-retries'],
+  )
+  assert.equal(queue.advice.get('reminder:mobile-card')[0].move.id, 'deadlines')
+})
+
+test('blocked work appears through the seventh day and leaves when the blocker clears', () => {
+  const blocked = item('issue', 'blocked', 'Review', { labels: ['Blocked'], target: '2027-01-03' })
+  const later = { ...blocked, id: 'later', target: '2027-01-04' }
+  const queue = priorityQueue([blocked, later], today, [])
+  assert.deepEqual(
+    queue.all.map((row) => row.id),
+    ['reminder:blocked'],
+  )
+  assert.match(queue.advice.get('reminder:blocked')[0].move.reason, /Blocked/)
+  assert.equal(priorityQueue([{ ...blocked, labels: [] }], today, []).all.length, 0)
 })

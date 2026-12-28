@@ -95,7 +95,6 @@
 }
 .dc-board .dc-row:is(:hover, :focus-visible, [aria-expanded='true']) {
   border-color: var(--overlay-edge);
-  background: var(--subtle-selected);
 }
 .dc-board .dc-identity {
   grid-column: 1/-1;
