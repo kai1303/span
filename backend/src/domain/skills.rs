@@ -1,7 +1,7 @@
 use super::{field, Value};
 use std::collections::HashMap;
 
-const SKILLS: &[&str] = &[
+pub(crate) const SKILLS: &[&str] = &[
     "technical",
     "design",
     "quality",
@@ -18,17 +18,23 @@ fn score(value: &Value) -> bool {
     matches!(value.as_u64(), Some(1..=5))
 }
 
-fn rating(value: &Value) -> bool {
+fn rating(value: &Value, imported: bool) -> bool {
     let Some(fields) = value.as_object() else {
         return false;
     };
-    (fields.contains_key("manager") || fields.contains_key("self"))
-        && fields
-            .get("note")
-            .and_then(Value::as_str)
-            .is_some_and(|s| !s.trim().is_empty() && s.encode_utf16().count() <= 2000)
+    let has_self = fields.contains_key("self");
+    let separate = imported && has_self;
+    (fields.contains_key("selfNote") == separate)
+        && (fields.contains_key("manager") || fields.contains_key("self"))
+        && fields.get("note").and_then(Value::as_str).is_some_and(|s| {
+            ((separate && !fields.contains_key("manager") && s.is_empty()) || !s.trim().is_empty())
+                && s.encode_utf16().count() <= 2000
+        })
         && fields.iter().all(|(key, v)| match key.as_str() {
             "self" | "manager" => score(v),
+            "selfNote" => v
+                .as_str()
+                .is_some_and(|s| !s.trim().is_empty() && s.encode_utf16().count() <= 2000),
             "note" => true,
             "record" => v.is_string(),
             _ => false,
@@ -42,6 +48,15 @@ pub fn valid(history: &Value) -> bool {
     let mut seen = std::collections::HashSet::new();
     rows.iter().all(|row| {
         let quarter = field(row, "quarter");
+        let imported = row.get("submission").is_some();
+        if imported
+            && (field(row, "submission").len() != 32
+                || !field(row, "submission")
+                    .bytes()
+                    .all(|b| b.is_ascii_hexdigit()))
+        {
+            return false;
+        }
         matches!(
             quarter.as_bytes(),
             [
@@ -54,13 +69,15 @@ pub fn valid(history: &Value) -> bool {
                 b'1'..=b'4'
             ]
         ) && seen.insert(quarter)
-            && row.as_object().is_some_and(|obj| obj.len() == 3)
+            && row
+                .as_object()
+                .is_some_and(|obj| obj.len() == 3 + usize::from(imported))
             && score(&row["target"])
             && row["ratings"].as_object().is_some_and(|ratings| {
                 !ratings.is_empty()
                     && ratings
                         .iter()
-                        .all(|(k, v)| SKILLS.contains(&k.as_str()) && rating(v))
+                        .all(|(k, v)| SKILLS.contains(&k.as_str()) && rating(v, imported))
             })
     })
 }

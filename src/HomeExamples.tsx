@@ -106,24 +106,28 @@ const focusHours = hours.map((value, i) => ({
   value,
 }))
 
-const flow = sankeyLayout(
-  [
-    ['Request', 'Core', 'Released'],
-    ['Bug', 'Core', 'In review'],
-    ['Request', 'Core', 'In review'],
-    ['Bug', 'Web', 'Released'],
-    ['Bug', 'Web', 'Planned'],
-    ['Request', 'Mobile', 'Planned'],
-  ].map(([a, b, c], i) => ({
-    id: String(i),
-    steps: [
-      { id: a, label: a },
-      { id: b, label: b },
-      { id: c, label: c },
-    ],
+const paths: import('./design-system/home/sankey').RibbonPath[] = [
+  ['Request', 'Core', 'Released'],
+  ['Bug', 'Core', 'In review'],
+  ['Request', 'Core', 'In review'],
+  ['Bug', 'Web', 'Released'],
+  ['Bug', 'Web', 'Planned'],
+  ['Request', 'Mobile', 'Planned'],
+].map(([a, b, c], i) => ({
+  id: String(i),
+  steps: [
+    { id: a, label: a },
+    { id: b, label: b },
+    { id: c, label: c },
+  ],
+}))
+const flow = sankeyLayout(paths)
+const extendedFlow = sankeyLayout(
+  paths.map(({ id, steps }, i) => ({
+    id,
+    steps: [{ id: 'owner' + (i % 2), label: i % 2 ? 'Maya' : 'Leo' }, ...steps],
   })),
 )
-
 const lastWeek = focusHours.slice(-7)
 
 function Example({
@@ -153,7 +157,9 @@ function Example({
   )
 }
 export function HomeExamples() {
+  const [stages, setStages] = useState(3)
   const [branch, chooseBranch] = useState('')
+  const [workload, setWorkload] = useState('Hours')
   const [focusDays, setFocusDays] = useState(30)
   const [time, setTime] = useState('10:15')
   const [event, inspect] = useState<Meeting>()
@@ -222,17 +228,66 @@ export function HomeExamples() {
             unit="h"
           />
         </Example>
-        <Example id="flow-preview" title="Sankey diagram" icon={<ChartBar />} wide>
+        <Example
+          id="flow-preview"
+          title="Sankey diagram"
+          icon={<ChartBar />}
+          wide
+          caption={
+            <Switcher
+              fit
+              label="Stage count"
+              options={[3, 4]}
+              optionLabel={(n) => n + ' stages'}
+              value={stages}
+              onChange={(n) => {
+                setStages(n)
+                chooseBranch('')
+              }}
+            />
+          }
+        >
           <SankeyChart
             label="Work by type, team and status"
-            headings={['Type', 'Team', 'Status']}
-            layout={flow}
+            key={stages}
+            headings={stages === 4 ? ['Engineer', 'Type', 'Team', 'Status'] : ['Type', 'Team', 'Status']}
+            layout={stages === 4 ? extendedFlow : flow}
             selected={branch}
             onSelect={chooseBranch}
           />
         </Example>
-        <Example id="workload-preview" title="Weekly workload" icon={<ChartColumn />} caption="Dec 14 – 18">
-          <StackedBarChart label="Weekly workload" series={series} data={week} unit="h" />
+        <Example
+          id="workload-preview"
+          title="Weekly workload"
+          icon={<ChartColumn />}
+          caption={
+            <Switcher
+              fit
+              label="Workload units"
+              options={['Hours', 'Share']}
+              value={workload}
+              onChange={setWorkload}
+            />
+          }
+        >
+          <small>
+            {workload === 'Hours'
+              ? 'Dashed line · 6h average last week'
+              : 'Share of daily hours · Dec 14 – 18'}
+          </small>
+          <StackedBarChart
+            summary={
+              workload === 'Share'
+                ? { label: 'Week', values: { focus: 15, meetings: 11.75, reviews: 7 } }
+                : undefined
+            }
+            percent={workload === 'Share'}
+            baseline={workload === 'Hours' ? 6 : undefined}
+            label="Weekly workload"
+            series={series}
+            data={week}
+            unit="h"
+          />
         </Example>
         <Example
           id="focus-preview"

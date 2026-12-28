@@ -1,0 +1,216 @@
+.kn-review {
+  container-type: inline-size;
+  color: var(--text);
+  font-size: 13px;
+  line-height: 1.5;
+}
+.kn-head,
+.kn-source,
+.kn-option,
+.kn-summary,
+.kn-run,
+.kn-actions,
+.kn-schedule,
+.knowledge-footer {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.kn-head,
+.kn-option,
+.kn-run,
+.knowledge-footer {
+  justify-content: space-between;
+}
+.kn-head {
+  padding: 8px 0 12px;
+  flex-wrap: wrap;
+}
+.kn-head h2 {
+  font-size: 18px;
+  line-height: 1.4;
+  font-weight: 550;
+  color: var(--text);
+  margin: 0;
+  letter-spacing: -0.02em;
+}
+.kn-review small,
+.kn-schedule small,
+.kn-review .kn-caption {
+  display: block;
+  color: var(--overlay-muted);
+  font-size: 12px;
+  line-height: 1.5;
+}
+.kn-review .kn-caption {
+  margin: 0;
+  text-wrap: pretty;
+}
+.kn-head + .kn-caption {
+  margin-top: -6px;
+}
+.kn-sources {
+  margin-top: 14px;
+}
+.kn-source {
+  padding: 12px 4px;
+}
+.kn-source + .kn-source,
+.kn-link,
+.kn-run {
+  border-top: 1px solid var(--edge);
+}
+.kn-review :is(.kn-source, .kn-summary) > svg:first-child {
+  width: 20px;
+  height: 20px;
+  flex: none;
+  color: var(--secondary);
+}
+.kn-review .ic-logo,
+.kn-review .wa-icon:not([data-agent='codex']),
+.kn-actions a svg {
+  filter: grayscale(1);
+}
+.kn-copy {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  gap: 2px;
+  overflow-wrap: anywhere;
+}
+.kn-copy strong {
+  color: var(--text);
+  font-weight: 550;
+}
+.kn-documents > :last-child {
+  min-width: 0;
+  max-width: 46%;
+}
+.kn-documents button {
+  max-width: 100%;
+}
+.kn-review label:has(:enabled) {
+  cursor: pointer;
+}
+.kn-options {
+  border-top: 1px solid var(--edge);
+  margin: 4px 0 8px;
+  padding-top: 10px;
+}
+.kn-option {
+  padding: 6px 4px;
+}
+.kn-summary {
+  width: 100%;
+  text-align: left;
+  padding: 14px 4px;
+  color: var(--overlay-muted);
+  border-radius: 6px;
+  font-size: 13px;
+  line-height: 1.5;
+}
+.kn-summary:hover,
+.kn-source:has(input:enabled):hover {
+  background: var(--subtle-hover);
+}
+.kn-summary:focus-visible {
+  outline: 1px solid var(--accent);
+}
+.kn-relation {
+  font-size: 14px;
+}
+.kn-summary .kn-chevron,
+.kn-actions a svg,
+.kn-run svg,
+.kn-schedule > svg {
+  width: 15px;
+  height: 15px;
+  flex: none;
+}
+.kn-summary[aria-expanded='true'] .kn-chevron {
+  transform: rotate(180deg);
+}
+.kn-evidence {
+  margin: 0 4px 16px 36px;
+  overflow-wrap: anywhere;
+}
+.kn-evidence blockquote {
+  margin: 0 0 12px;
+  color: var(--secondary);
+  background: var(--raised);
+  padding: 10px 12px;
+  border-radius: 8px;
+  white-space: pre-wrap;
+  line-height: 1.55;
+}
+.kn-actions {
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.kn-actions a {
+  color: var(--link);
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  font-size: 12px;
+}
+.kn-actions .line {
+  margin-left: auto;
+}
+.kn-run {
+  padding: 12px 4px 0;
+  overflow-wrap: anywhere;
+}
+.kn-run small + small {
+  margin-top: 2px;
+  text-wrap: balance;
+}
+.knowledge-footer {
+  width: 100%;
+  min-width: 0;
+  gap: 8px;
+}
+.kn-schedule {
+  font-size: 12px;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.kn-schedule > svg {
+  color: var(--secondary);
+}
+.kn-review .kn-feedback {
+  color: var(--positive);
+}
+.kn-empty[data-empty] {
+  min-height: 96px;
+  border-top: 1px solid var(--edge);
+}
+@container (max-width: 440px) {
+  .kn-head h2 {
+    font-size: 16px;
+  }
+  .kn-evidence {
+    margin-left: 4px;
+  }
+  .kn-documents {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    row-gap: 8px;
+  }
+  .kn-documents > :last-child {
+    grid-column: 2;
+    max-width: 100%;
+    justify-self: start;
+  }
+}
+@media (max-width: 540px) {
+  .kn-schedule > svg {
+    display: none;
+  }
+  .kn-schedule {
+    gap: 2px;
+  }
+  .kn-schedule button.quiet {
+    padding-inline: 0;
+  }
+}

@@ -2,29 +2,244 @@
   margin: 16px 0 0;
   min-width: 0;
   overflow-wrap: anywhere;
+  --activity-text: #f8f8f8;
+  --activity-secondary: #b9babd;
+  --activity-border: #797c814d;
 }
-.ar-working,
+.ar-working {
+  width: fit-content;
+  margin-bottom: 8px;
+  font-size: 14px;
+  line-height: 21px;
+  color: var(--secondary);
+}
 .ar-activity {
-  margin-bottom: 10px;
-  font-size: 12px;
-  color: var(--muted);
+  /* Match Space's paint order for the disclosure and its rounded output border. */
+  position: relative;
+  display: flow-root;
 }
-.dm .ar-activity .quiet {
-  margin-left: -6px;
-  gap: 3px;
+.ar-activity,
+.ar-tool,
+.dm .ar-response:is([data-section='activity'], [data-section='live']) > .ar-markdown {
+  min-width: 0;
+  color: var(--activity-text);
+  font:
+    400 15px/1.5 Lato,
+    -apple-system,
+    system-ui,
+    'Segoe UI',
+    sans-serif;
+  letter-spacing: normal;
+  overflow-wrap: normal;
+  -webkit-font-smoothing: antialiased;
+}
+.dm .ar-activity > .quiet,
+.dm .ar-tool > .ar-tool-toggle {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  justify-content: flex-start;
+  width: fit-content;
+  max-width: 100%;
+  border: none;
+  border-radius: 4px;
   color: inherit;
+  background: none;
   font: inherit;
-  height: 22px;
+  letter-spacing: normal;
+  min-height: 24px;
+  height: auto;
+  padding: 0;
+  text-align: left;
 }
-.ar-activity span {
+.dm .ar-activity > .quiet {
+  width: 100%;
+  white-space: normal;
+  text-align: start;
+  margin: 0 0 8px;
+  gap: 8px;
+  font-size: 14px;
+  color: var(--activity-secondary);
+}
+.dm .ar-activity > .quiet:hover {
+  color: var(--activity-text);
+}
+.dm .ar-activity > .quiet:focus-visible,
+.dm .ar-tool > .ar-tool-toggle:focus-visible {
+  outline: 2px solid #2ba5ce;
+  outline-offset: -2px;
+}
+.dm .ar-activity > .quiet:focus-visible {
+  outline-offset: 2px;
+}
+.ar-caret {
   display: inline-flex;
+  justify-content: center;
+  flex: none;
 }
-.ar-activity ol {
-  list-style: none;
-  border-left: 1px solid var(--edge);
-  margin: 8px 0 14px 4px;
-  padding: 0 0 0 12px;
-  line-height: 1.8;
+.ar-activity > .quiet .ar-caret {
+  width: 15px;
+}
+.dm .ar-activity > .quiet .ar-caret svg {
+  width: 13px;
+  height: 13px;
+}
+.dm .ar-tool-toggle > svg {
+  flex: none;
+  width: 15px;
+  height: 15px;
+}
+.dm .ar-tool-toggle .ar-caret svg {
+  width: 12px;
+  height: 12px;
+}
+.dm .ar-response:is([data-section='activity'], [data-section='live']) {
+  gap: 0;
+  margin: 0;
+}
+.ar-response:is([data-section='activity'], [data-section='live']) > :not([data-group]),
+.ar-tool-group > .ar-tool,
+.dm .ar-tool[data-group] > .ar-tool-toggle {
+  margin-bottom: 4px;
+}
+.ar-response[data-section='live'] > :last-child,
+.ar-response[data-section='live'] > :last-child .ar-tool-group > :last-child {
+  margin-bottom: 0;
+}
+.ar-activity p:only-child {
+  margin: 0;
+}
+.ar-tool summary {
+  cursor: pointer;
+}
+.dm .ar-tool > .ar-tool-toggle:is([data-kind='shell'], [data-kind='connector']) {
+  color: var(--activity-secondary);
+}
+.dm .ar-tool > .ar-tool-toggle[data-failed] {
+  color: #f28282;
+}
+.ar-tool-group {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  margin-left: 7px;
+  padding-left: 12px;
+  border-left: 1px solid var(--activity-border);
+}
+.ar-tool-details {
+  margin: 4px 0 8px;
+  padding: 8px 12px;
+  border: 1px solid var(--activity-border);
+  border-radius: 6px;
+}
+.ar-tool-details > * + * {
+  margin-top: 6px;
+}
+.ar-tool-details > [role='region'] {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 6px;
+}
+.ar-tool-details > [role='region'] > pre {
+  margin: 0;
+  font: 15px/1.5 monospace;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  max-height: 24rem;
+  overflow: auto;
+  user-select: text;
+}
+.ar-shell {
+  margin: 5px 0 8px;
+  border: 1px solid var(--activity-border);
+  border-radius: 8px;
+  overflow: hidden;
+  background: #1a1d21;
+  color: var(--activity-secondary);
+}
+.ar-command {
+  position: relative;
+  padding: 9px 40px 9px 12px;
+}
+.ar-command :is(code, pre) {
+  color: var(--activity-text);
+  margin: 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  max-height: 20rem;
+  overflow: auto;
+  user-select: text;
+  font:
+    12px/1.55 ui-monospace,
+    SFMono-Regular,
+    Menlo,
+    Consolas,
+    monospace;
+}
+.dm .ar-command .quiet {
+  position: absolute;
+  top: 5px;
+  right: 5px;
+  width: 28px;
+  height: 28px;
+  color: var(--activity-secondary);
+}
+.ar-command details[open] code {
+  display: block;
+  margin-top: 6px;
+  max-height: 10rem;
+}
+.ar-command summary {
+  font-size: 13px;
+}
+.ar-cwd {
+  margin-top: 4px;
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+.ar-command:has(+ .ar-command) {
+  border-bottom: 1px solid var(--activity-border);
+}
+.ar-shell-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  flex-wrap: wrap;
+  padding: 5px 12px;
+  border-top: 1px solid var(--activity-border);
+  font-size: 12px;
+  line-height: 22.5px;
+}
+@media (prefers-reduced-motion: no-preference) and (forced-colors: none) {
+  .ar-reply [data-running] {
+    background: linear-gradient(100deg, #797c81 34%, var(--activity-text) 46% 54%, #797c81 66%) 100% 0 / 300%
+      100%;
+    background-clip: text;
+    color: transparent;
+    mask-image: linear-gradient(100deg, #000 51%, transparent 54%);
+    mask-size: 300% 100%;
+    animation:
+      ar-reveal 1s steps(48, end),
+      ar-progress 1.6s infinite;
+  }
+}
+@keyframes ar-reveal {
+  from {
+    mask-position: 100% 0;
+  }
+  to {
+    mask-position: 0 0;
+  }
+}
+@keyframes ar-progress {
+  from {
+    background-position: 100% 0;
+    animation-timing-function: steps(48, end);
+  }
+  62.5%,
+  100% {
+    background-position: 0 0;
+  }
 }
 .ar-tools {
   display: flex;
@@ -39,7 +254,7 @@
   .ar-tools {
     transition: opacity 140ms;
   }
-  .ar-reply:not(:hover, :focus-within) .ar-tools {
+  .ar-reply:not(:hover, :focus-within) .ar-tools:not([data-actions]) {
     opacity: 0;
   }
 }

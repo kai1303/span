@@ -1,0 +1,123 @@
+.ar-entities {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+  font-size: 14px;
+}
+.cp-message + .ar-entities {
+  margin-top: 12px;
+}
+.ar-entities > button {
+  justify-self: start;
+}
+.ar-entities > button[aria-expanded='true'] svg {
+  rotate: 180deg;
+}
+.ar-entity-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  line-height: 1.5;
+}
+.ar-entity-row > .ds-label-pill {
+  flex-shrink: 0;
+}
+.ar-entity-missing {
+  color: var(--muted);
+  font-size: 12px;
+}
+.dm a.ar-entity-inline {
+  display: inline-block;
+  max-width: 100%;
+  line-height: 1.35;
+  color: var(--secondary);
+  text-decoration: underline;
+  text-decoration-color: color-mix(in srgb, currentColor 55%, transparent);
+  text-underline-offset: 3px;
+  overflow-wrap: anywhere;
+  border-radius: 4px;
+}
+.ar-entity-icon {
+  display: inline-flex;
+  vertical-align: middle;
+  margin-right: 4px;
+}
+.ar-entity-icon svg {
+  height: 1em;
+  width: 1em;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .dm a.ar-entity-inline {
+    transition:
+      color 140ms ease-out,
+      text-decoration-color 140ms ease-out,
+      background-color 140ms ease-out,
+      box-shadow 140ms ease-out;
+  }
+}
+.dm a.ar-entity-inline:is(:hover, :focus-visible, [aria-describedby]) {
+  --highlight: color-mix(in srgb, var(--link) 19%, transparent);
+  color: var(--link);
+  text-decoration-color: currentColor;
+  background: var(--highlight);
+  box-shadow: 0 0 0 2px var(--highlight);
+}
+.dm a.ar-entity-inline:focus-visible {
+  outline: 1px solid var(--link);
+  outline-offset: 2px;
+}
+.ar-entity-preview {
+  display: grid;
+  gap: 6px;
+  width: min(272px, 100vw - 20px);
+  padding: 11px 14px;
+  color: var(--secondary);
+  text-align: left;
+}
+.ar-entity-title,
+.ar-entity-label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.ar-entity-title {
+  color: var(--text);
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.4;
+  justify-content: space-between;
+}
+.ar-entity-title svg {
+  width: 16px;
+  height: 16px;
+  color: var(--muted);
+  flex: none;
+}
+.ar-entity-label {
+  flex-wrap: wrap;
+  color: var(--muted);
+  font-size: 12px;
+}
+.dm :is(.ar-entity-label, .ar-entity-row) .ds-label-pill {
+  background: none;
+  border: 1px solid color-mix(in srgb, currentColor 55%, transparent);
+  padding: 0 7px;
+  min-height: 19px;
+}
+.ar-entity-fields {
+  display: grid;
+  gap: 4px;
+  margin-top: 4px;
+  padding-top: 8px;
+  border-top: 1px solid var(--overlay-edge);
+  font-size: 13px;
+}
+.ar-entity-fields > span {
+  display: grid;
+  grid-template-columns: 34% 1fr;
+  gap: 6px;
+}
+.ar-entity-fields > span > span:first-child {
+  color: var(--muted);
+}

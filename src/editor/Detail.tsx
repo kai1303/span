@@ -31,11 +31,23 @@ type Props = Omit<DetailProps, 'item'> & {
   drafts: Drafts
   now: Date
   memberTab?: string
+  serviceQuery?: string
   back: () => void
   show: () => void
 }
 
-export function Detail({ draft, drafts, save, remove, now, memberTab, back, show, ...rest }: Props) {
+export function Detail({
+  draft,
+  drafts,
+  save,
+  remove,
+  now,
+  memberTab,
+  serviceQuery,
+  back,
+  show,
+  ...rest
+}: Props) {
   const { item, update, commit, error } = draft
   const props = { ...rest, item }
   const { reduced, transition } = useControlMotion()
@@ -58,7 +70,7 @@ export function Detail({ draft, drafts, save, remove, now, memberTab, back, show
   )
   if (operational(item.kind))
     return (
-      <OperationsDetail {...props} {...{ back, show, now, save }}>
+      <OperationsDetail {...props} {...{ back, show, now, save, serviceQuery }}>
         {notice}
         <Activity {...draft} />
       </OperationsDetail>
@@ -95,9 +107,10 @@ export function Detail({ draft, drafts, save, remove, now, memberTab, back, show
             layoutDependency={expanded}
             transition={transition}
             className="ed-detail"
+            data-document={item.kind === 'document' ? item.id : undefined}
           >
             {profile ? (
-              <PersonDetail {...props} drafts={drafts} now={now} section={memberTab}>
+              <PersonDetail {...props} save={save} drafts={drafts} now={now} section={memberTab}>
                 <Relations {...props} />
                 <Activity {...draft} />
               </PersonDetail>

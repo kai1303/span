@@ -1,3 +1,4 @@
+import { useReadingView } from '../readingView'
 import { useId, useMemo, useState } from 'react'
 import { Plus, X } from 'lucide-react'
 import { Button, EmptyState } from '../design-system/primitives'
@@ -30,6 +31,18 @@ function CollectionView({ page, kind, items, today, create, open, save }: Props)
     choices: rows,
     groupable: layout === 'List',
   })
+  useReadingView(
+    page === 'projects'
+      ? undefined
+      : {
+          page,
+          layout,
+          rows: view.rows,
+          filters: [query && 'Search: ' + query, status && 'Status: ' + status, ...view.viewFilters].filter(
+            Boolean,
+          ),
+        },
+  )
   const name = page === 'one-on-ones' ? '1:1' : names[kind]
   async function change(row: RecordItem) {
     if (saving) return

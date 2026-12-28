@@ -54,8 +54,13 @@ export function AnimatedBar({
 }
 
 export type BarData = {
+  summary?: { label: string; values: Record<string, number> }
   data: { label: string; values: Record<string, number> }[]
   series: { key: string; label: string; color?: string }[]
+}
+
+export function barTotal(values: Record<string, number>, series: BarData['series']) {
+  return series.reduce((sum, s) => sum + (values[s.key] ?? 0), 0)
 }
 
 export function BarReadout({
@@ -64,7 +69,10 @@ export function BarReadout({
   unit,
   hidden,
   toggle,
+  summary,
+  percent,
 }: BarData & {
+  percent?: boolean
   unit: string
   hidden: string[]
   toggle: (key: string) => void
@@ -72,9 +80,15 @@ export function BarReadout({
   const reduced = useReducedMotion()
   const label = useActiveTooltipLabel()
   const active = useIsTooltipActive()
-  const row = active ? data.find((d) => d.label === label) : undefined
+  const row = (active ? data.find((d) => d.label === label) : undefined) ?? summary
+  const total = percent
+    ? row
+      ? barTotal(row.values, series)
+      : data.reduce((sum, d) => sum + barTotal(d.values, series), 0)
+    : 0
   function value(key: string) {
     const v = row ? (row.values[key] ?? 0) : data.reduce((sum, d) => sum + (d.values[key] ?? 0), 0)
+    if (percent) return total ? number(Math.round((v * 1000) / total) / 10) + '%' : '—'
     return number(v) + unit
   }
   return (

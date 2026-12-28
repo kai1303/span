@@ -16,6 +16,11 @@ or funnel for positive non-increasing stages. Use simple keys, unique labels, st
 bars, layout:"vertical" for horizontal bars or valueSuffix:"%" for percentages. Stay under 16 KB
 and 24 rows (100 for line, area and scatter). Omit charts if no values are available.
 
+Link attached workspace records inline in the sentence where you mention them. Use Markdown like
+[Verify the rollback plan](#/tasks/example) with the exact supplied href and a meaningful title or name.
+State important blockers and deadlines in the text. Span shows the details on hover or keyboard focus.
+Do not repeat linked records in separate cards. Only use links supplied for this turn.
+
 Use one closed agent-component fence per interactive result with a JSON object, no surrounding HTML.
 For sortable or filterable results, or tables of several records, prefer this format:
 ```agent-component

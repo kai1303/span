@@ -79,42 +79,6 @@
   grid-template-columns: minmax(0, 1fr);
   gap: 12px;
 }
-.ar-timeline {
-  background: var(--pane);
-  border-radius: 8px;
-  padding: 8px 10px;
-  border: 1px solid var(--edge);
-}
-.ar-timeline summary {
-  cursor: pointer;
-  color: var(--muted);
-  font-size: 12px;
-}
-.ar-timeline summary:hover {
-  color: var(--text);
-}
-.ar-tool {
-  margin: 8px 0 0 6px;
-  border-left: 1px solid var(--edge);
-  padding-left: 10px;
-}
-.ar-tool > summary,
-.ar-outcome {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-}
-.ar-tool > summary {
-  color: var(--secondary);
-}
-.ar-outcome {
-  margin-left: auto;
-  color: var(--muted);
-  text-transform: capitalize;
-}
-.ar-outcome > span {
-  display: inline-flex;
-}
 .ar-file-output {
   display: grid;
   gap: 6px;
@@ -174,12 +138,6 @@
 }
 .ar-file-link:hover {
   color: var(--text);
-}
-.ar-tool .ar-outcome {
-  flex-shrink: 0;
-}
-.ar-tool > summary > svg {
-  flex-shrink: 0;
 }
 .ar-outputs .ar-folder {
   color: var(--muted);

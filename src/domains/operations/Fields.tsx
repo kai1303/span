@@ -1,5 +1,13 @@
 import { motion } from 'motion/react'
-import { DatePicker, Field, Input, MultiSelect, Select, TimePicker } from '../../design-system/primitives'
+import {
+  Anchor,
+  DatePicker,
+  Field,
+  Input,
+  MultiSelect,
+  Select,
+  TimePicker,
+} from '../../design-system/primitives'
 import { dateKey } from '../../design-system/dates'
 import { useControlMotion } from '../../design-system/motion'
 import type { FieldProps } from '../contracts'
@@ -100,8 +108,13 @@ export function Fields({ item, items, update }: FieldProps) {
   const event = d ?? i!
   const deploy = (patch: Partial<Deployment>) => update({ deployment: { ...d!, ...patch } })
   const incident = (patch: Partial<Incident>) => update({ incident: { ...i!, ...patch } })
-  const switchScope = (patch: Partial<Pick<Deployment, 'serviceId' | 'environment'>>) =>
-    d ? deploy({ ...patch, fixes: undefined }) : incident({ ...patch, causedBy: undefined })
+  const service = items.find((r) => r.id === event.serviceId)?.service
+  function switchScope(patch: Partial<Pick<Deployment, 'serviceId' | 'environment'>>) {
+    if (!d) return incident({ ...patch, causedBy: undefined })
+    if (!patch.serviceId) return deploy({ ...patch, fixes: undefined })
+    const target = items.find((r) => r.id === patch.serviceId && r.service)
+    update({ projectId: target?.projectId ?? '', deployment: { ...d, ...patch, fixes: undefined } })
+  }
   const eligible = items.filter((r) => {
     if (r.id === (d?.fixes ?? i?.causedBy)) return true
     const related = d ? r.incident : r.deployment
@@ -135,6 +148,20 @@ export function Fields({ item, items, update }: FieldProps) {
           onChange={(environment) => switchScope({ environment })}
         />
       </div>
+      {d && service && (
+        <div className="em-wide service-context">
+          {service.teamName}
+          {service.repository && (
+            <>
+              {' '}
+              ·{' '}
+              <Anchor href={service.repository} target="_blank" rel="noreferrer">
+                {service.repository}
+              </Anchor>
+            </>
+          )}
+        </div>
+      )}
       <Moment
         label={i ? 'Started' : d?.outcome === 'Pipeline failed' ? 'Failed at' : 'Deployed at'}
         value={event.at}
@@ -153,6 +180,7 @@ export function Fields({ item, items, update }: FieldProps) {
               onChange={(outcome) =>
                 deploy({
                   outcome,
+                  fixes: outcome === 'Pipeline failed' ? undefined : d.fixes,
                   recoveredAt: ['Deployed', 'Pipeline failed'].includes(outcome) ? undefined : d.recoveredAt,
                 })
               }
@@ -167,7 +195,7 @@ export function Fields({ item, items, update }: FieldProps) {
           <Field className="em-field">
             Revision
             <Input
-              placeholder="Commit SHA or version"
+              placeholder="Merge SHA, #PR or version"
               maxLength={120}
               value={d.revision ?? ''}
               onChange={(e) => deploy({ revision: e.target.value || undefined })}
@@ -204,17 +232,22 @@ export function Fields({ item, items, update }: FieldProps) {
           />
         </>
       )}
-      <div className="em-field">
-        {d ? 'Remediates incident' : 'Caused by deployment'}
-        <Select<string>
-          label={d ? 'Remediates incident' : 'Caused by deployment'}
-          value={d?.fixes ?? i?.causedBy ?? ''}
-          options={[{ value: '', label: 'None' }, ...eligible.map((r) => ({ value: r.id, label: r.title }))]}
-          onChange={(id) =>
-            d ? deploy({ fixes: id || undefined }) : incident({ causedBy: id || undefined })
-          }
-        />
-      </div>
+      {d?.outcome !== 'Pipeline failed' && (
+        <div className="em-field">
+          {d ? 'Remediates incident' : 'Caused by deployment'}
+          <Select<string>
+            label={d ? 'Remediates incident' : 'Caused by deployment'}
+            value={d?.fixes ?? i?.causedBy ?? ''}
+            options={[
+              { value: '', label: 'None' },
+              ...eligible.map((r) => ({ value: r.id, label: r.title })),
+            ]}
+            onChange={(id) =>
+              d ? deploy({ fixes: id || undefined }) : incident({ causedBy: id || undefined })
+            }
+          />
+        </div>
+      )}
       <Field className="em-field">
         {d ? 'Pipeline URL' : 'Incident URL'}
         <Input

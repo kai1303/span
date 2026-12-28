@@ -8,7 +8,11 @@ export function reportable(items: RecordItem[]) {
     let current: RecordItem | undefined = row
     const seen = new Set<string>()
     while (current) {
-      if (isOneOnOne(current) || ['growth', 'pulse', 'person', 'report'].includes(current.kind)) return false
+      if (
+        isOneOnOne(current) ||
+        ['growth', 'pulse', 'person', 'report', 'delegation', 'candidate', 'position'].includes(current.kind)
+      )
+        return false
       if (!current.sourceId) return true
       if (seen.has(current.sourceId)) return false
       seen.add(current.sourceId)

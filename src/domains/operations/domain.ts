@@ -36,8 +36,13 @@ export function eventTime(row: RecordItem) {
 export function defaults(row: RecordItem, now: number): RecordItem {
   const event = { serviceId: '', environment: 'Production' as const, at: now }
   if (row.kind === 'service') return { ...row, service: row.service ?? { teamName: '', tier: 'Standard' } }
-  if (row.kind === 'deployment')
-    return { ...row, deployment: row.deployment ?? { ...event, outcome: 'Deployed' } }
+  if (row.kind === 'deployment') {
+    const deployment = row.deployment ?? { ...event, outcome: 'Deployed' as const }
+    // Older records can contain an invalid remediation link hidden by the outcome selector.
+    if (deployment.outcome === 'Pipeline failed' && deployment.fixes)
+      return { ...row, deployment: { ...deployment, fixes: undefined } }
+    return { ...row, deployment }
+  }
   return { ...row, incident: row.incident ?? { ...event, severity: 'SEV2' } }
 }
 export function validate(row: RecordItem, items: RecordItem[]) {
@@ -54,12 +59,16 @@ export function validate(row: RecordItem, items: RecordItem[]) {
   if (!event) return
   if (!items.some((x) => x.service && x.id === event.serviceId))
     throw Error('Select a service from the catalog.')
+  if (d?.outcome === 'Pipeline failed' && d.fixes)
+    throw Error('A failed pipeline cannot remediate an incident.')
   const linkId = d?.fixes ?? i?.causedBy
   if (linkId) {
     const linked = items.find((x) => x.id === linkId)
     const prior = d ? linked?.incident : linked?.deployment
     if (!prior || prior.serviceId !== event.serviceId || prior.environment !== event.environment)
       throw Error('Select a related event for this service and environment.')
+    if (linked?.deployment?.outcome === 'Pipeline failed')
+      throw Error('A failed pipeline cannot cause an incident.')
     if (prior.at > event.at) throw Error('The linked event must occur first.')
   }
   if (!Number.isFinite(event.at)) throw Error('Enter a valid event time.')

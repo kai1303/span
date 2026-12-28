@@ -84,12 +84,20 @@ demo('SankeyChart', 'isolate a flow and restore all paths', async ({ b }) => {
   await path.press('Enter')
   await expect(path).toHaveAttribute('aria-pressed', 'false')
 })
-demo('StackedBarChart', 'hide and restore a workload series', async ({ b }) => {
+demo('StackedBarChart', 'show weighted shares and restore a workload series', async ({ b, tab, s }) => {
+  await tab('Share').click()
+  await expect(b('Focus')).toContainText('44.4%')
   const series = b('Reviews')
   await series.click()
   await expect(series).toHaveAttribute('aria-pressed', 'false')
+  const monday = s.locator('#workload-preview .recharts-bar-rectangle path').first()
+  await monday.hover()
+  await expect(b('Focus')).toContainText('46.2%')
   await series.click()
   await expect(series).toHaveAttribute('aria-pressed', 'true')
+  await tab('Hours').click()
+  await monday.hover()
+  await expect(series).toContainText('1.5h')
 })
 demo('VerticalBarChart', 'compare working bar counts across date ranges', async ({ s, tab }) => {
   const bars = s.locator('#focus-preview .recharts-bar-rectangle')

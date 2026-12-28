@@ -79,13 +79,14 @@ impl Session {
         prompt: Value,
         input: Option<codex::files::Files>,
         space: &'static str,
+        mcp: bool,
     ) -> Result<Self> {
         if agent == Agent::Codex {
             return Ok(Self::Codex(Box::new(
-                codex::Session::start(prompt, input, space).await?,
+                codex::Session::start(prompt, input, space, mcp).await?,
             )));
         }
-        if input.is_some() {
+        if input.is_some() || mcp {
             return Err("Only Codex supports Tools. Turn off Tools before switching agents.");
         }
         Ok(Self::ReadOnly(Box::new(Cli::start(agent, prompt).await?)))

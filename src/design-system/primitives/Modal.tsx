@@ -12,7 +12,7 @@ type Props = {
   headerAction?: ReactNode
   side?: ReactNode
   footer?: ReactNode
-  size?: 'regular' | 'project' | 'command' | 'compact' | 'event' | 'task' | 'corner'
+  size?: 'regular' | 'project' | 'command' | 'compact' | 'event' | 'drawer' | 'task' | 'corner'
   expanded?: boolean
   contentKey?: string
   describedBy?: string
@@ -33,6 +33,7 @@ export function Modal({
   busy,
 }: Props) {
   const corner = size === 'corner'
+  const drawer = size === 'event' || size === 'drawer'
   const ref = useRef<HTMLDialogElement>(null)
   const { interactive, reduced, transition } = useControlMotion()
   useLayoutEffect(() => {
@@ -69,8 +70,8 @@ export function Modal({
       aria-label={title}
       aria-describedby={describedBy}
       aria-busy={busy}
-      initial={reduced ? false : size === 'event' ? { opacity: 0, x: 24 } : { opacity: 0, scale: 0.985 }}
-      animate={{ opacity: 1, scale: 1, ...(size === 'event' ? { x: 0 } : {}) }}
+      initial={reduced ? false : drawer ? { opacity: 0, x: 24 } : { opacity: 0, scale: 0.985 }}
+      animate={{ opacity: 1, scale: 1, ...(drawer ? { x: 0 } : {}) }}
       transition={transition}
       onKeyDown={(event) => {
         if (event.key !== 'Escape' || event.defaultPrevented || event.nativeEvent.isComposing) return
@@ -101,7 +102,7 @@ export function Modal({
               {...interactive}
               variant="quiet"
               disabled={busy}
-              data-initial={size === 'event' || corner ? true : undefined}
+              data-initial={drawer || corner ? true : undefined}
               aria-label="Close"
               onClick={onClose}
             >

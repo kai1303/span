@@ -22,7 +22,7 @@ impl Store {
         Ok(())
     }
     pub fn isolated(&self) -> bool {
-        self.database != "workspace_em"
+        self.database.starts_with("workspace_test_")
     }
 
     pub async fn stream<T>(&self, name: &str) -> Outcome<(u64, T, BTreeMap<String, String>)>
@@ -121,6 +121,7 @@ impl Store {
 impl Store {
     pub(crate) async fn new_calendar_fixture() -> Self {
         let store = Self {
+            role: super::Role::Manager,
             database: format!("workspace_test_{}", uuid::Uuid::new_v4().simple()),
             client: super::ClickHouse::local().unwrap(),
         };

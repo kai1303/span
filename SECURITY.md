@@ -5,6 +5,7 @@ Span is a personal, single-user application. Run it on a computer and OS account
 ## Data and credentials
 
 - The database launcher stores its data, configuration and generated password under `~/Library/Application Support/Workspace-EM/`. Treat the entire directory and its backups as sensitive.
+- The Rust API runs Meilisearch on a private loopback port with a random key and analytics disabled. Its temporary `span-search-*` directory contains searchable text and optional vectors. Normal API shutdown removes it. A crash can leave those files on disk. **Include related results** sends the workspace's searchable excerpts and your query to local Ollama on port 11434. Use only a trusted local Ollama server.
 - The example workspace uses separate tables. Use it for demonstrations. Check that the URL contains `?example` before creating screenshots or reproducing a bug.
 - Integrations are optional. Connected services can store private content and metadata locally. Review each provider's permissions and [sync behavior](docs/integrations.md#app-connections) before connecting. Some features use macOS Keychain or the active GitHub or Codex CLI session.
 - [AI sync](docs/agents.md#ai-sync) and [Span Agent](docs/agents.md#span-agent) can send selected information to an external model. Review context, attachments and destinations before using these features. Publishing a record can write to an external service.

@@ -4,6 +4,7 @@ import claude from '@iconify-icons/logos/claude-icon'
 import gemini from '@iconify-icons/logos/google-gemini-icon'
 import opencode from '@iconify-icons/logos/opencode-icon'
 import { Select } from '../../design-system/primitives'
+import { personalEndpoint } from './identity'
 import { agentNames, agentIds, type AgentId } from './agents'
 import './agents.css'
 
@@ -29,7 +30,7 @@ export function useInstallations() {
   const [nonce, reload] = useState(0)
   useEffect(() => {
     const request = new AbortController()
-    fetch('/api/v1/workspaces/personal/agents', { cache: 'no-store', signal: request.signal })
+    fetch(personalEndpoint + '/agents', { cache: 'no-store', signal: request.signal })
       .then(async (response) => {
         if (!response.ok) throw Error()
         const data = await response.json()

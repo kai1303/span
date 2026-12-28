@@ -1,0 +1,220 @@
+.eh-brief {
+  margin-bottom: 16px;
+}
+.eh-brief .eh-heading {
+  gap: 10px;
+  margin-bottom: 5px;
+}
+.eh-brief .eh-heading .end {
+  gap: 4px;
+}
+.eh-brief .eh-heading .end button {
+  font-size: 12px;
+  color: var(--muted);
+}
+.eh-brief .eh-heading .end button:hover {
+  color: var(--text);
+}
+.eh-brief article + article {
+  border-top: 1px solid var(--stroke);
+}
+.eh-brief .eb-row {
+  display: grid;
+  grid-template-columns: 126px minmax(0, 1fr) minmax(0, 32%) 52px 16px;
+  gap: 10px;
+  padding: 9px 12px;
+  min-height: 38px;
+}
+.eb-row svg,
+.eb-type {
+  color: var(--muted);
+  font-size: 12px;
+}
+.eb-row[aria-expanded='true'] > svg {
+  transform: rotate(180deg);
+}
+.eb-title {
+  font-size: 13px;
+  font-weight: 500;
+}
+.eb-date {
+  text-align: right;
+}
+.eh-brief .eh-row > small:empty {
+  display: block;
+}
+.eb-detail {
+  font-size: 13px;
+  padding: 0 18px 12px 148px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+  color: var(--secondary);
+}
+.eb-detail p {
+  margin: 0 0 4px;
+}
+.eb-detail button {
+  max-width: 100%;
+}
+.eb-forecast {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(112px, 1fr));
+  gap: 8px;
+  margin: 4px 0 12px;
+}
+.eb-forecast dt {
+  color: var(--muted);
+  font-size: 12px;
+}
+.eb-forecast dd {
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+  color: var(--text);
+}
+.eb-quote {
+  border-left: 2px solid var(--edge);
+  margin-top: 8px;
+  padding-left: 10px;
+}
+.eb-quote a {
+  font-size: 12px;
+  color: var(--muted);
+}
+.eb-quote a:hover {
+  color: var(--text);
+}
+.eb-quote svg {
+  vertical-align: middle;
+  width: 13px;
+}
+@container (min-width: 521px) and (max-width: 800px) {
+  .eh-brief .eb-row {
+    grid-template-columns: 126px minmax(0, 1fr) 50px 16px;
+    gap: 2px 8px;
+  }
+  .eb-meta {
+    grid-column: 2;
+    grid-row: 2;
+  }
+  .eb-date {
+    grid-column: 3;
+    grid-row: 1;
+  }
+  .eb-row > svg {
+    grid-column: 4;
+    grid-row: 1;
+  }
+  .eb-detail {
+    padding-left: 146px;
+  }
+}
+.eb-row[aria-expanded='true'] .eb-title,
+.eb-row[aria-expanded='true'] .eb-meta {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+@container (max-width: 520px) {
+  .eh-brief .eb-row {
+    grid-template-columns: minmax(0, 1fr) auto 16px;
+    grid-template-areas: 'type date icon' 'title title title' 'meta meta meta';
+    gap: 4px;
+  }
+  .eb-type {
+    grid-area: type;
+  }
+  .eb-date {
+    grid-area: date;
+  }
+  .eb-row > svg {
+    grid-area: icon;
+  }
+  .eb-title {
+    grid-area: title;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  .eb-meta {
+    grid-area: meta;
+  }
+  .eb-detail {
+    padding: 0 12px 12px;
+  }
+}
+@container (max-width:380px) {
+  .eh-brief .eh-heading > small {
+    display: none;
+  }
+}
+.eb-impact strong {
+  display: block;
+  color: var(--text);
+  font-weight: 500;
+  margin: 12px 0 4px;
+}
+.eb-path {
+  border-left: 1px solid var(--edge);
+  padding: 0 0 6px 10px;
+  font-size: 12px;
+}
+.eb-path button {
+  color: var(--text);
+  margin-left: -6px;
+}
+.eb-path small {
+  display: inline;
+  margin-left: 4px;
+}
+.eb-detail .eb-recovery {
+  margin-top: 12px;
+  max-width: 100%;
+}
+.eb-sources.pane {
+  padding: 10px 14px 12px;
+  background: var(--surface);
+  border-color: var(--edge);
+  margin-bottom: 6px;
+  font-size: 13px;
+}
+.eb-sources .line {
+  flex-wrap: wrap;
+  gap: 4px 10px;
+}
+.eb-sources strong {
+  font-weight: 520;
+}
+.eb-sources a {
+  font-size: 12px;
+}
+.eb-sources svg {
+  width: 13px;
+  height: 13px;
+}
+.eb-sources dl {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  margin: 10px 0 0;
+  gap: 8px;
+}
+.eb-sources dd {
+  margin: 3px 0 0;
+  color: var(--muted);
+  font-size: 12px;
+}
+@container (max-width:580px) {
+  .eb-sources dl {
+    grid-template-columns: 1fr;
+  }
+  .eb-sources dl > div {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .eb-sources dd {
+    margin: 0;
+    text-align: right;
+  }
+  .eb-sources .end {
+    margin-left: 0;
+  }
+}

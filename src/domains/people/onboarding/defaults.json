@@ -1,0 +1,8 @@
+[
+  [["Confirm contract and start date", -5], ["Arrange equipment delivery", -2]],
+  [["Work email", -1], ["Slack", -1], ["GitHub", 0], ["Issue tracker", 0]],
+  [["Introduce the team", 0], ["Meet the onboarding buddy", 0]],
+  [["Walk through the architecture and docs", 3], ["Complete a first task", 6]],
+  [["Agree on goals", 14], ["Exchange first-month feedback", 29]],
+  [["Collect feedback from the team", 55], ["Hold the probation review", 59]]
+]

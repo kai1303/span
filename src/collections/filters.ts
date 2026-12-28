@@ -43,6 +43,7 @@ export const hasWorkflow = (kind: Kind) =>
     'meeting',
     'decision',
     'commitment',
+    'delegation',
     'risk',
     'objective',
     'strategy',

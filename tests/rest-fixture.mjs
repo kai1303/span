@@ -28,9 +28,10 @@ export async function isolatedWorkspace(run) {
   }
   try {
     await start()
-    await run(start)
+    await run(start, database, stop)
   } finally {
     await stop()
+    await query('DROP DATABASE IF EXISTS ' + database + '_ic SYNC')
     await query('DROP DATABASE IF EXISTS ' + database + ' SYNC')
   }
 }

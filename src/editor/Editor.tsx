@@ -1,3 +1,5 @@
+import { ChooseService } from '../domains/operations/ChooseService'
+import { releaseForService } from '../domains/operations/service'
 import { operational, defaults } from '../domains/operations/domain'
 import { useState } from 'react'
 import { Field, Input, TextArea, Toggle } from '../design-system/primitives'
@@ -37,7 +39,7 @@ export function Editor(props: EditorProps) {
   // Preserve the revision we opened, even if another write refreshes the list.
   const [initial] = useState(props.initial)
   const [editing] = useState(() => items.some((row) => row.id === initial.id))
-  const [baseline] = useState(() =>
+  const [baseline, setBaseline] = useState(() =>
     operational(initial.kind)
       ? defaults(initial, Math.floor(props.now.getTime() / 60000) * 60000)
       : initialDraft(initial),
@@ -108,6 +110,19 @@ export function Editor(props: EditorProps) {
       >
         <p>Register a service first so this {name} has a home in the catalog.</p>
       </DraftDialog>
+    )
+  const deployment = item.deployment
+  if (deployment && !deployment.serviceId && !editing)
+    return (
+      <ChooseService
+        items={items}
+        close={close}
+        choose={(service) => {
+          const draft = { ...item, ...releaseForService(service, deployment.environment, deployment.at) }
+          setBaseline(draft)
+          setItem(draft)
+        }}
+      />
     )
   const title = isMilestone(item)
     ? 'Milestone name'

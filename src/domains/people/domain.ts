@@ -1,3 +1,6 @@
+import { validDeparture } from './offboarding/model.ts'
+import { validateOnboarding } from './onboarding/model.ts'
+import { validateDelegation } from './delegation/model.ts'
 import { memberPath } from './memberRoutes.ts'
 import type { RecordItem } from '../../workspace.ts'
 import { moveDay, moveMonth } from '../../design-system/dates.ts'
@@ -42,11 +45,17 @@ export function prepareConversation(items: RecordItem[], personId: string, now: 
     previous,
     actions,
     followUps: actions.filter((i) => i.sourceId && meetings.has(i.sourceId)),
+    responsibilities: open.filter((r) => r.kind === 'delegation' && r.owner === personId),
     growth: open.filter((r) => r.kind === 'growth' && r.people?.includes(personId)),
   }
 }
 
 export function validate(item: RecordItem, items: RecordItem[]) {
+  validateOnboarding(item, items)
+  if (!validDeparture(item)) throw Error('Review the offboarding date, handover and access checks.')
+  if (item.offboarding?.owner && !items.some((p) => p.kind === 'person' && p.id === item.offboarding?.owner))
+    throw Error('Choose a Team member as the offboarding owner.')
+  if (item.kind === 'delegation') return validateDelegation(item, items)
   if (!isOneOnOne(item) && item.kind !== 'growth') return
   const ids = item.people ?? []
   const participant = items.find((p) => p.id === ids[0])

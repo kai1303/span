@@ -1,0 +1,7 @@
+.hm-chart-marker:is(:hover, :focus-visible) circle:last-of-type {
+  stroke: var(--text);
+  stroke-width: 2;
+}
+.hm-chart-marker:focus-visible {
+  outline: none;
+}

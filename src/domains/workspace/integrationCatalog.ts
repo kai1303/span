@@ -1,3 +1,4 @@
+import { isContributor } from './identity.ts'
 import type { integrationIcons } from './integrationIcons.ts'
 
 export const categories = [
@@ -150,7 +151,7 @@ export const catalog = [
     category: 'Operations',
     description: 'Check on-call coverage, incident severity and time to resolution.',
     source: 'Incidents',
-    targets: ['Insights', 'Team'],
+    targets: isContributor ? (['Insights'] as const) : (['Insights', 'Team'] as const),
     fields: ['On-call rotations', 'Incident severity', 'Resolution time'],
   },
 ] as const satisfies readonly App[]

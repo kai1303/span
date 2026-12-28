@@ -1,3 +1,8 @@
+import { unresolved } from '../delivery/domain.ts'
+import { roadmapAlignment } from './alignment.ts'
+import { investment } from './investment.ts'
+import { outlook, predictability } from './predictability.ts'
+import { nextMoves } from './moveRules.ts'
 import type { RecordItem } from '../../workspace.ts'
 import { moveDay } from '../../design-system/dates.ts'
 import { deliveryStats, isWork } from './performance.ts'
@@ -7,6 +12,22 @@ import { pulseTrends } from './team.ts'
 import type { InsightRange } from './view.ts'
 
 export const pulseName = (name: string) => (name === 'Workload' ? 'Sustainable pace' : name)
+// Home needs only the delivery signals, without running portfolio and pulse reports.
+export function homeMoves(items: RecordItem[], range: InsightRange, today: string) {
+  const safe = reportable(items)
+  const work = safe.filter(isWork)
+  const stats = deliveryStats(work, range, today)
+  const risks = safe.filter((r) => unresolved(r, safe))
+  const allocation = investment(stats.done, stats.prior, safe)
+  return nextMoves(
+    stats,
+    risks,
+    allocation,
+    roadmapAlignment(allocation, safe),
+    range.to === today ? outlook(work, today) : undefined,
+  )
+}
+
 export function overviewData(
   items: RecordItem[],
   range: InsightRange,
@@ -19,7 +40,8 @@ export function overviewData(
   const allProjects = safe.filter((r) => r.kind === 'project' && r.status !== 'Canceled')
   const projectsById = new Map(allProjects.map((p) => [p.id, p.title]))
   const allWork = safe.filter(isWork)
-  const owners = [...new Set(allWork.map((r) => r.owner || ''))]
+  const current = review(items, today, range.days, range.to)
+  const owners = [...new Set([...allWork, ...current.risks].map((r) => r.owner || ''))]
     .filter(Boolean)
     .map((id) => ({ id, title: names.get(id) ?? 'Unknown owner' }))
   const matches = (r: RecordItem) =>
@@ -27,7 +49,6 @@ export function overviewData(
   const work = allWork.filter(matches)
   const stats = deliveryStats(work, range, today)
   const ids = new Set(work.filter((r) => stats.scope.has(r.id)).map((r) => r.projectId))
-  const current = review(items, today, range.days, range.to)
   const projects = stats.historical
     ? []
     : current.projects.filter(({ row }) => (!project || row.id === project) && (!owner || ids.has(row.id)))
@@ -59,6 +80,23 @@ export function overviewData(
         rows: p.rows,
       })
   }
-  return { ...stats, projects, allProjects, owners, metrics, pulses, readings, changes }
+  const allocation = investment(stats.done, stats.prior, safe)
+  const alignment = roadmapAlignment(allocation, safe)
+  const forecast = predictability(work, range, today)
+  const moves = nextMoves(stats, current.risks.filter(matches), allocation, alignment, forecast.upcoming)
+  return {
+    ...stats,
+    forecast,
+    allocation,
+    alignment,
+    moves,
+    projects,
+    allProjects,
+    owners,
+    metrics,
+    pulses,
+    readings,
+    changes,
+  }
 }
 export type OverviewData = ReturnType<typeof overviewData>

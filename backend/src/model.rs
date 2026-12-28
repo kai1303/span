@@ -10,12 +10,33 @@ pub enum Space {
 
 #[derive(Clone, Debug, Default, Serialize, Deserialize)]
 pub struct Workspace {
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub actions: Vec<crate::domain::actions::Action>,
+    #[serde(default, rename = "notificationReads")]
+    pub notification_reads: BTreeMap<String, NotificationRead>,
     pub items: Vec<Value>,
     #[serde(default)]
     pub descriptions: BTreeMap<String, String>,
     #[serde(default, rename = "readAt")]
     pub read_at: u64,
 }
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct NotificationRead {
+    pub updated: u64,
+    pub reason: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub state: Option<NotificationState>,
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum NotificationState {
+    Unread,
+    Dismissed,
+    SnoozedUntil(u64),
+}
+
 #[derive(Clone, Debug, Default, Serialize, Deserialize)]
 pub struct Snapshot {
     pub revision: u64,

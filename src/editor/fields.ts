@@ -13,6 +13,7 @@ export const domainFields: Partial<Record<Kind, typeof People>> = {
   incident: Operations,
   person: People,
   growth: People,
+  delegation: People,
   stakeholder: Stakeholders,
   decision: Stakeholders,
   commitment: Stakeholders,
@@ -27,6 +28,10 @@ export const domainFields: Partial<Record<Kind, typeof People>> = {
 
 export function initialDraft(initial: RecordItem): RecordItem {
   const item = { ...initial }
+  if (item.kind === 'delegation') {
+    item.execution ??= 'Human-led'
+    item.autonomy ??= item.owner ? 'Review required' : 'Retained'
+  }
   if (item.kind === 'meeting') {
     item.category ||= 'Meeting'
     item.time ||= '10:00'

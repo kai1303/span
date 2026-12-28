@@ -35,3 +35,16 @@
   color: var(--negative);
   flex-wrap: wrap;
 }
+
+/* Keep the reading preview beside chat when both panels fit. */
+@media (min-width: 976px) {
+  .dm.app:has(.ds-modal[data-size='corner'][open]) .cp-window {
+    --cp-gap: 516px;
+  }
+}
+@media (max-width: 520px) {
+  .dm.app .ds-modal[data-size='corner'] {
+    bottom: calc(34px + max(4px, env(safe-area-inset-bottom)));
+    max-height: calc(100dvh - 54px - env(safe-area-inset-bottom));
+  }
+}

@@ -30,6 +30,7 @@ pub(super) const APPS: [&str; 13] = [
 ];
 
 pub(super) struct Access {
+    pub(super) knowledge: Option<super::knowledge_input::Scope>,
     pub source: Source,
     pub keychain: oauth::Access,
     settings: Value,
@@ -129,6 +130,7 @@ fn from_head(store: &Store, id: &str, mut data: Value) -> Result<Option<Access>>
         scope,
     };
     Ok(Some(Access {
+        knowledge: None,
         source,
         keychain: oauth::Access::Scheduled,
         identity: identity.to_owned(),
@@ -152,12 +154,39 @@ pub(super) async fn available(store: &Store) -> Result<HashMap<String, Access>> 
 }
 
 impl Access {
+    pub(super) fn documents(store: &Store, scope: super::knowledge_input::Scope) -> Self {
+        Self {
+            knowledge: Some(scope),
+            store: store.clone(),
+            source: Source {
+                id: "documents".into(),
+                scope: "Selected Span documents".into(),
+                binding: "documents".into(),
+            },
+            keychain: oauth::Access::Scheduled,
+            settings: Value::Null,
+            identity: String::new(),
+            cached: Value::Null,
+        }
+    }
+
+    pub(super) fn knowledge_ready(&self) -> bool {
+        match self.source.id.as_str() {
+            "slack" => self.settings["fields"][0] == true,
+            "googlemeet" => self.settings["fields"][1] == true,
+            _ => false,
+        }
+    }
+
     pub async fn collect(
         &self,
         isolated: bool,
         mail: Option<&str>,
         calendar_details: bool,
     ) -> Result<Vec<Row>> {
+        if let Some(scope) = &self.knowledge {
+            return scope.read(&self.store, &self.source, &self.cached).await;
+        }
         let id = self.source.id.as_str();
         if id == "googlecalendar" {
             return super::calendar::events(
@@ -248,7 +277,9 @@ impl Access {
         for entry in self.settings["repos"].as_array().ok_or(INVALID)? {
             let repo = entry.as_str().ok_or(INVALID)?;
             let (owner, name) = repo.split_once('/').ok_or(INVALID)?;
-            let data = github::provider::query(query, json!({"owner":owner,"repo":name})).await?;
+            let data =
+                github::provider::query(self.store.role, query, json!({"owner":owner,"repo":name}))
+                    .await?;
             pulls.extend(pull_rows(&data, &self.identity, repo)?);
         }
         Ok(pulls)

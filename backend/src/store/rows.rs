@@ -18,9 +18,13 @@ struct Row {
 #[serde(rename_all = "camelCase")]
 struct Metadata {
     #[serde(default)]
+    actions: Vec<crate::domain::actions::Action>,
+    #[serde(default)]
     descriptions: std::collections::BTreeMap<String, String>,
     #[serde(default)]
     read_at: u64,
+    #[serde(default)]
+    notification_reads: std::collections::BTreeMap<String, crate::model::NotificationRead>,
 }
 
 pub(super) fn decode(bytes: &[u8]) -> Outcome<Snapshot> {
@@ -34,7 +38,9 @@ pub(super) fn decode(bytes: &[u8]) -> Outcome<Snapshot> {
         if row.id == "@meta" {
             let meta: Metadata = serde_json::from_str(&row.value).map_err(|_| unavailable())?;
             state.data.descriptions = meta.descriptions;
+            state.data.actions = meta.actions;
             state.data.read_at = meta.read_at;
+            state.data.notification_reads = meta.notification_reads;
         } else {
             let item: Value = serde_json::from_str(&row.value).map_err(|_| unavailable())?;
             if item["id"].as_str() != Some(row.id.as_str()) {
@@ -95,8 +101,17 @@ pub(super) fn encode(old: &Workspace, new: &Workspace, revision: u64) -> Outcome
     for key in previous.keys() {
         push(key, &Value::Null, String::new())?;
     }
-    if old.descriptions != new.descriptions || old.read_at != new.read_at {
-        let meta = json!({"descriptions":new.descriptions,"readAt":new.read_at});
+    if old.actions != new.actions
+        || old.descriptions != new.descriptions
+        || old.read_at != new.read_at
+        || old.notification_reads != new.notification_reads
+    {
+        let meta = json!({
+            "actions":new.actions,
+            "descriptions":new.descriptions,
+            "readAt":new.read_at,
+            "notificationReads":new.notification_reads
+        });
         push("@meta", &Value::Null, meta.to_string())?;
     }
     Ok(body)

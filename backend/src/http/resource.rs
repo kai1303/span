@@ -1,9 +1,16 @@
-use crate::model::{Outcome, Problem, Space};
+use crate::model::{Outcome, Problem};
 
 #[derive(Debug)]
 pub enum Resource<'a> {
     Workspace,
+    TaskTransitions,
+    OwnershipChanges,
+    Reversals,
+    Rejections,
+    Scenarios,
+    Comparisons,
     Imports,
+    NotificationReads,
     Answers,
     Activity {
         kind: &'static str,
@@ -16,20 +23,21 @@ pub enum Resource<'a> {
 }
 
 impl<'a> Resource<'a> {
-    pub fn parse(path: &'a str) -> Outcome<(Space, Self)> {
+    pub fn parse(path: &'a str) -> Outcome<Self> {
         let missing = || Problem(404, "Unknown resource.".into());
-        let tail = path
-            .strip_prefix("/api/v1/workspaces/")
-            .ok_or_else(missing)?;
-        let mut parts = tail.split('/');
-        let space = match parts.next() {
-            Some("personal") => Space::Personal,
-            Some("example") => Space::Example,
-            _ => return Err(missing()),
-        };
+        if path.is_empty() {
+            return Ok(Self::Workspace);
+        }
+        let mut parts = path.strip_prefix('/').ok_or_else(missing)?.split('/');
         let resource = match (parts.next(), parts.next()) {
-            (None, None) => Self::Workspace,
+            (Some("ownership-changes"), None) => Self::OwnershipChanges,
+            (Some("task-transitions"), None) => Self::TaskTransitions,
+            (Some("action-reversals"), None) => Self::Reversals,
+            (Some("recommendation-rejections"), None) => Self::Rejections,
+            (Some("delivery-scenarios"), None) => Self::Scenarios,
+            (Some("action-comparisons"), None) => Self::Comparisons,
             (Some("imports"), None) => Self::Imports,
+            (Some("notification-reads"), None) => Self::NotificationReads,
             (Some("answers"), None) => Self::Answers,
             (Some(collection), id) => {
                 let kind = kind_for(collection).ok_or_else(missing)?;
@@ -44,13 +52,22 @@ impl<'a> Resource<'a> {
             }
             _ => return Err(missing()),
         };
-        Ok((space, resource))
+        Ok(resource)
     }
 
     pub fn allowed(&self) -> &'static str {
         match self {
-            Self::Workspace | Self::Activity { .. } => "GET",
-            Self::Imports | Self::Answers => "POST",
+            Self::OwnershipChanges
+            | Self::TaskTransitions
+            | Self::Workspace
+            | Self::Activity { .. } => "GET",
+            Self::Rejections
+            | Self::Scenarios
+            | Self::Comparisons
+            | Self::Reversals
+            | Self::Imports
+            | Self::Answers => "POST",
+            Self::NotificationReads => "PATCH",
             Self::Records { id: None, .. } => "GET, POST",
             Self::Records { id: Some(_), .. } => "GET, PUT, PATCH, DELETE",
         }
@@ -66,8 +83,11 @@ fn valid_id(id: &str) -> bool {
 
 fn kind_for(collection: &str) -> Option<&'static str> {
     Some(match collection {
+        "candidates" => "candidate",
+        "positions" => "position",
         "people" => "person",
         "meetings" => "meeting",
+        "delegations" => "delegation",
         "growth-notes" => "growth",
         "projects" => "project",
         "tasks" => "issue",

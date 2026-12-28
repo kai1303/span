@@ -1,4 +1,5 @@
 use super::{Account, Discovery, Selection};
+use crate::store::Role;
 use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
@@ -13,27 +14,59 @@ const DIFFERENT: &str =
 const DISCOVER: &str = r#"query {
   viewer { id login repositories(first:100, orderBy:{field:PUSHED_AT,direction:DESC}, affiliations:[OWNER,COLLABORATOR,ORGANIZATION_MEMBER]) {nodes{nameWithOwner}} }
 }"#;
-const PULLS: &str = r#"query($owner:String!, $repo:String!, $requests:Boolean!, $reviews:Boolean!, $merged:Boolean!) {
+const PULLS: &str = r#"query($owner:String!, $repo:String!, $requests:Boolean!, $reviews:Boolean!, $merged:Boolean!, $people:Boolean!, $flow:Boolean!) {
   viewer { id login }
   repository(owner:$owner, name:$repo) {
     nameWithOwner
     open:pullRequests(first:50,states:[OPEN],orderBy:{field:UPDATED_AT,direction:DESC}) @include(if:$requests) {
-      nodes { number title isDraft createdAt reviewRequests(first:1){totalCount} }
+      nodes { number title isDraft createdAt reviewRequests(first:1){totalCount} ...Flow @include(if:$flow) }
     }
     merged:pullRequests(first:50,states:[MERGED],orderBy:{field:UPDATED_AT,direction:DESC}) @include(if:$merged) {
-      nodes { number createdAt mergedAt
-        author @include(if:$reviews) {login}
+      nodes { number createdAt mergedAt ...Flow @include(if:$flow)
+        title @include(if:$people)
+        author @include(if:$reviews) {login __typename ... on User {id @include(if:$people)}}
         reviews(first:30, states:[APPROVED,CHANGES_REQUESTED,COMMENTED,DISMISSED]) @include(if:$reviews) {
-          nodes { submittedAt author {login __typename} }
+          nodes { submittedAt author {login __typename ... on User {id @include(if:$people)}} }
         }
       }
     }
   }
+}
+fragment Flow on PullRequest {
+  number title isDraft createdAt mergedAt mergeCommit {oid}
+  opener:author {login}
+  timelineItems(first:40,itemTypes:[READY_FOR_REVIEW_EVENT,CONVERT_TO_DRAFT_EVENT,REVIEW_REQUESTED_EVENT,REVIEW_REQUEST_REMOVED_EVENT,PULL_REQUEST_REVIEW]) {
+    pageInfo {hasNextPage}
+    nodes {
+      __typename
+      ... on ReadyForReviewEvent {createdAt}
+      ... on ConvertToDraftEvent {createdAt}
+      ... on ReviewRequestedEvent {createdAt}
+      ... on ReviewRequestRemovedEvent {createdAt}
+      ... on PullRequestReview {submittedAt state author {__typename login}}
+    }
+  }
 }"#;
 
-pub(in crate::sync) async fn query(query: &str, variables: Value) -> Result<Value> {
+pub(in crate::sync) fn command(role: Role) -> Result<Command> {
+    let mut command = Command::new("gh");
+    if role == Role::Contributor {
+        let home = std::env::var_os("HOME").ok_or(AUTH)?;
+        let config = std::path::PathBuf::from(home).join(".config/span-ic/gh");
+        if !config.join("hosts.yml").is_file() {
+            return Err("Sign in to the IC GitHub profile using the command in Integrations.");
+        }
+        command
+            .env("GH_CONFIG_DIR", config)
+            .env_remove("GH_TOKEN")
+            .env_remove("GITHUB_TOKEN");
+    }
+    Ok(command)
+}
+
+pub(in crate::sync) async fn query(role: Role, query: &str, variables: Value) -> Result<Value> {
     // The CLI owns authentication. Only fixed queries and validated variables cross stdin.
-    let mut child = Command::new("gh")
+    let mut child = command(role)?
         .args(["api", "--hostname", "github.com", "graphql", "--input", "-"])
         .env("GH_PROMPT_DISABLED", "1")
         .env("GH_NO_UPDATE_NOTIFIER", "1")
@@ -81,8 +114,8 @@ fn account(data: &Value, expected: &str) -> Result<Account> {
     })
 }
 
-pub(super) async fn discover(expected: &str) -> Result<Discovery> {
-    let data = query(DISCOVER, json!({})).await?;
+pub(super) async fn discover(role: Role, expected: &str) -> Result<Discovery> {
+    let data = query(role, DISCOVER, json!({})).await?;
     let viewer = account(&data, expected)?;
     let repos = data["viewer"]["repositories"]["nodes"]
         .as_array()
@@ -98,8 +131,12 @@ pub(super) async fn discover(expected: &str) -> Result<Discovery> {
 pub(super) struct Sample {
     pub repo: String,
     pub waiting: Vec<Pull>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub flow: Vec<super::flow::PullFlow>,
     pub first_review: Vec<i64>,
     pub merge_time: Vec<i64>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub history: Vec<super::history::Contribution>,
     pub merged: usize,
     pub open: usize,
 }
@@ -112,7 +149,7 @@ pub(super) struct Pull {
     requests: u64,
 }
 
-fn timestamp(value: &Value) -> Result<i64> {
+pub(super) fn timestamp(value: &Value) -> Result<i64> {
     value
         .as_str()
         .and_then(|s| s.parse::<DateTime<Utc>>().ok())
@@ -132,6 +169,13 @@ pub(super) fn sample(data: &Value, repo: &str, settings: &Selection) -> Result<S
         repo: repo.into(),
         ..Default::default()
     };
+    if settings.flow {
+        for key in ["open", "merged"] {
+            for pr in r[key]["nodes"].as_array().ok_or(INVALID)? {
+                result.flow.push(super::flow::parse(pr)?);
+            }
+        }
+    }
     if settings.requests {
         for pr in r["open"]["nodes"].as_array().ok_or(INVALID)? {
             result.open += 1;
@@ -154,13 +198,18 @@ pub(super) fn sample(data: &Value, repo: &str, settings: &Selection) -> Result<S
             }
         }
     }
-    if settings.first_review || settings.merge_time {
+    if settings.first_review || settings.merge_time || settings.people {
         for pr in r["merged"]["nodes"].as_array().ok_or(INVALID)? {
             result.merged += 1;
             let start = timestamp(&pr["createdAt"])?;
             let end = timestamp(&pr["mergedAt"])?;
             if end < start {
                 return Err(INVALID);
+            }
+            if settings.people {
+                if let Some(row) = super::history::contribution(pr, start, end)? {
+                    result.history.push(row);
+                }
             }
             if settings.merge_time {
                 result.merge_time.push(end - start)
@@ -187,14 +236,16 @@ pub(super) fn sample(data: &Value, repo: &str, settings: &Selection) -> Result<S
     Ok(result)
 }
 
-pub(super) async fn fetch(expected: &str, settings: &Selection) -> Result<Vec<Sample>> {
+pub(super) async fn fetch(role: Role, expected: &str, settings: &Selection) -> Result<Vec<Sample>> {
     let mut rows = Vec::new();
     for name in &settings.repos {
         let (owner, repo) = name.split_once('/').ok_or(INVALID)?;
         let data = query(
+            role,
             PULLS,
-            json!({"owner":owner,"repo":repo,"requests":settings.requests,
-            "reviews":settings.first_review,"merged":settings.first_review||settings.merge_time}),
+            json!({"owner":owner,"repo":repo,"requests":settings.requests||settings.flow,"flow":settings.flow,
+            "people":settings.people,"reviews":settings.first_review||settings.people,
+            "merged":settings.first_review||settings.merge_time||settings.people||settings.flow}),
         )
         .await?;
         account(&data, expected)?;

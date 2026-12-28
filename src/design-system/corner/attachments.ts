@@ -1,6 +1,6 @@
 import type { DragEvent } from 'react'
 
-// Previews stay local. Only explicit Tools mode can send bounded text copies.
+// Preview locally. The chat adapter validates text copies before sending.
 export type Attachment = { id: string; file: File }
 
 export function attachments(files: FileList | readonly File[]): Attachment[] {

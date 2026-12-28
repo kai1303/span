@@ -1,3 +1,5 @@
+import { useReadingView, type ReadingView } from '../../readingView'
+import { calendarDays } from '../../design-system/dates'
 import { useState } from 'react'
 import { motion } from 'motion/react'
 import { CalendarDays, CalendarOff, RefreshCw } from 'lucide-react'
@@ -27,6 +29,11 @@ import './planner.css'
 
 type Props = SummaryProps & { now: Date; save: (r: RecordItem) => Promise<void> }
 type Mode = PlannerView | 'Today' | 'Month' | 'Agenda' | 'Week'
+function CalendarScope({ view }: { view: ReadingView }) {
+  useReadingView(view)
+  return null
+}
+
 const tabs: Mode[] = ['Today', 'Week', 'Month', 'Agenda', 'Focus time']
 const compact: Mode[] = ['Next up', 'Focus time', 'Month']
 export function Planner({ now, items, today, open, edit, save, create, page }: Props) {
@@ -56,6 +63,21 @@ export function Planner({ now, items, today, open, edit, save, create, page }: P
   const inspect = (id: string) => setCurrent(all.find((e) => e.id === id))
   const tasks = items.filter((r) => r.kind === 'issue' && active(r))
   const focus = all.find((e) => e.date === today && index.get(e.id)?.kind === 'issue')
+  // The calendar also displays provider events. Only local records belong in chat.
+  const reading = (entries: CalendarEntry[], filters: string[]) => (
+    <CalendarScope
+      view={{
+        page,
+        layout: mode,
+        focus: current && !current.readOnly ? index.get(current.id) : undefined,
+        rows: current?.readOnly
+          ? []
+          : entries.flatMap((e) => (e.readOnly || e.away ? [] : (index.get(e.id) ?? []))),
+        filters: [...filters, 'Local calendar records'],
+      }}
+    />
+  )
+  const dates = mode === 'Month' ? calendarDays(day) : [today]
   const find = (id: string) => index.get(id)!
   function select(id: string) {
     const absence = absences.find((e) => e.id === id)
@@ -123,11 +145,22 @@ export function Planner({ now, items, today, open, edit, save, create, page }: P
           close={() => inspect('')}
         />
       )}
+      {(!home || current) &&
+        mode !== 'Week' &&
+        mode !== 'Agenda' &&
+        reading(
+          all.filter((e) => dates.includes(e.date)),
+          mode === 'Month' ? [day.slice(0, 7), 'Selected day: ' + day] : [today],
+        )}
       <motion.div key={surface} {...reveal}>
         {mode === 'Week' ? (
-          <WeekCalendar events={calendar} {...{ now, today, day, pick }} open={select} />
+          <WeekCalendar events={calendar} {...{ now, today, day, pick }} open={select}>
+            {reading}
+          </WeekCalendar>
         ) : mode === 'Agenda' ? (
-          <AgendaList events={calendar} today={today} now={now} open={select} />
+          <AgendaList events={calendar} today={today} now={now} open={select}>
+            {reading}
+          </AgendaList>
         ) : mode === 'Month' ? (
           <>
             <Calendar

@@ -4,6 +4,14 @@ import { positionLayer } from '../src/design-system/placement.ts'
 const screen = { width: 390, height: 844 }
 const box = { left: 198, right: 373, top: 153, bottom: 185 }
 const panel = { width: 175, height: 210 }
+test('side hints stay beside the icon and flip at the viewport edge', () => {
+  const hint = { width: 100, height: 28 }
+  assert.deepEqual(positionLayer('tooltip-side', box, hint, screen), { x: 90, y: 155 })
+  assert.deepEqual(positionLayer('tooltip-side', { ...box, left: 16, right: 54 }, hint, screen), {
+    x: 62,
+    y: 155,
+  })
+})
 test('context menus fit the viewport and submenus switch sides', () => {
   assert.deepEqual(positionLayer({ x: 386, y: 836 }, box, panel, screen), { x: 207, y: 626 })
   assert.deepEqual(positionLayer('submenu', box, panel, screen), { x: 19, y: 110 })

@@ -47,6 +47,8 @@ const quarters = [
 
 function ComparisonExamples() {
   const [quarter, setQuarter] = useState(1)
+  const [marked, mark] = useState(false)
+  const [point, inspect] = useState(-1)
   const { first, second } = quarters[quarter]
   function heading(id: string, title: string) {
     return (
@@ -77,7 +79,19 @@ function ComparisonExamples() {
         onSelect={setQuarter}
       />
       {heading('bubble-preview', 'Impact and effort')}
+      <Button variant="quiet" aria-pressed={marked} onClick={() => mark(!marked)}>
+        Show initials
+      </Button>
       <BubbleChart
+        markers={
+          marked
+            ? ['IN', 'CA'].map((text, i) => ({
+                text,
+                selected: point === i,
+                choose: () => inspect(point === i ? -1 : i),
+              }))
+            : undefined
+        }
         label="Impact and effort"
         xLabel="Days"
         yLabel="Benefit"

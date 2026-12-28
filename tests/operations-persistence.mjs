@@ -11,7 +11,10 @@ const snapshot = async () => await (await fetch(base)).json()
 async function write(method, path, body, status) {
   const response = await fetch(base + '/' + path, {
     method,
-    headers: { 'Content-Type': 'application/json', 'If-Match': JSON.stringify(String((await snapshot()).revision)) },
+    headers: {
+      'Content-Type': 'application/json',
+      'If-Match': JSON.stringify(String((await snapshot()).revision)),
+    },
     body: JSON.stringify(body),
   })
   assert.equal(response.status, status, await response.text())
@@ -64,13 +67,22 @@ await isolatedWorkspace(async (restart) => {
     title: 'v2',
     deployment: { ...event, at: at + 120000, outcome: 'Deployed', fixes: 'i1' },
   }
+  await write(
+    'POST',
+    'deployments',
+    {
+      ...fix,
+      deployment: { ...fix.deployment, outcome: 'Pipeline failed' },
+    },
+    422,
+  )
   assert.equal(await send(fix), 'created')
   await write('DELETE', 'incidents/i1', undefined, 409)
   assert.equal(await send({ id: 'i1', resolvedAt: at + 180000 }), 'updated')
   await restart()
   assert.equal(await send({ id: 'i1', resolvedAt: at + 180000 }), 'unchanged')
   assert.equal(await send(outage), 'unchanged')
-  const c = catalog((await snapshot()).data.items)
+  const c = catalog((await snapshot()).data.items, at + 180000)
   assert.equal(c.open.size, 0)
   assert.deepEqual(dora(c, '2026-03-08', 7).values, [2, 300000, 50, 180000, 50])
   assert.equal((await (await fetch(base.replace('personal', 'example'))).json()).data.items.length, 0)

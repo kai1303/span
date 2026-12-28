@@ -7,10 +7,21 @@ import { summarize } from './github'
 import './github.css'
 
 export function GitHubResults({ destination }: { destination: 'delivery' | 'insights' }) {
-  const { data, offline } = useGitHubResource('/pull-requests')
+  const feed = useGitHubResource('/pull-requests')
+  return <GitHubSummary destination={destination} {...feed} />
+}
+export function GitHubSummary({
+  destination,
+  data,
+  offline,
+}: { destination: 'delivery' | 'insights' } & ReturnType<typeof useGitHubResource<'/pull-requests'>>) {
   const [limit, show] = useState(5)
   const { reveal } = useControlMotion()
-  if (!data?.selection?.[destination]) return null
+  if (
+    !data?.selection?.[destination] ||
+    !(data.selection.requests || data.selection.firstReview || data.selection.mergeTime)
+  )
+    return null
   const { selection, samples } = data
   const { waiting, open, first, reviewed, merge, merged } = summarize(samples)
   return (

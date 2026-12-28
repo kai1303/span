@@ -1,11 +1,11 @@
 .dm .cp-dock {
   position: fixed;
-  inset: auto 10px max(4px, env(safe-area-inset-bottom)) auto;
+  inset: auto 8px max(4px, env(safe-area-inset-bottom)) auto;
   gap: 2px;
   z-index: 3;
-  background: var(--canvas);
+  background: #070707;
   border-radius: 8px;
-  color: var(--nav-text);
+  color: #9a9b9e;
 }
 .cp-dock .quiet {
   border-radius: 8px;
@@ -14,7 +14,7 @@
   line-height: normal;
 }
 .cp-dock .quiet:first-child {
-  min-width: 76.92px;
+  min-width: 78px;
   padding: 0 12px 0 10px;
   gap: 6px;
 }
@@ -25,9 +25,32 @@
       color 140ms;
   }
 }
-.cp-dock .quiet:is([aria-expanded='true'], :hover, :focus-visible) {
-  background: lch(10.149% 0.689 272);
+.cp-dock .quiet[aria-expanded='true'] {
+  background: #19191d;
+}
+.cp-dock .quiet:is(:hover, :focus-visible) {
+  background: #1a1b1d;
   color: var(--text);
+}
+.cp-dock .quiet svg {
+  width: 16px;
+  height: 16px;
+}
+.dm .cp-dock .ds-menu {
+  width: 360px;
+  background: #19191d;
+  border-color: #303136;
+}
+.cp-dock .ds-menu-row:first-child:not(:only-child) {
+  position: relative;
+  margin-bottom: 12px;
+}
+.cp-dock .ds-menu-row:first-child:not(:only-child)::after {
+  content: '';
+  position: absolute;
+  inset: auto -6px -6px;
+  height: var(--hairline);
+  background: #292a2e;
 }
 .dm .cp-window {
   /* Animate the bounds together so text and controls never get stretched. */

@@ -7,13 +7,13 @@ use serde_json::Value;
 
 #[test]
 fn route_boundaries() {
-    let base = "/api/v1/workspaces/example";
-    let (_, resource) = Resource::parse(&format!("{base}/tasks/ab-c_1"))
-        .map(|(space, r)| (space, r.allowed()))
+    let base = "";
+    let resource = Resource::parse(&format!("{base}/tasks/ab-c_1"))
+        .map(|r| r.allowed())
         .unwrap();
     assert_eq!(resource, "GET, PUT, PATCH, DELETE");
     let activity = format!("{base}/tasks/ab-c_1/activity");
-    assert_eq!(Resource::parse(&activity).unwrap().1.allowed(), "GET");
+    assert_eq!(Resource::parse(&activity).unwrap().allowed(), "GET");
     for suffix in [
         "/tasks//activity",
         "/tasks/%2F/activity",
@@ -204,7 +204,17 @@ async fn meeting_details_survive_workspace_reload() {
 #[tokio::test]
 #[ignore = "isolated ClickHouse, GitHub fixture"]
 async fn github_lifecycle() {
-    let store = Store::new_calendar_fixture().await;
+    for (role, workspace) in [
+        (crate::store::Role::Manager, "personal"),
+        (crate::store::Role::Contributor, "ic"),
+    ] {
+        github_fixture(role, workspace).await;
+    }
+}
+
+async fn github_fixture(role: crate::store::Role, workspace: &str) {
+    let mut store = Store::new_calendar_fixture().await;
+    store.role = role;
     let make = || Api {
         calendar: crate::sync::Service::start(store.clone()),
         github: crate::sync::github::Service::start(store.clone()),
@@ -222,8 +232,8 @@ async fn github_lifecycle() {
         ($method:literal,$path:literal,$body:expr,$status:literal) => {{
             let req = Request::builder()
                 .method($method)
-                .uri(concat!(
-                    "/api/v1/workspaces/personal/integrations/github",
+                .uri(format!(
+                    "/api/v1/workspaces/{workspace}/integrations/github{}",
                     $path
                 ))
                 .header(header::HOST, "127.0.0.1:5188")
@@ -543,6 +553,11 @@ async fn outbound_lifecycle() {
     for i in 0..36 {
         workspace.items.push(json!({"id":format!("row-{i}"),"kind":match i%12{2|5=>"meeting",6|7|11=>"document",8=>"deployment",9=>"incident",_=>"issue"},"deployment":{"at":1780000000000i64},"incident":{"at":1780000000000i64},"title":"Review","start":"2026-12-30","time":"09:00","minutes":30,"body":"private","updated":1}));
     }
+    workspace.items.push(json!({
+        "id":"exit-mail", "kind":"person", "title":"Alex Kim", "body":"private", "updated":1,
+        "systemAccess":[{"title":"Slack"}],
+        "offboarding":{"lastDay":"2026-12-30","completed":"","removals":[]}
+    }));
     store
         .append(Space::Personal, &Default::default(), &workspace)
         .await
@@ -639,6 +654,42 @@ async fn outbound_lifecycle() {
             tokio::time::sleep(std::time::Duration::from_millis(10)).await;
         }
         assert!(done);
+    }
+    {
+        let path = "/exit-mail";
+        let info = call!("GET", path, "", 200);
+        assert_eq!(info["departures"].as_array().unwrap().len(), 1);
+        let mail = &info["departures"][0];
+        assert_eq!(mail["departure"], "letter");
+        let mut input = json!({
+            "provider":"gmail","target":"send:owner@example.org:recipient@example.org",
+            "version":info["version"],"preview":mail["preview"],"departure":mail["departure"],
+            "overwrite":false,"confirmSend":"wrong@example.org"
+        });
+        call!("POST", path, input, 422);
+        input["confirmSend"] = json!("recipient@example.org");
+        for kind in [json!("removal"), json!({"system":0})] {
+            let mut obsolete = input.clone();
+            obsolete["departure"] = kind;
+            call!("POST", path, obsolete, 422);
+        }
+        let result = call!("POST", path, input, 202);
+        let mut delivered = false;
+        for _ in 0..70 {
+            let updated = call!("GET", path, "", 200);
+            let job = &updated["jobs"][0];
+            assert_eq!(job["id"], result["id"]);
+            assert_eq!(job["departure"], mail["departure"]);
+            if job["phase"] == "sent" {
+                assert_eq!(updated["jobs"].as_array().unwrap().len(), 1);
+                input["version"] = updated["version"].clone();
+                call!("POST", path, input, 409);
+                delivered = true;
+                break;
+            }
+            tokio::time::sleep(std::time::Duration::from_millis(10)).await;
+        }
+        assert!(delivered);
     }
     store.drop_calendar_fixture().await;
     let mut misses = 0;

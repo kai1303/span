@@ -29,10 +29,12 @@ export function documentBody(notes: string, fields: Record<string, string>, head
 }
 
 const pages: Record<string, string> = {
+  service: 'services',
   project: 'projects',
   meeting: 'one-on-ones',
   issue: 'tasks',
   commitment: 'commitments',
+  delegation: 'delegation',
   growth: 'growth',
 }
 export function evidenceLabel(item: RecordItem) {

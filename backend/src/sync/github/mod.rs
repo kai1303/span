@@ -1,3 +1,5 @@
+mod flow;
+mod history;
 pub(super) mod provider;
 #[cfg(test)]
 mod tests;
@@ -36,11 +38,20 @@ pub struct Selection {
     merge_time: bool,
     delivery: bool,
     insights: bool,
+    #[serde(default)]
+    people: bool,
+    #[serde(default)]
+    flow: bool,
 }
 impl Selection {
     fn validate(&self) -> Outcome<()> {
-        if !self.requests && !self.first_review && !self.merge_time
-            || !self.delivery && !self.insights
+        if self.flow && !self.insights {
+            return Err(Problem::invalid("Enable Insights for Flow intelligence."));
+        }
+        if !self.people
+            && !self.flow
+            && ((!self.requests && !self.first_review && !self.merge_time)
+                || (!self.delivery && !self.insights))
         {
             return Err(Problem::invalid(
                 "Choose data and at least one destination.",
@@ -167,7 +178,7 @@ impl Service {
                 repos: vec!["demo/tools".into()],
             });
         }
-        provider::discover(expected).await
+        provider::discover(self.store.role, expected).await
     }
     async fn fetch(&self, id: &str, s: &Selection) -> Result<Vec<Sample>, &'static str> {
         #[cfg(test)]
@@ -181,7 +192,7 @@ impl Service {
                 ..Default::default()
             }]);
         }
-        provider::fetch(id, s).await
+        provider::fetch(self.store.role, id, s).await
     }
     async fn refresh(
         &self,
@@ -194,7 +205,13 @@ impl Service {
             changes.unwrap_or_else(|| (old.viewer.clone(), old.selection.clone().unwrap()));
         let mut failure = None;
         match self.fetch(&viewer.id, &selection).await {
-            Ok(samples) => {
+            Ok(mut samples) => {
+                if selection.flow {
+                    flow::retain(&mut samples, &mut old.samples, now());
+                }
+                if selection.people {
+                    history::retain(&mut samples, old.samples, now());
+                }
                 old.viewer = viewer;
                 old.selection = Some(selection);
                 old.samples = samples;

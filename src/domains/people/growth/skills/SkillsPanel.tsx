@@ -10,6 +10,9 @@ import { skills } from './rubric'
 import { AssessmentDialog } from './AssessmentDialog'
 import { SkillRatings } from './SkillRatings'
 import { SkillEvidence } from './SkillEvidence'
+import { example } from '../../../workspace/repository'
+import { AssessmentRequests } from './AssessmentRequests'
+import type { Invitation } from './invitations'
 import './skills.css'
 
 type Props = Pick<ViewProps, 'person' | 'items' | 'today' | 'open' | 'drafts'>
@@ -20,7 +23,8 @@ export function SkillsPanel(props: Props) {
   const [quarter, select] = useState<string>()
   const [pair, compare] = useState<Quarters>()
   const [perspective, setPerspective] = useState<Perspective>('manager')
-  const [editor, edit] = useState<{ review?: Review; start: number }>()
+  const [pending, update] = useState<Invitation[]>([])
+  const [editor, edit] = useState<{ review?: Review; start: number; requested?: string }>()
   const focus = useRadarFocus(skills.length, true)
   const selected = history.find((r) => r.quarter === quarter) ?? history[0]
   const earlier = history.find((r) => r.quarter === pair?.earlier)
@@ -107,6 +111,18 @@ export function SkillsPanel(props: Props) {
           </>
         )}
       </div>
+      {!example && !comparing && (
+        <AssessmentRequests
+          key={person.id}
+          {...props}
+          pending={pending}
+          update={update}
+          select={changeReview}
+          rate={(requested) =>
+            edit({ requested, start: 0, review: history.find((r) => r.quarter === requested) })
+          }
+        />
+      )}
       {review ? (
         <>
           <SkillRatings
@@ -143,7 +159,13 @@ export function SkillsPanel(props: Props) {
         </div>
       )}
       {editor && (
-        <AssessmentDialog {...props} {...editor} select={changeReview} close={() => edit(undefined)} />
+        <AssessmentDialog
+          pending={pending}
+          {...props}
+          {...editor}
+          select={changeReview}
+          close={() => edit(undefined)}
+        />
       )}
     </Panel>
   )

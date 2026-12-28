@@ -2,16 +2,20 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { draftItem, type Kind, type RecordItem } from '../workspace'
 import { createShortcutReader, shortcutBlocked } from './shortcuts'
 import { pagePath, readRoute, routeFor } from './navigation'
+import type { WorkspaceRole } from './entry'
+import { contributorRoute } from './contributorNavigation'
 
 const holdDelay = 300
 
-export function useNavigation() {
-  const [{ page, id }, route] = useState(readRoute)
+export function useNavigation(role: WorkspaceRole) {
+  const currentRoute = role === 'ic' ? contributorRoute : readRoute
+  const [{ page, id }, route] = useState(currentRoute)
   const [list, remember] = useState(page)
   const focus = useRef<HTMLElement | null>(null)
   const [editing, edit] = useState<RecordItem | null>(null)
   const [ticket, setTicket] = useState<{ id: string; review?: () => void; pressedAt?: number }>()
-  const [searching, search] = useState(false)
+  const [searching, search] = useState<false | 'commands' | 'tasks'>(false)
+  const searchField = useRef<HTMLInputElement>(null)
   const [drawer, show] = useState(false)
   const close = () => {
     show(false)
@@ -21,13 +25,27 @@ export function useNavigation() {
   }
   const go = (path: string) => {
     close()
-    const target = readRoute('#/' + path)
-    if (id && target.id === id && ['team', 'stakeholders'].includes(target.page.key)) {
+    const target = currentRoute('#/' + path)
+    if (id && target.id === id && ['team', 'stakeholders', 'services'].includes(target.page.key)) {
       history.replaceState(history.state, '', '#/' + path)
       route(target)
       return
     }
     location.hash = '/' + path
+  }
+  function find() {
+    close()
+    if (page.key === 'search' && !id) {
+      searchField.current?.focus()
+      searchField.current?.select()
+    } else go('search')
+  }
+  function selectInbox(inboxId?: string) {
+    const hash = '#/inbox' + (inboxId ? '/' + encodeURIComponent(inboxId) : '')
+    history.replaceState(history.state, '', hash)
+    const next = readRoute(hash)
+    route(next)
+    remember(next.page)
   }
   const href = (item: RecordItem) => '#/' + routeFor(item, page)
   const preview = (item: RecordItem, review?: () => void, pressedAt?: number) => {
@@ -85,17 +103,26 @@ export function useNavigation() {
   useEffect(() => {
     function change() {
       close()
-      const next = readRoute()
+      const next = currentRoute()
       if (!next.id) remember(next.page)
       route(next)
     }
     window.addEventListener('hashchange', change)
     return () => window.removeEventListener('hashchange', change)
-  }, [])
+  }, [currentRoute])
   useEffect(() => {
     const read = createShortcutReader()
     function key(e: KeyboardEvent) {
-      const blocked = shortcutBlocked(e)
+      const inSearch = e.target === searchField.current
+      const blocked =
+        shortcutBlocked(e) &&
+        !(
+          inSearch &&
+          !e.defaultPrevented &&
+          !e.isComposing &&
+          (e.metaKey || e.ctrlKey) &&
+          e.key.toLowerCase() === 'k'
+        )
       const action = read(e, blocked)
       if (blocked) return
       if (e.key === 'Escape' && !e.repeat) {
@@ -103,12 +130,30 @@ export function useNavigation() {
         else if (drawer) show(false)
         else if (id) back()
       }
+      if (
+        !action &&
+        !e.repeat &&
+        (e.ctrlKey || e.metaKey) &&
+        !e.altKey &&
+        !e.shiftKey &&
+        e.key.toLowerCase() === 'f'
+      ) {
+        const field = document.querySelector<HTMLInputElement>(
+          'main .scroll:not([hidden]) [data-find-in-view]:enabled',
+        )
+        if (field?.getClientRects().length) {
+          e.preventDefault()
+          field.focus()
+          field.select()
+        }
+      }
       if (!action) return
       e.preventDefault()
-      if (action === 'search') {
+      if (action === 'workspaceSearch') find()
+      else if (action === 'search' || action === 'quickTask') {
         close()
-        search(true)
-      } else if (action === 'projects') go(action)
+        search(action === 'quickTask' ? 'tasks' : 'commands')
+      } else if (action === 'projects' || action === 'inbox') go(action)
       else create(action)
     }
     window.addEventListener('keydown', key)
@@ -122,8 +167,11 @@ export function useNavigation() {
     edit,
     ticket,
     preview,
+    selectInbox,
     searching,
     search,
+    searchField,
+    find,
     drawer,
     show,
     close,

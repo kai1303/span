@@ -1,0 +1,59 @@
+.departure-group {
+  display: grid;
+  gap: 12px;
+  padding-top: 14px;
+  border-top: 1px solid var(--stroke);
+}
+.departure-check {
+  align-items: flex-start;
+  gap: 10px;
+  line-height: 20px;
+  color: var(--secondary);
+}
+.departure-check > :first-child {
+  flex: none;
+  margin-top: 2px;
+}
+.departure-task {
+  gap: 8px;
+  padding-block: 5px;
+}
+.departure-tasks li + li {
+  border-top: 1px solid var(--stroke);
+}
+.departure-task .departure-check {
+  min-width: 0;
+  padding-block: 6px;
+}
+.departure-fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(185px, 100%), 1fr));
+  gap: 12px;
+}
+.departure-fields .em-field {
+  min-width: 0;
+}
+.departure-access {
+  border-top: var(--hairline) solid var(--overlay-edge);
+  padding-top: 10px;
+}
+.dm .departure-email {
+  width: 100%;
+  gap: 12px;
+  text-align: left;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  line-height: 20px;
+  padding: 4px 0;
+}
+.departure-email small {
+  display: block;
+  color: var(--muted);
+  font-weight: 400;
+}
+.departure-copy {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  color: var(--secondary);
+  line-height: 1.55;
+}

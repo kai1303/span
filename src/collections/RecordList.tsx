@@ -17,9 +17,10 @@ type Props = {
   today: string
   change?: (item: RecordItem) => void
   saving?: boolean
+  describe?: (item: RecordItem) => string | undefined
 }
 
-export function RecordList({ rows, items, open, today, change, saving }: Props) {
+export function RecordList({ rows, items, open, today, change, saving, describe }: Props) {
   const { transition, reduced } = useControlMotion()
   const rowProps = useRecordRows()
   const index = new Map(items.map((r) => [r.id, r]))
@@ -31,7 +32,7 @@ export function RecordList({ rows, items, open, today, change, saving }: Props) 
         const owner = index.get(r.owner || r.people?.[0] || '')
         const project = index.get(r.projectId)
         const date = r.kind === 'meeting' ? r.start : r.target || r.start
-        const meta = detail(r, items, today)
+        const meta = describe?.(r) ?? detail(r, items, today)
         const toggle = r.kind === 'issue' && change && r.status !== 'Canceled'
         return (
           <motion.div

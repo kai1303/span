@@ -1,10 +1,10 @@
 import type { ReactNode } from 'react'
 import './data-table.css'
 
-type Props = { label: string; columns: readonly string[]; children: ReactNode }
-export function DataTable({ label, columns, children }: Props) {
+type Props = { label: string; columns: readonly string[]; matrix?: boolean; children: ReactNode }
+export function DataTable({ label, columns, children, matrix }: Props) {
   return (
-    <table className="ds-table" aria-label={label}>
+    <table className="ds-table" data-matrix={matrix || undefined} aria-label={label}>
       <thead>
         <tr>
           {columns.map((column) => (

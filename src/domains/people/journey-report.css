@@ -1,0 +1,43 @@
+.journey-report {
+  margin-top: 16px;
+  font-size: 14px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+.cp-log .journey-report small {
+  text-align: left;
+  color: var(--muted);
+  font-size: 12px;
+}
+.journey-report > strong {
+  display: block;
+  margin: 3px 0 12px;
+  font-size: 16px;
+  font-weight: 550;
+}
+.journey-plan {
+  padding: 10px 0;
+  border-top: 1px solid var(--edge);
+}
+.journey-plan > small {
+  margin-top: 3px;
+}
+.journey-result svg {
+  width: 14px;
+  height: 14px;
+}
+.journey-finding {
+  margin: 9px 0 4px;
+  font-size: 13px;
+}
+.journey-reason {
+  color: var(--secondary);
+  font-size: 13px;
+  margin-top: 3px;
+}
+.journey-result button[aria-expanded='true'] svg {
+  rotate: 180deg;
+}
+.journey-report > small:last-child {
+  margin-top: 10px;
+}

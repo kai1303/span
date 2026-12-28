@@ -1,0 +1,39 @@
+.ia-classify {
+  font-size: 13px;
+  color: var(--secondary);
+  container-type: inline-size;
+}
+.ia-classify p {
+  line-height: 1.6;
+  margin: 8px 0 12px;
+}
+.ia-classify label {
+  cursor: pointer;
+  min-height: 34px;
+}
+.ia-classify [role='alert'] {
+  color: var(--negative);
+}
+.ia-classify [role='status'] {
+  color: var(--accent-icon);
+}
+.ia-task {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  min-height: 46px;
+  padding: 6px 0;
+  border-top: var(--hairline) solid var(--stroke);
+  overflow-wrap: anywhere;
+}
+.ia-task .ds-trigger {
+  flex: none;
+}
+@container (max-width:405px) {
+  .ia-task {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 6px;
+  }
+}

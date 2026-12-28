@@ -1,3 +1,4 @@
+import { DelegationFields } from './delegation/Fields'
 import { Field, Input, Select } from '../../design-system/primitives'
 import type { FieldProps } from '../contracts'
 import { evidenceFor } from './growth/queries'
@@ -5,6 +6,7 @@ import { evidenceLabel } from './growth/notes'
 import { cadences, noteTypes, growthType } from './domain'
 
 export function Fields({ item, update, items }: FieldProps) {
+  if (item.kind === 'delegation') return <DelegationFields {...{ item, items, update }} />
   if (item.kind === 'person')
     return (
       <>

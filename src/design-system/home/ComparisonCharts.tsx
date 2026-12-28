@@ -1,4 +1,5 @@
 import { motion } from 'motion/react'
+import './markers.css'
 import {
   Bar,
   BarChart,
@@ -74,57 +75,134 @@ type Bubbles = Props & {
   xLabel: string
   yLabel: string
   sizeLabel: string
+  markers?: { text: string; selected?: boolean; choose: () => void }[]
 }
-export function BubbleChart({ label, data, xLabel, yLabel, sizeLabel }: Bubbles) {
+export function BubbleChart({ label, data, xLabel, yLabel, sizeLabel, markers }: Bubbles) {
   const reveal = useChartReveal()
   if (!data.length) return blank
   return (
     <motion.div className="hm-chart" role="group" aria-label={label} {...reveal}>
-      <ResponsiveContainer height={138} width="100%" minWidth={0}>
-        <ScatterChart title={label} margin={{ left: 0, right: 18, top: 10, bottom: 0 }}>
+      <ResponsiveContainer height={markers ? 212 : 138} width="100%" minWidth={0}>
+        <ScatterChart
+          title={label}
+          margin={
+            markers ? { left: 0, right: 24, top: 30, bottom: 4 } : { left: 0, right: 18, top: 10, bottom: 0 }
+          }
+        >
           {grid}
           <XAxis
             {...axis}
             dataKey="x"
+            allowDecimals={!markers}
+            tickMargin={markers ? 20 : 6}
+            label={
+              markers
+                ? {
+                    value: xLabel,
+                    position: 'insideBottomRight',
+                    fill: 'var(--muted)',
+                    fontSize: 11,
+                    offset: 0,
+                  }
+                : undefined
+            }
             type="number"
+            height={markers ? 54 : undefined}
             name={xLabel}
             tickFormatter={format}
             tickCount={5}
-            domain={[0, (max: number) => Math.max(1, max * 1.22)]}
+            domain={[0, (max: number) => Math.max(1, markers ? Math.ceil(max * 1.2) : max * 1.22)]}
           />
           <YAxis
             {...axis}
             dataKey="y"
+            allowDecimals={!markers}
+            tickMargin={markers ? 20 : 6}
+            label={
+              markers
+                ? {
+                    value: yLabel,
+                    position: 'insideTopLeft',
+                    dy: -20,
+                    fill: 'var(--muted)',
+                    fontSize: 11,
+                    offset: 0,
+                  }
+                : undefined
+            }
             type="number"
             name={yLabel}
-            width={48}
+            width={markers ? 62 : 48}
             tickFormatter={format}
             tickCount={4}
-            domain={[0, (max: number) => Math.max(1, max * 1.28)]}
+            domain={[0, (max: number) => Math.max(1, markers ? Math.ceil(max * 1.25) : max * 1.28)]}
           />
           <ZAxis dataKey="size" type="number" name={sizeLabel} range={[120, 520]} />
-          <Tooltip
-            isAnimationActive={false}
-            content={({ payload }) => {
-              const row = payload?.[0]?.payload
-              return row ? (
-                <div style={{ ...tip, padding: 9 }}>
-                  {row.label}
-                  <br />
-                  {xLabel} {number(row.x)}
-                  <br />
-                  {yLabel} {number(row.y)}
-                  {sizeLabel !== xLabel && (
-                    <>
-                      <br />
-                      {sizeLabel} {number(row.size)}
-                    </>
-                  )}
-                </div>
-              ) : null
-            }}
-          />
+          {!markers && (
+            <Tooltip
+              isAnimationActive={false}
+              content={({ payload }) => {
+                const row = payload?.[0]?.payload
+                return row ? (
+                  <div style={{ ...tip, padding: 9 }}>
+                    {row.label}
+                    <br />
+                    {xLabel} {number(row.x)}
+                    <br />
+                    {yLabel} {number(row.y)}
+                    {sizeLabel !== xLabel && (
+                      <>
+                        <br />
+                        {sizeLabel} {number(row.size)}
+                      </>
+                    )}
+                  </div>
+                ) : null
+              }}
+            />
+          )}
           <Scatter
+            shape={
+              markers
+                ? ({ cx, cy, index }) => {
+                    const marker = markers[index]
+                    const point = data[index]
+                    if (!marker || !point) return <g />
+                    return (
+                      <g
+                        role="button"
+                        tabIndex={0}
+                        className="hm-chart-marker"
+                        style={{ cursor: 'pointer' }}
+                        aria-label={
+                          point.label + ', ' + xLabel + ' ' + point.x + ', ' + yLabel + ' ' + point.y
+                        }
+                        aria-pressed={!!marker.selected}
+                        onClick={marker.choose}
+                        onKeyDown={(e) => {
+                          if (e.key === 'Enter' || e.key === ' ') {
+                            e.preventDefault()
+                            marker.choose()
+                          }
+                        }}
+                      >
+                        <circle cx={cx} cy={cy} r={16} fill="var(--surface)" />
+                        <circle
+                          cx={cx}
+                          cy={cy}
+                          r={16}
+                          stroke="var(--accent-icon)"
+                          fill="var(--accent-icon)"
+                          fillOpacity={marker.selected ? 0.7 : 0.19}
+                        />
+                        <text x={cx} y={cy} dy="0.35em" textAnchor="middle" fontSize={11} fill="var(--text)">
+                          {marker.text}
+                        </text>
+                      </g>
+                    )
+                  }
+                : undefined
+            }
             data={data}
             fill={color(1)}
             stroke={color(1)}

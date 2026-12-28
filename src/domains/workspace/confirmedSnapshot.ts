@@ -8,6 +8,8 @@ export function confirmedSnapshot(
   received: RecordItem | undefined,
   tag: string | null,
 ): Snapshot | undefined {
+  // Accepting an offer creates the Team record in the same revision.
+  if (received?.candidate?.memberId) return
   if (!received || received.id !== sent.id || received.kind !== sent.kind || !received.updated) return
   const revision = saved.revision + 1
   if (tag !== '"' + revision + '"') return

@@ -1,10 +1,16 @@
 import assert from 'node:assert/strict'
+import { PDFDocument } from 'pdf-lib'
 import { writeFile } from 'node:fs/promises'
 import { resources } from '../src/domains/resources.ts'
 import { draftItem } from '../src/workspace.ts'
 import { exampleData } from '../src/domains/workspace/sample.ts'
+import { query } from '../server/clickhouse.ts'
 import { isolatedWorkspace } from './rest-fixture.mjs'
 
+const pdf = await PDFDocument.create()
+pdf.addPage().drawText('Synthetic applicant - platform engineer')
+const cvPdf = { name: 'sample.pdf', base64: await pdf.saveAsBase64() }
+const workspace = process.env.SPAN_ROLE === 'ic' ? 'ic' : 'personal'
 const times = new Map()
 const base = 'http://127.0.0.1:5188/api/v1/workspaces/'
 let etag
@@ -13,7 +19,7 @@ async function request(method, path, expected, body, tag = etag) {
   if (method !== 'GET' && tag) headers['If-Match'] = tag
   if (body) headers['Content-Type'] = 'application/json'
   const start = performance.now()
-  const response = await fetch(base + 'personal' + path, {
+  const response = await fetch(base + workspace + path, {
     method,
     body: JSON.stringify(body),
     headers,
@@ -32,7 +38,7 @@ async function request(method, path, expected, body, tag = etag) {
     etag = response.headers.get('etag')
     assert.match(etag, /^"\d+"$/)
     if (expected === 201)
-      assert.equal(response.headers.get('location'), '/api/v1/workspaces/personal' + path + '/' + body.id)
+      assert.equal(response.headers.get('location'), '/api/v1/workspaces/' + workspace + path + '/' + body.id)
   } else assert.match(response.headers.get('content-type'), /^application\/problem\+json/)
   return raw && JSON.parse(raw)
 }
@@ -52,6 +58,8 @@ async function exercise(kind, path) {
     body: 'https://example.org/',
   }
   const item = { ...source, id: 'bench-' + kind, title: 'Benchmark ' + kind }
+  if (kind === 'person') item.githubId = 'benchmark-account'
+  if (kind === 'candidate') item.candidate = { ...item.candidate, cv: '', cvPdf }
   const target = path + '/' + item.id
   assert.equal((await request('POST', path, 201, item)).id, item.id)
   assert.equal((await request('GET', path + '?limit=1&q=Benchmark', 200)).items[0].id, item.id)
@@ -60,7 +68,10 @@ async function exercise(kind, path) {
   assert.equal(replaced.title, 'Replacement')
   assert.equal((await request('PATCH', target, 200, { title: 'Updated' })).title, 'Updated')
   const activity = await request('GET', target + '/activity', 200)
-  assert.deepEqual(activity.map((event) => event.created), [true, false, false])
+  assert.deepEqual(
+    activity.map((event) => event.created),
+    [true, false, false],
+  )
   assert.deepEqual(activity[2].fields, ['title'])
   assert.equal(activity[2].revision, Number(JSON.parse(etag)))
   await request('DELETE', target, 204)
@@ -68,18 +79,93 @@ async function exercise(kind, path) {
   await request('GET', target, 404)
 }
 
-await isolatedWorkspace(async (restart) => {
+async function seedHistory(database) {
+  assert.match(database, /^workspace_test_[a-f0-9]{24}(_ic)?$/)
+  const samples = Array.from({ length: 4 }, (_, i) => ({
+    repo: 'demo/repo-' + i,
+    open: 0,
+    merged: 50,
+    firstReview: [],
+    mergeTime: [],
+    waiting: [],
+    flow: Array.from({ length: 250 }, (_, j) => ({
+      number: j + 1,
+      title: 'Shipping change ' + j,
+      created: 1769900000 - j * 3600,
+      merged: 1770000000 - j * 3600,
+      requested: 1769920000 - j * 3600,
+      first: 1769940000 - j * 3600,
+      approved: 1769960000 - j * 3600,
+      waiting: false,
+      draft: false,
+      partial: false,
+      changes: j % 3,
+      sha: 'abcdef1'.padEnd(40, '0'),
+      pending: null,
+    })),
+    history: Array.from({ length: 250 }, (_, j) => ({
+      title: 'Review scoped changes ' + j,
+      number: j + 1,
+      merged: 1770000000 - j * 3600,
+      author: { login: 'author', id: 'one' },
+      reviews: [{ at: 1769999000 - j * 3600, user: { login: 'reviewer', id: 'two' } }],
+    })),
+  }))
+  const selection = {
+    repos: samples.map((s) => s.repo),
+    requests: false,
+    firstReview: false,
+    mergeTime: false,
+    insights: true,
+    flow: true,
+    delivery: false,
+    people: true,
+  }
+  const payload = JSON.stringify([
+    1,
+    {
+      viewer: { login: 'demo', id: 'demo' },
+      synced: 1770000000,
+      next: 0,
+      paused: true,
+      error: null,
+      selection,
+      samples,
+    },
+  ])
+  await query(
+    'INSERT INTO ' + database + '.sync_log FORMAT JSONEachRow',
+    JSON.stringify({ stream: 'github/pull-requests', key: '', version: 1, payload }) + '\n',
+  )
+}
+await isolatedWorkspace(async (restart, database) => {
   assert.equal((await request('GET', '', 200)).revision, 0)
   await request('POST', '/imports', 428, seed, null)
   await request('POST', '/imports', 200, seed)
   await request('POST', '/imports', 412, seed, '"0"')
+  await seedHistory(database + (workspace === 'ic' ? '_ic' : ''))
   await restart()
-  const sample = await fetch(base + 'example')
+  const sample = await fetch(base + (workspace === 'ic' ? 'ic-example' : 'example'))
   assert.equal((await sample.json()).data.items.length, 0)
   for (let round = 0; round < 10; round++) {
     assert.equal((await request('GET', '', 200)).data.items.length, seed.items.length + round)
-    const extra = { ...draftItem('issue'), title: 'Additional task' }
+    assert.ok(Object.keys(await request('GET', '/task-transitions', 200)).length > 0)
+    const github = '/integrations/github'
+    assert.equal((await request('GET', github, 200)).selection.people, true)
+    const sample = (await request('GET', github + '/pull-requests', 200)).samples[0]
+    assert.equal(sample.history.length, 250)
+    assert.equal(sample.flow.length, 250)
+    const extra = {
+      ...draftItem('issue'),
+      title: 'Additional task',
+      target: seed.items.find((r) => r.id === 'stand').start,
+      updated: Date.now(),
+    }
     await request('POST', '/imports', 200, { items: [extra], descriptions: {} })
+    const state = [undefined, 'unread', { snoozedUntil: extra.updated + 3600000 }, 'dismissed'][round % 4]
+    const receipt = { updated: extra.updated, reason: 'today', ...(state && { state }) }
+    const reads = await request('PATCH', '/notification-reads', 200, { [extra.id]: receipt })
+    assert.deepEqual(reads[extra.id], receipt)
     for (const [kind, path] of Object.entries(resources)) await exercise(kind, '/' + path)
   }
 })

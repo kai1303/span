@@ -1,0 +1,112 @@
+.hi-interviews {
+  grid-template-columns: minmax(0, 1fr);
+  container-type: inline-size;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+.hi-interviews h3 {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 550;
+}
+.hi-interviews .hi-summary-actions,
+.hi-session .line {
+  justify-content: space-between;
+}
+.hi-interviews .hi-summary-actions .end,
+.hi-session .end {
+  margin-left: auto;
+}
+.hi-current {
+  margin-left: 8px;
+  font-size: 12px;
+  font-weight: 450;
+  color: var(--muted);
+}
+.hi-round-content {
+  grid-template-columns: minmax(0, 1fr);
+  padding: 0 14px 10px;
+  background: var(--raised);
+}
+.hi-session {
+  min-width: 0;
+  grid-template-columns: minmax(0, 1fr);
+}
+.hi-session strong {
+  font-weight: 550;
+}
+.hi-session p {
+  margin: 3px 0 0;
+  line-height: 1.55;
+  white-space: pre-wrap;
+  color: var(--secondary);
+  font-size: 13px;
+}
+.hi-session .em-fields {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.hi-round-content .quiet {
+  justify-self: start;
+  font-size: 12px;
+}
+.hi-session .em-field {
+  min-width: 0;
+}
+.hi-interviews .hi-session .em-fields .em-wide {
+  grid-column: 1/-1;
+}
+.hi-card .hi-interview-action {
+  width: 100%;
+  display: grid;
+  gap: 5px;
+  text-align: left;
+}
+.hi-interview-action .line {
+  justify-content: space-between;
+}
+.hi-interview-action .line small {
+  margin-left: auto;
+  white-space: nowrap;
+}
+.hi-interview-action small.line span {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.hi-interview-action small.line {
+  color: var(--muted);
+}
+.hi-interview-action small.line svg {
+  height: 12px;
+  width: 12px;
+}
+@container (max-width:415px) {
+  .hi-session .em-fields {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@container (max-width:400px) {
+  .hi-round-content {
+    padding: 0 10px 10px;
+  }
+}
+.hi-round-feedback {
+  min-width: 0;
+}
+.hi-comparison + .hi-session-wrap .hi-session {
+  margin-top: 10px;
+}
+.hi-timeline [aria-expanded='true'] > .hi-chevron {
+  rotate: 90deg;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .hi-timeline .hi-chevron {
+    transition:
+      rotate 160ms ease-out,
+      opacity 160ms ease-out;
+  }
+  .hi-step-toggle,
+  .hi-comparison .hi-criterion {
+    transition: background-color 160ms ease-out;
+  }
+}

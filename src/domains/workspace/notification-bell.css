@@ -1,0 +1,109 @@
+.dm .wn-bell {
+  position: relative;
+  width: 34px;
+  height: 30px;
+  flex: none;
+}
+.dm .wn-bell:has(> span) > svg {
+  margin-right: 6px;
+}
+.wn-bell > span {
+  position: absolute;
+  right: -2px;
+  top: -2px;
+  min-width: 15px;
+  padding-inline: 3px;
+  font:
+    600 10px/15px 'Inter Variable',
+    sans-serif;
+  border-radius: 10px;
+  background: var(--accent);
+  color: var(--accent-text);
+  font-variant-numeric: tabular-nums;
+}
+.dm .wn-panel {
+  width: 366px;
+  padding: 10px 12px 6px;
+  max-height: calc(100dvh - 72px);
+}
+.wn-heading {
+  margin-bottom: 8px;
+}
+.wn-heading strong {
+  margin-left: 4px;
+  font-size: 14px;
+  font-weight: 600;
+}
+.wn-heading .quiet[aria-disabled='true'] {
+  opacity: 0.55;
+  cursor: default;
+  background: none;
+}
+.wn-list {
+  margin: 10px -6px 0;
+  border-top: var(--hairline) solid var(--overlay-edge);
+  padding-top: 5px;
+  max-height: min(420px, 100dvh - 174px);
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+.dm .wn-row {
+  display: grid;
+  grid-template-columns: 16px minmax(0, 1fr) 7px;
+  gap: 10px;
+  width: 100%;
+  text-align: left;
+  align-items: start;
+  padding: 10px;
+  color: var(--overlay-muted);
+  font-weight: 480;
+  border-radius: 7px;
+  overflow-wrap: anywhere;
+}
+.dm .wn-row:is(:hover, :focus-visible) {
+  background: var(--subtle-selected);
+  outline-offset: -1px;
+}
+.wn-row > svg {
+  margin-top: 2px;
+}
+.wn-row small {
+  display: block;
+  margin-top: 2px;
+  font-size: 12px;
+  font-weight: 450;
+  color: var(--overlay-muted);
+}
+.dm .wn-row[data-unread='true'] {
+  color: var(--overlay-text);
+}
+.wn-row[data-unread='true']::after {
+  content: '';
+  height: 7px;
+  margin-top: 6px;
+  border-radius: 50%;
+  background: var(--accent-icon);
+}
+.wn-row[data-reason='overdue'] > svg {
+  color: var(--negative);
+}
+.wn-row[data-reason='risk'] > svg {
+  color: var(--warning);
+}
+.wn-row[data-reason='decision'] > svg {
+  color: var(--link);
+}
+.wn-row[data-reason='prep'] > svg {
+  color: var(--positive);
+}
+.wn-open {
+  border-top: var(--hairline) solid var(--overlay-edge);
+  margin-top: 4px;
+  padding: 10px 4px 4px;
+  justify-content: center;
+  font-size: 12px;
+  color: var(--overlay-muted);
+}
+.wn-open:is(:hover, :focus-visible) {
+  color: var(--text);
+}

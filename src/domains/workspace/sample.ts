@@ -1,22 +1,24 @@
+import { sampleHiring } from '../hiring/sample.ts'
 import { exampleSkills } from './sampleSkills.ts'
 import { draftItem, emptyWorkspace, type RecordItem, type Kind } from '../../workspace.ts'
 import { dateKey, moveDay } from '../../design-system/dates.ts'
 import { sampleOperations } from '../operations/sample.ts'
 import { sampleWork } from './sampleWork.ts'
 
-export function exampleData() {
-  const today = dateKey(new Date())
+export function exampleData(today = dateKey(new Date())) {
   const when = (n: number) => moveDay(today, n)
   const items: RecordItem[] = []
   function add(id: string, kind: Kind, title: string, fields: Partial<RecordItem> = {}) {
     items.push({ ...draftItem(kind), id, title, updated: Date.now(), status: 'In Progress', ...fields })
   }
   add('maya', 'person', 'Maya Chen', {
+    githubId: 'example-maya',
     role: 'Senior engineer',
     cadence: 'Weekly',
     daysOff: [{ start: when(3), end: when(4) }],
   })
   add('leo', 'person', 'Leo Tran', {
+    githubId: 'example-leo',
     role: 'Engineering lead',
     cadence: 'Weekly',
     skillReviews: exampleSkills(today),
@@ -126,6 +128,63 @@ export function exampleData() {
     unit: 'USD',
   })
   items.push(...sampleWork(today))
-  items.push(...sampleOperations(today, items))
+  items.push(...sampleDelegations(today, items))
+  items.push(...sampleOperations(today, items), ...sampleHiring(today))
   return { ...emptyWorkspace, items }
+}
+
+export function sampleDelegations(today: string, existing: RecordItem[]) {
+  const when = (n: number) => moveDay(today, n)
+  const kinds = new Map(existing.map((r) => [r.id, r.kind]))
+  const rows: RecordItem[] = []
+  function add(id: string, title: string, fields: Partial<RecordItem>) {
+    if (kinds.has(id) || (fields.owner && kinds.get(fields.owner) !== 'person')) return
+    const row = { ...draftItem('delegation'), id, title, updated: Date.now(), ...fields }
+    row.status = 'In Progress'
+    if (kinds.get(row.projectId) !== 'project') row.projectId = ''
+    if (row.sourceId && kinds.get(row.sourceId) !== 'issue') delete row.sourceId
+    rows.push(row)
+  }
+  add('release-owner', 'Release management', {
+    owner: 'leo',
+    execution: 'Human-led',
+    autonomy: 'Independent',
+    target: when(-1),
+    projectId: 'migrate',
+    sourceId: 'pay-rollback',
+    nextStep: 'Needs my input',
+    body: 'Own the release checklist and rollback drills. Confirm the cutover window with Product.',
+  })
+  add('service-review', 'Production readiness', {
+    owner: 'maya',
+    execution: 'AI-assisted',
+    autonomy: 'Review required',
+    target: when(3),
+    projectId: 'platform',
+    sourceId: 'ops-drill',
+    nextStep: 'Ready for more',
+    body: 'Lead the next failover review and share the recovery plan.',
+  })
+  add('dependency-owner', 'Dependency upgrades', {
+    owner: 'leo',
+    execution: 'Agent-led',
+    autonomy: 'Approval required',
+    target: when(5),
+    projectId: 'mobile',
+    body: 'The agent prepares the upgrade. Check compatibility and request approval before merging.',
+  })
+  add('triage-owner', 'Incident triage', {
+    execution: 'Human-led',
+    autonomy: 'Retained',
+    nextStep: 'Ready to delegate',
+    target: when(7),
+    projectId: 'platform',
+  })
+  add('report-owner', 'Weekly delivery report', {
+    execution: 'AI-assisted',
+    autonomy: 'Retained',
+    nextStep: 'Consider automation',
+    target: when(9),
+  })
+  return rows
 }

@@ -4,8 +4,14 @@ use tokio::time::{timeout, Duration};
 
 // Commands can have separate process groups. Let Codex stop the active turn before
 // closing stdio, including when Axum drops the body halfway through an await.
+pub enum Event {
+    Protocol(Value),
+    Tool(Value),
+}
+
 pub struct Turn {
     cli: Option<Transport>,
+    pending_tool: Option<Value>,
     thread: String,
     id: String,
 }
@@ -14,12 +20,35 @@ impl Turn {
     pub fn new(cli: Transport, thread: &str, id: &str) -> Self {
         Self {
             cli: Some(cli),
+            pending_tool: None,
             thread: thread.into(),
             id: id.into(),
         }
     }
-    pub async fn next(&mut self) -> Result<Value> {
-        self.cli.as_mut().ok_or(INTERRUPTED)?.next().await
+    pub async fn next(&mut self, mcp: Option<&mut crate::mcp::Chat>) -> Result<Event> {
+        let cli = self.cli.as_mut().ok_or(INTERRUPTED)?;
+        let Some(chat) = mcp else {
+            return cli.next().await.map(Event::Protocol);
+        };
+        if let Some(event) = self.pending_tool.take() {
+            let (result, activity) = chat.call(&event["params"]).await?;
+            cli.send(json!({"id":event["id"],"result":result})).await?;
+            return Ok(Event::Tool(activity));
+        }
+        let event = cli.receive().await?;
+        if event.get("id").is_none() || event.get("method").is_none() {
+            return Ok(Event::Protocol(event));
+        }
+        let params = &event["params"];
+        if event["method"] != "item/tool/call"
+            || params["threadId"] != self.thread
+            || params["turnId"] != self.id
+        {
+            return Err(super::UNSAFE_SESSION);
+        }
+        let activity = chat.begin(params)?;
+        self.pending_tool = Some(event);
+        Ok(Event::Tool(activity))
     }
     pub fn finish(&mut self) {
         self.id.clear();

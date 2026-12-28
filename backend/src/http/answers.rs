@@ -4,6 +4,7 @@ use crate::{
     agents::{Agent, Session},
     codex::files,
     model::{Outcome, Problem, Space},
+    store::Role,
 };
 use axum::{
     body::Body,
@@ -21,7 +22,7 @@ use tokio::{
 static SLOTS: Semaphore = Semaphore::const_new(2);
 const TIMEOUT: &str = "The selected agent timed out. Please try again.";
 
-pub(super) async fn create(request: Request, space: Space) -> Outcome<Response> {
+pub(super) async fn create(request: Request, role: Role, space: Space) -> Outcome<Response> {
     let mut body = request::limited_json(request, 4_000_000).await?;
     let agent: Agent = body
         .as_object_mut()
@@ -34,6 +35,15 @@ pub(super) async fn create(request: Request, space: Space) -> Outcome<Response> 
     if agent != Agent::Codex && body.get("toolFiles").is_some() {
         return Err(Problem::invalid("Tools are available only with Codex."));
     }
+    let mcp = match body.as_object_mut().unwrap().remove("spanMcp") {
+        None | Some(Value::Bool(false)) => false,
+        Some(Value::Bool(true)) if agent == Agent::Codex && body.get("toolFiles").is_none() => true,
+        _ => {
+            return Err(Problem::invalid(
+                "Span MCP requires Codex with file Tools off.",
+            ))
+        }
+    };
     let input = body
         .as_object_mut()
         .unwrap()
@@ -45,9 +55,11 @@ pub(super) async fn create(request: Request, space: Space) -> Outcome<Response> 
     }
     let payload = agent::prompt(body)?;
     let seconds = if input.is_some() { 240 } else { 90 };
-    let name = match space {
-        Space::Example => "example",
-        Space::Personal => "personal",
+    let name = match (role, space) {
+        (Role::Manager, Space::Example) => "example",
+        (Role::Manager, Space::Personal) => "personal",
+        (Role::Contributor, Space::Example) => "ic-example",
+        (Role::Contributor, Space::Personal) => "ic",
     };
     let permit = SLOTS
         .try_acquire()
@@ -56,7 +68,7 @@ pub(super) async fn create(request: Request, space: Space) -> Outcome<Response> 
         let _permit = permit;
         let deadline=Instant::now()+Duration::from_secs(seconds);
         yield Ok::<_, Infallible>(line(json!({"status":"started"})));
-        let mut session = match timeout_at(deadline,Session::start(agent,payload,input,name)).await.unwrap_or(Err(TIMEOUT)) {
+        let mut session = match timeout_at(deadline,Session::start(agent,payload,input,name,mcp)).await.unwrap_or(Err(TIMEOUT)) {
             Ok(session) => session,
             Err(reason) => {
                 yield Ok(line(json!({"error":reason})));
@@ -92,6 +104,24 @@ fn line(event: Value) -> String {
 mod agent_tests {
     use super::*;
     #[tokio::test]
+    async fn span_mcp_requires_a_separate_codex_turn() {
+        for input in [
+            json!({"question":"test","spanMcp":true,"agent":"claude"}),
+            json!({"question":"test","spanMcp":true,"toolFiles":[]}),
+            json!({"question":"test","spanMcp":{"workspace":"personal"}}),
+        ] {
+            let request = Request::builder()
+                .header(header::CONTENT_TYPE, "application/json")
+                .body(Body::from(input.to_string()))
+                .unwrap();
+            assert!(matches!(
+                create(request, Role::Contributor, Space::Example).await,
+                Err(Problem(422, _))
+            ));
+        }
+    }
+
+    #[tokio::test]
     async fn validates_dispatch_before_opening_a_stream() {
         for id in ["codex", "claude", "gemini", "opencode", "/bin/sh"] {
             for tools in [false, true] {
@@ -104,7 +134,7 @@ mod agent_tests {
                     .body(Body::from(input.to_string()))
                     .unwrap();
                 // Drop before polling, so this dispatch test never starts a real CLI.
-                let result = create(req, Space::Personal).await;
+                let result = create(req, Role::Manager, Space::Personal).await;
                 if id == "/bin/sh" || tools && id != "codex" {
                     assert!(matches!(result, Err(Problem(422, _))));
                 } else {

@@ -109,5 +109,49 @@ export function sampleWork(today: string) {
     ['usage-time', 'Align reporting time zones'],
     ['usage-audit', 'Audit event coverage', -8, -8],
   ])
+  const labels: Record<string, string> = {
+    'pay-logs': 'Maintenance',
+    'pay-refunds': 'Feature',
+    'pay-token': 'Tech debt',
+    'ops-alerts': 'Technical debt',
+    'ops-trace': 'Bug',
+    'ops-backup': 'Maintenance',
+    'ops-dash': 'Feature',
+    'search-terms': 'Feature',
+    'search-typos': 'Bug',
+    'search-index': 'Maintenance',
+    'search-gold': 'Feature',
+    'mobile-form': 'Feature',
+    'mobile-events': 'Feature',
+    'usage-audit': 'Maintenance',
+  }
+  const priorities: Record<string, RecordItem['priority']> = {
+    'pay-logs': 'Urgent',
+    'pay-refunds': 'High',
+    'ops-alerts': 'High',
+    'ops-trace': 'Urgent',
+    'ops-backup': 'Medium',
+    'ops-dash': 'High',
+    'search-terms': 'High',
+    'search-typos': 'Medium',
+    'search-index': 'Low',
+    'mobile-form': 'Low',
+    'mobile-events': 'High',
+    'usage-audit': 'Medium',
+  }
+  for (const row of rows)
+    if (labels[row.id]) {
+      if (priorities[row.id]) row.priority = priorities[row.id]
+      row.labels = [labels[row.id]]
+      if (row.id === 'pay-logs') row.labels.push('span-example/payments#101')
+      if (row.id === 'search-gold') row.labels.push('span-example/search#105')
+      if (row.id === 'usage-audit') row.labels.push('span-example/events#112')
+      if (row.id === 'ops-alerts') row.labels.push('Off roadmap')
+      if (row.id === 'search-terms' || row.id === 'mobile-events') row.labels.push('On roadmap')
+    }
+  const upcoming = rows.find((r) => r.id === 'mobile-card')
+  if (upcoming) upcoming.status = 'Planned'
+  const blocked = rows.find((row) => row.id === 'pay-retries')
+  if (blocked) blocked.labels = ['Blocked', 'span-example/payments#201']
   return rows
 }

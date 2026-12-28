@@ -1,3 +1,8 @@
+import { RadialMap } from './design-system/RadialMap'
+import { ReorderList } from './design-system/ReorderList'
+import { KanbanBoard } from './design-system/KanbanBoard'
+import { ProcessSankey } from './design-system/home/ProcessSankey'
+import { processLayout } from './design-system/home/processFlow'
 import { DraftDialog } from './design-system/DraftDialog'
 import { useState } from 'react'
 import { Box, ClipboardList, Layers, PenLine, RotateCcw, Network } from 'lucide-react'
@@ -258,8 +263,31 @@ function WritingExample() {
     />
   )
 }
+const mapNodes = [
+  'Storefront',
+  'Search',
+  'Orders',
+  'Payments',
+  'Delivery',
+  'Accounts',
+  'Support',
+  'Review',
+].map((label, index) => ({
+  id: label,
+  label,
+  group: index < 4 ? 'Apps' : 'Teams',
+  branch: index < 4 ? 'Services' : 'Owners',
+  icon: index < 4 ? Box : Layers,
+  color: index < 4 ? '#b59bff' : '#74d9bd',
+}))
+const mapLinks = mapNodes.slice(1).map(({ id }, i) => ({ from: mapNodes[i].id, to: id }))
 function ConnectionExample() {
+  const [node, pick] = useState<string>()
+  const [priorities, prioritize] = useState(['Website', 'Mobile', 'Desktop'])
+  const [lane, setLane] = useState(0)
   const [selected, select] = useState('')
+  const [step, setStep] = useState('')
+  const [topic, setTopic] = useState('')
   const [route, selectRoute] = useState('')
   const sources = [
     {
@@ -327,6 +355,73 @@ function ConnectionExample() {
         selected={route}
         onSelect={(id) => selectRoute(id === route ? '' : id)}
       />
+      <ReorderList
+        label="Release priorities"
+        items={priorities}
+        itemLabel={(item) => item}
+        onMove={prioritize}
+      >
+        {(item, i, handle) => (
+          <div className="line">
+            {handle}
+            {i + 1}. {item}
+          </div>
+        )}
+      </ReorderList>
+      <KanbanBoard
+        label="Release board"
+        onMove={(_, to) => setLane(to)}
+        columns={['Backlog', 'Doing', 'Review', 'Done'].map((label, i) => ({
+          label,
+          icon: <Box />,
+          items:
+            lane === i
+              ? [
+                  {
+                    id: 'website',
+                    label: 'Website release',
+                    content: <Button onClick={() => setLane((lane + 1) % 4)}>Move website release</Button>,
+                  },
+                ]
+              : [],
+        }))}
+      />
+      <ProcessSankey
+        label="Release flow"
+        selected={step}
+        onSelect={setStep}
+        icons={[<PenLine />, <ClipboardList />, <Box />]}
+        layout={processLayout(
+          [
+            { label: 'Changes', color: '#9997f8' },
+            { label: 'Validation', color: '#7bb5e9' },
+            { label: 'Released', color: '#62c6ad' },
+          ],
+          [
+            { id: 'a', source: 'Web', steps: ['Validation', 'Released'] },
+            {
+              id: 'b',
+              source: 'Mobile',
+              steps: ['Validation'],
+              stop: { label: 'Pending', color: '#efb375' },
+            },
+          ],
+        )}
+      />
+      <ConnectionMap
+        label="Release checks"
+        hub={{ id: 'release', label: 'Release', icon: <Box /> }}
+        nodes={[
+          { id: 'tests', label: 'Tests', icon: <ClipboardList />, tone: 'positive' },
+          { id: 'docs', label: 'Documentation', icon: <PenLine />, tone: 'warning' },
+          { id: 'delivery', label: 'Delivery', icon: <Layers /> },
+        ]}
+        selected={topic}
+        onSelect={(id) => setTopic(id === 'release' || id === topic ? '' : id)}
+      />
+      <div id="radial-example" style={{ height: 480 }}>
+        <RadialMap nodes={mapNodes} links={mapLinks} selected={node} onSelect={pick} label="Release map" />
+      </div>
     </>
   )
 }

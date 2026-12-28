@@ -2,6 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { parseChart } from '../src/design-system/replies/chart.ts'
 import { parseComponent, fencedComponent } from '../src/design-system/replies/components.ts'
+import { toolSummary, groupSummary } from '../src/design-system/replies/toolSummary.ts'
 import { responseBlocks, parseResponse } from '../src/design-system/replies/response.ts'
 import { exampleResponse, chartExamples } from '../src/design-system/corner/resultExamples.ts'
 import { answerText } from '../src/shell/agentClient.ts'
@@ -74,4 +75,22 @@ test('file links resolve only to included files and support line references', as
   assert.deepEqual(locateFile(files, './export.ts#L1'), { index: 0, line: 1 })
   for (const href of ['../export.ts', '/export.ts', '%2e%2e/export.ts', 'missing.ts', 'file:///export.ts'])
     assert.equal(locateFile(files, href), undefined)
+})
+
+test('Space activity summarizes mixed tools and keeps failures and interruptions visible', () => {
+  const label = (name, args, extra = {}, streaming = false) =>
+    toolSummary({ name, arguments: JSON.stringify(args), status: 'completed', ...extra }, streaming)
+  const search = label('span_search', {}, { mcp_logo_host: 'Span' })
+  const read = label('span_get_record', {})
+  const edit = label('fileChange', { changes: [{ path: 'report.md' }] })
+  const command = label('shell', { command: "/bin/zsh -lc 'wc -l report.md'" })
+  const failed = label('shell', { command: 'false' }, { outcome: 'failed' })
+  assert.equal(edit.text, 'Edited report.md')
+  assert.equal(command.text, 'Ran wc -l report.md')
+  assert.equal(search.text, 'span_search · Completed')
+  assert.equal(groupSummary([search, read]), 'Ran 2 tools')
+  assert.equal(groupSummary([search, read, failed]), 'Ran 2 tools · 1 failed')
+  assert.equal(groupSummary([edit, edit, command, failed]), 'Edited 1 file, ran 1 command · 1 failed')
+  assert.equal(label('span_search', {}, { status: 'running' }, true).text, 'span_search · Running')
+  assert.match(label('span_search', {}, { status: 'running' }).text, /Stopped/)
 })

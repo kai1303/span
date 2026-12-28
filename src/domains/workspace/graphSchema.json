@@ -1,0 +1,195 @@
+{
+  "domains": {
+    "Organization": ["team", "department", "role", "responsibility"],
+    "Engineering": ["repository", "component", "api", "database", "environment"],
+    "Knowledge": ["topic", "concept", "question", "definition"],
+    "Communication": ["conversation", "channel", "message", "transcript"]
+  },
+  "relationships": [
+    {
+      "id": "alsoKnownAs",
+      "verb": "is also known as",
+      "aliases": ["is known as", "is abbreviated as", "is also called", "has alias"],
+      "from": [
+        "team",
+        "department",
+        "role",
+        "repository",
+        "component",
+        "api",
+        "database",
+        "environment",
+        "topic",
+        "concept"
+      ],
+      "to": [
+        "team",
+        "department",
+        "role",
+        "repository",
+        "component",
+        "api",
+        "database",
+        "environment",
+        "topic",
+        "concept"
+      ],
+      "sameType": true
+    },
+    {
+      "id": "memberOf",
+      "verb": "is a member of",
+      "aliases": ["belongs to", "is part of"],
+      "from": ["person", "stakeholder"],
+      "to": ["team", "department"]
+    },
+    {
+      "id": "partOf",
+      "verb": "is part of",
+      "aliases": ["belongs to"],
+      "from": ["team", "department"],
+      "to": ["department"]
+    },
+    {
+      "id": "holdsRole",
+      "verb": "holds the role of",
+      "aliases": ["serves as", "has role"],
+      "from": ["person", "stakeholder"],
+      "to": ["role"]
+    },
+    {
+      "id": "responsibleFor",
+      "verb": "is responsible for",
+      "aliases": ["is accountable for"],
+      "from": ["role", "team", "department", "person"],
+      "to": ["responsibility", "service", "project", "component", "api"]
+    },
+    {
+      "id": "maintains",
+      "verb": "maintains",
+      "aliases": ["maintain"],
+      "from": ["team", "department", "person", "role"],
+      "to": ["repository", "service", "component", "api", "database", "environment"]
+    },
+    {
+      "id": "implementedIn",
+      "verb": "is implemented in",
+      "aliases": ["lives in"],
+      "from": ["component", "api", "service"],
+      "to": ["repository"]
+    },
+    {
+      "id": "runsOn",
+      "verb": "runs on",
+      "aliases": ["runs in", "is deployed in"],
+      "from": ["component", "service", "api", "database"],
+      "to": ["environment"]
+    },
+    {
+      "id": "exposes",
+      "verb": "exposes",
+      "aliases": ["provides"],
+      "from": ["component", "service"],
+      "to": ["api"]
+    },
+    {
+      "id": "calls",
+      "verb": "calls",
+      "aliases": ["invokes", "consumes"],
+      "from": ["component", "service", "api"],
+      "to": ["api", "service"]
+    },
+    {
+      "id": "usesDatabase",
+      "verb": "uses",
+      "aliases": ["uses the database"],
+      "from": ["component", "service", "api"],
+      "to": ["database"]
+    },
+    {
+      "id": "contains",
+      "verb": "contains",
+      "aliases": ["includes"],
+      "from": ["repository", "service"],
+      "to": ["component"]
+    },
+    {
+      "id": "covers",
+      "verb": "covers",
+      "aliases": ["is about"],
+      "from": ["document", "conversation", "transcript", "meeting", "message"],
+      "to": ["topic", "concept"]
+    },
+    {
+      "id": "defines",
+      "verb": "defines",
+      "aliases": ["provides a definition of"],
+      "from": ["definition", "document"],
+      "to": ["concept", "topic"]
+    },
+    {
+      "id": "answers",
+      "verb": "answers",
+      "aliases": ["provides an answer to"],
+      "from": ["document", "definition", "message", "transcript", "decision"],
+      "to": ["question"]
+    },
+    {
+      "id": "concerns",
+      "verb": "concerns",
+      "aliases": ["relates to"],
+      "from": ["question", "concept"],
+      "to": ["topic", "concept", "service", "project", "api"]
+    },
+    {
+      "id": "discussedIn",
+      "verb": "was discussed in",
+      "aliases": ["is discussed in", "was discussed at"],
+      "from": ["project", "service", "decision", "incident", "api", "topic", "concept", "question"],
+      "to": ["meeting", "conversation", "transcript", "channel"]
+    },
+    {
+      "id": "mentionedIn",
+      "verb": "is mentioned in",
+      "aliases": ["was mentioned in"],
+      "from": ["*"],
+      "to": ["message", "conversation", "transcript", "document", "channel"]
+    },
+    {
+      "id": "postedIn",
+      "verb": "was posted in",
+      "aliases": ["is posted in", "took place in"],
+      "from": ["message", "conversation"],
+      "to": ["channel", "conversation"]
+    },
+    {
+      "id": "transcriptOf",
+      "verb": "is a transcript of",
+      "aliases": ["records"],
+      "from": ["transcript"],
+      "to": ["meeting", "conversation"]
+    },
+    {
+      "id": "motivatedBy",
+      "verb": "was motivated by",
+      "aliases": ["is motivated by"],
+      "from": ["decision", "project", "strategy"],
+      "to": ["incident", "risk", "question", "responsibility"]
+    },
+    {
+      "id": "conflictsWith",
+      "verb": "conflicts with",
+      "aliases": ["contradicts", "is incompatible with"],
+      "from": ["decision"],
+      "to": ["decision"]
+    },
+    {
+      "id": "supersedes",
+      "verb": "supersedes",
+      "aliases": ["replaces"],
+      "from": ["decision", "definition", "api"],
+      "to": ["decision", "definition", "api"],
+      "sameType": true
+    }
+  ]
+}

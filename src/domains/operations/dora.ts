@@ -39,14 +39,14 @@ export function dora(c: Catalog, from: string, days: number, team = '', service 
     if (
       d.environment !== 'Production' ||
       d.outcome === 'Pipeline failed' ||
+      d.at > c.now ||
       d.at < start ||
       d.at >= end ||
       (team && team !== c.team(row)) ||
       (service && service !== d.serviceId)
     )
       return []
-    const linked = c.byCause.get(row.id) ?? []
-    const { failed, restored } = failure(row, linked)
+    const { linked, failed, restored } = failure(row, c)
     const lead = d.committedAt != null ? d.at - d.committedAt : undefined
     const recovery = restored != null ? restored - d.at : undefined
     return [{ row, linked, lead, failed, recovery, rework: !!d.fixes }]

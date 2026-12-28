@@ -17,19 +17,33 @@ import { levels, skills } from './rubric'
 import { RatingEditor } from './RatingEditor'
 
 type Props = Pick<ViewProps, 'items' | 'person' | 'today' | 'drafts'> & {
+  requested?: string
+  pending: { quarter: string }[]
   review?: Review
   start: number
   close: () => void
   select: (quarter: string) => void
 }
 
-export function AssessmentDialog({ person, items, today, drafts, review, start, select, close }: Props) {
+export function AssessmentDialog({
+  person,
+  items,
+  today,
+  drafts,
+  review,
+  requested,
+  pending,
+  start,
+  select,
+  close,
+}: Props) {
   const history = person.skillReviews ?? []
   const periods = review ? [review.quarter] : availablePeriods(history, today)
   const [initial] = useState<Review>(
-    () => review ?? { quarter: periods[0], target: history[0]?.target ?? 0, ratings: {} },
+    () => review ?? { quarter: requested ?? periods[0], target: history[0]?.target ?? 0, ratings: {} },
   )
   const [draft, set] = useState(initial)
+  const independent = !!draft.submission || pending.some((r) => r.quarter === draft.quarter)
   const [index, pick] = useState(start)
   const skill = skills[index]
   const sources = evidenceOptions(items, person).map((r) => ({ value: r.id, label: evidenceLabel(r) }))
@@ -68,7 +82,7 @@ export function AssessmentDialog({ person, items, today, drafts, review, start, 
           <Select
             label="Assessment quarter"
             value={draft.quarter}
-            disabled={!!review}
+            disabled={!!review || !!requested || (changed && !!count)}
             options={periods.map((value) => ({ value, label: period(value) }))}
             onChange={(quarter) => set({ ...draft, quarter })}
           />
@@ -95,7 +109,12 @@ export function AssessmentDialog({ person, items, today, drafts, review, start, 
             return {
               value: id,
               label: i + 1 + '. ' + name,
-              shortcut: rating?.manager || rating?.self ? (rating.note.trim() ? '✓' : 'Add example') : '',
+              shortcut:
+                rating?.manager || rating?.self
+                  ? rating.note.trim() || (rating.selfNote && !rating.manager)
+                    ? '✓'
+                    : 'Add example'
+                  : '',
             }
           })}
           onChange={(id) => pick(skills.findIndex((s) => s.id === id))}
@@ -117,7 +136,15 @@ export function AssessmentDialog({ person, items, today, drafts, review, start, 
           <ChevronRight />
         </Button>
       </div>
+      {independent && (
+        <small>
+          {draft.submission
+            ? 'The submitted self-assessment is read-only.'
+            : 'Your ratings are private. Compare after both assessments are saved.'}
+        </small>
+      )}
       <RatingEditor
+        perspective={independent ? 'manager' : undefined}
         key={skill.id}
         skill={skill}
         target={draft.target}

@@ -1,7 +1,9 @@
 import { type ReactNode, useId } from 'react'
 import { motion } from 'motion/react'
 import {
+  ChartNoAxesCombined,
   ClipboardCheck,
+  KeyRound,
   LayoutDashboard,
   MessageSquareText,
   MessagesSquare,
@@ -13,6 +15,8 @@ import { useControlMotion } from '../../design-system/motion'
 import type { Drafts } from '../../editor/drafts'
 import type { DetailProps } from '../contracts'
 import { memberPath, memberTab, memberTabs, type MemberTab } from './memberRoutes'
+import { MemberInsights } from './intelligence/MemberInsights'
+import { MemberAccess } from './onboarding/MemberAccess'
 import { MemberOverview } from './MemberOverview'
 import { OneOnOnes } from './OneOnOnes'
 import { GrowthPage } from './growth/GrowthPage'
@@ -22,13 +26,21 @@ import { growthDirectory } from './growth/queries'
 
 const sectionIcons = {
   Overview: LayoutDashboard,
+  Insights: ChartNoAxesCombined,
   '1:1s': MessagesSquare,
   Growth: Sprout,
   Feedback: MessageSquareText,
   Reviews: ClipboardCheck,
+  Access: KeyRound,
 }
 
-type Props = DetailProps & { now: Date; drafts: Drafts; section?: string; children?: ReactNode }
+type Props = DetailProps & {
+  save: (row: DetailProps['item']) => Promise<void>
+  now: Date
+  drafts: Drafts
+  section?: string
+  children?: ReactNode
+}
 
 export function PersonDetail({ section, children, ...props }: Props) {
   const { item, items, create, edit, go, today } = props
@@ -46,7 +58,14 @@ export function PersonDetail({ section, children, ...props }: Props) {
         <div className="mp-bio">
           <h1>{item.title}</h1>
           <small>
-            {[item.role, level, item.cadence && '1:1 · ' + item.cadence].filter(Boolean).join(' · ')}
+            {[
+              item.role,
+              item.offboarding && (item.offboarding.completed ? 'Offboarded' : 'Offboarding'),
+              level,
+              item.cadence && '1:1 · ' + item.cadence,
+            ]
+              .filter(Boolean)
+              .join(' · ')}
           </small>
         </div>
         <div className="line end mp-actions">
@@ -93,6 +112,16 @@ export function PersonDetail({ section, children, ...props }: Props) {
           <MemberOverview {...props} {...{ data, select }}>
             {children}
           </MemberOverview>
+        ) : tab === 'Insights' ? (
+          <MemberInsights key={item.id} {...props} />
+        ) : tab === 'Access' ? (
+          <MemberAccess
+            key={item.id}
+            person={item}
+            people={items.filter((p) => p.kind === 'person')}
+            today={today}
+            save={props.save}
+          />
         ) : tab === '1:1s' ? (
           <OneOnOnes {...props} />
         ) : (

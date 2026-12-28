@@ -1,0 +1,130 @@
+.bm-panel {
+  container-type: inline-size;
+  font-size: 13px;
+}
+.bm-panel .ins-head,
+.bm-controls {
+  flex-wrap: wrap;
+}
+.bm-controls {
+  gap: 6px;
+  margin: 10px 0;
+}
+.bm-controls > button {
+  max-width: min(235px, 100%);
+}
+.bm-panel p,
+.bm-controls small {
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.5;
+}
+.bm-panel p {
+  margin-top: 10px;
+}
+.bm-scroll {
+  max-height: 465px;
+  overflow: auto;
+}
+.bm-panel .cr-list {
+  max-height: 310px;
+  overflow: auto;
+}
+.bm-pair {
+  display: grid;
+  gap: 2px;
+}
+.bm-pair button {
+  border-radius: 5px;
+  text-align: center;
+  min-height: 24px;
+  font-variant-numeric: tabular-nums;
+}
+.bm-value {
+  display: grid;
+  place-items: center;
+  align-content: center;
+  color: var(--text);
+  padding: 4px 1px;
+  line-height: 18px;
+}
+.bm-pair small,
+.bm-pair .bm-prior {
+  font-size: 12px;
+  color: var(--muted);
+}
+.bm-pair button:is(:hover:enabled, [aria-pressed='true']) {
+  box-shadow: inset 0 0 0 1px var(--link);
+  color: var(--text);
+}
+.bm-panel .bm-more {
+  display: none;
+}
+@container (min-width: 581px) {
+  .bm-scroll .ds-table thead th {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    padding-inline: 3px;
+  }
+  .bm-scroll .ds-table th:first-child {
+    width: 21%;
+    padding-left: 8px;
+  }
+  .bm-scroll .ds-table th:not(:first-child) {
+    text-align: center;
+  }
+  .bm-scroll .ds-table td {
+    padding: 4px 2px;
+  }
+  .bm-scroll .ds-table tbody tr:first-child th {
+    color: var(--text);
+    font-weight: 580;
+  }
+}
+@container (max-width: 580px) {
+  .bm-panel .ins-head .ds-switcher,
+  .bm-controls small {
+    margin-left: 0;
+  }
+  .bm-scroll {
+    max-height: none;
+  }
+  .bm-panel .bm-more {
+    display: flex;
+    margin: 4px auto;
+  }
+  .bm-scroll[data-expanded='false'] tbody tr:nth-child(n + 4) {
+    display: none;
+  }
+  .bm-scroll .ds-table tbody tr {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 5px;
+  }
+  .bm-scroll .ds-table tbody th {
+    grid-column: 1 / -1;
+    font-weight: 550;
+    color: var(--text);
+  }
+  .bm-scroll .ds-table tbody td {
+    grid-template-columns: minmax(0, 1fr);
+    text-align: center;
+    padding: 0;
+    font-size: 12px;
+    gap: 2px;
+    align-content: start;
+  }
+  .bm-scroll .ds-table .bm-pair {
+    grid-column: 1;
+    width: 100%;
+  }
+  .bm-panel .ins-drill .line {
+    flex-wrap: wrap;
+  }
+}
+@container (max-width: 305px) {
+  .bm-scroll .ds-table tbody tr {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}

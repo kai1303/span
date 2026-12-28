@@ -10,7 +10,15 @@ export function menuKeys() {
 }
 
 export const projectKeys = ['G', 'then', 'P'] as const
-const shortcuts = { ...createKeys, projects: projectKeys }
+export const inboxKeys = ['G', 'then', 'I'] as const
+export const taskKeys = ['O', 'then', 'I'] as const
+const shortcuts = {
+  workspaceSearch: ['/'],
+  quickTask: taskKeys,
+  ...createKeys,
+  projects: projectKeys,
+  inbox: inboxKeys,
+}
 type Action = keyof typeof shortcuts
 const actions = Object.keys(shortcuts) as Action[]
 
@@ -43,7 +51,9 @@ export function shortcutBlocked(e: KeyboardEvent) {
   return (
     e.defaultPrevented ||
     e.isComposing ||
-    !!document.querySelector('dialog:modal, :popover-open:not([role=tooltip], [aria-modal=false])') ||
+    !!document.querySelector(
+      'dialog:modal, :popover-open:not([inert], [role=tooltip], [aria-modal=false])',
+    ) ||
     (e.target instanceof HTMLElement &&
       !!e.target.closest('dialog,input,select,textarea,[contenteditable],[role=menu],[popover]'))
   )

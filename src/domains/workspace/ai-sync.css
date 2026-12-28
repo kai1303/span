@@ -190,3 +190,8 @@
     transition: none;
   }
 }
+
+.ai-sync:has([aria-label="Knowledge"][role="tabpanel"]) {
+  height: auto;
+  max-height: min(584px, 69dvh);
+}

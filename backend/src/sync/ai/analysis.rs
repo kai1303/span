@@ -221,16 +221,7 @@ impl Evidence {
             |focus| format!("{QUESTION}\n{focus}"),
         );
         let input = json!({"question":question,"context":{"records":self.records}});
-        let mut session = Session::start(agent, input, None, "personal").await?;
-        let mut text = String::new();
-        while let Some(chunk) = session.next_event().await? {
-            if let Some(delta) = chunk["text"].as_str() {
-                text.push_str(delta)
-            }
-            if text.len() > 24000 {
-                return Err(BAD);
-            }
-        }
+        let text = run_agent(agent, input).await?;
         self.decode(&text)
     }
 
@@ -251,6 +242,20 @@ impl Evidence {
         }
         self.decode(r#"[{"kind":"Action","title":"Review release","detail":"Approval needed.","evidence":[1]}]"#)
     }
+}
+
+pub(super) async fn run_agent(agent: Agent, input: Value) -> Result<String> {
+    let mut session = Session::start(agent, input, None, "personal", false).await?;
+    let mut text = String::new();
+    while let Some(chunk) = session.next_event().await? {
+        if let Some(delta) = chunk["text"].as_str() {
+            text.push_str(delta)
+        }
+        if text.len() > 24000 {
+            return Err(BAD);
+        }
+    }
+    Ok(text)
 }
 
 #[cfg(test)]

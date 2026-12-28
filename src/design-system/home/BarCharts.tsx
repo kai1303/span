@@ -1,7 +1,16 @@
 import { useInView } from 'motion/react'
 import { memo, useMemo, useRef, useState } from 'react'
-import { Bar, BarChart, CartesianGrid, ResponsiveContainer, XAxis, YAxis, Legend } from 'recharts'
-import { barPath, AnimatedBar, BarReadout, type BarData } from './BarParts'
+import {
+  Bar,
+  BarChart,
+  ReferenceLine,
+  CartesianGrid,
+  ResponsiveContainer,
+  XAxis,
+  YAxis,
+  Legend,
+} from 'recharts'
+import { barTotal, barPath, AnimatedBar, BarReadout, type BarData } from './BarParts'
 import { color, number, blank, type Props, type Point } from './chartTheme'
 const axis = {
   tickLine: false,
@@ -18,9 +27,18 @@ export const StackedBarChart = memo(function StackedBarChart({
   unit = '',
   height = 225,
   integers = false,
+  percent = false,
+  summary,
+  baseline,
   onSelect,
 }: Props &
-  BarData & { height?: number; integers?: boolean; onSelect?: (index: number, key: string) => void }) {
+  BarData & {
+    baseline?: number
+    height?: number
+    integers?: boolean
+    percent?: boolean
+    onSelect?: (index: number, key: string) => void
+  }) {
   const chart = useRef<HTMLDivElement>(null)
   const inView = useInView(chart, { once: true })
   const [hidden, hide] = useState<string[]>([])
@@ -33,14 +51,25 @@ export const StackedBarChart = memo(function StackedBarChart({
   // A stable dataKey lets Motion resize existing segments instead of remounting on every render.
   const columns = useMemo(
     () =>
-      data.map((row) => ({
-        label: row.label,
-        values: series.map((s) => (hidden.includes(s.key) ? 0 : (row.values[s.key] ?? 0))),
-      })),
-    [data, series, hidden],
+      data.map((row) => {
+        // Keep the full denominator even when a series is hidden.
+        const total = percent ? barTotal(row.values, series) : 0
+        const values = series.map((s) => {
+          const value = hidden.includes(s.key) ? 0 : (row.values[s.key] ?? 0)
+          return percent ? (total ? (100 * value) / total : 0) : value
+        })
+        return { label: row.label, values }
+      }),
+    [data, series, hidden, percent],
   )
   if (!data.length || !series.length) return blank
-  const peak = integers ? Math.max(1, ...columns.map((row) => row.values.reduce((sum, n) => sum + n, 0))) : 0
+  const peak = integers
+    ? Math.max(
+        1,
+        Math.ceil(baseline ?? 0),
+        ...columns.map((row) => row.values.reduce((sum, n) => sum + n, 0)),
+      )
+    : 0
   return (
     <div ref={chart} className="hm-chart" role="group" aria-label={label}>
       <ResponsiveContainer height={height} width="100%" minWidth={0}>
@@ -49,13 +78,35 @@ export const StackedBarChart = memo(function StackedBarChart({
           <XAxis {...axis} dataKey="label" minTickGap={16} />
           <YAxis
             {...axis}
-            width={38}
+            width={percent ? 48 : 38}
+            domain={percent ? [0, 100] : undefined}
+            allowDataOverflow={percent}
+            ticks={percent ? [0, 25, 50, 75, 100] : undefined}
             allowDecimals={!integers}
             tickCount={integers ? Math.min(5, peak + 1) : 5}
-            tickFormatter={(v) => number(v) + unit}
+            tickFormatter={(v) => number(v) + (percent ? '%' : unit)}
           />
+          {baseline != null && (
+            <ReferenceLine
+              y={baseline}
+              ifOverflow="extendDomain"
+              stroke="var(--secondary)"
+              strokeDasharray="5 4"
+              strokeWidth={1.5}
+            />
+          )}
           <Legend
-            content={<BarReadout data={data} series={series} hidden={hidden} unit={unit} toggle={toggle} />}
+            content={
+              <BarReadout
+                percent={percent}
+                summary={summary}
+                data={data}
+                series={series}
+                hidden={hidden}
+                unit={unit}
+                toggle={toggle}
+              />
+            }
           />
           {series.map((s, i) => (
             <Bar

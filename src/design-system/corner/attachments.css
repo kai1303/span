@@ -84,7 +84,8 @@ img.cp-file-thumb {
   min-width: 0;
 }
 .cp-message .cp-file-list {
-  margin: 2px -5px;
+  width: 100%;
+  padding: 4px 5px;
   max-height: 220px;
 }
 .cp-log:has(.cp-file-list) {

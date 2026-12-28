@@ -1,3 +1,4 @@
+import { ReferencedEntities } from './AgentEntityCard'
 import { ReplyLink } from './ResultLink'
 import { type ReactNode, createContext, useContext } from 'react'
 import Markdown from 'react-markdown'
@@ -28,6 +29,10 @@ function Body({ text }: { text: string }) {
 export function ResponseComponent({ component: c }: { component: AgentComponent }) {
   const editActions = useContext(EditActions)
   switch (c.type) {
+    case 'entity':
+      return <ReferencedEntities hrefs={[c.href]} />
+    case 'entities':
+      return <ReferencedEntities hrefs={c.hrefs} />
     case 'client_defined_widget':
       return <AgentChart source={c} />
     case 'data_table':

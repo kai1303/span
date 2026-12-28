@@ -1,0 +1,75 @@
+.im-moves {
+  min-width: 0;
+  container-type: inline-size;
+}
+.im-moves[data-compact] {
+  margin-top: 14px;
+  padding: 10px 16px;
+  background: var(--surface);
+  border-color: var(--edge);
+}
+.im-moves .ins-head {
+  flex-wrap: wrap;
+}
+.im-move + .im-move {
+  border-top: var(--hairline) solid var(--stroke);
+}
+.im-signal {
+  display: grid;
+  width: calc(100% + 12px);
+  grid-template-columns: auto minmax(0, 1fr) auto auto;
+  align-items: center;
+  text-align: left;
+  gap: 10px;
+  margin: 0 -6px;
+  padding: 9px 6px;
+  border-radius: 6px;
+  color: var(--secondary);
+}
+.im-signal:hover,
+.im-signal[aria-expanded='true'] {
+  background: var(--subtle);
+}
+.im-signal strong {
+  color: var(--text);
+  font-weight: 520;
+  font-size: 13px;
+}
+.im-signal small {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.im-signal > [data-kind] {
+  color: var(--accent-icon);
+}
+.im-signal [data-kind='risks'] {
+  color: var(--negative);
+}
+.im-signal [data-kind='deadlines'],
+.im-signal [data-kind='overdue'] {
+  color: var(--warning);
+}
+.im-signal > svg:last-child {
+  color: var(--muted);
+}
+.im-action {
+  padding: 10px 0 14px;
+}
+.im-action p {
+  color: var(--secondary);
+  font-size: 13px;
+  line-height: 1.55;
+  margin: 0 0 10px;
+}
+.im-action .line {
+  flex-wrap: wrap;
+}
+.im-move .ins-drill .cr-list {
+  max-height: 280px;
+  overflow: auto;
+}
+@container (max-width:510px) {
+  .im-signal {
+    gap: 6px;
+  }
+}

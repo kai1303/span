@@ -27,7 +27,10 @@ export function MemberRow({ member, open, go, today, manage }: RowProps) {
           <Initials name={person.title} />
           <span>
             {person.title}
-            <small>{person.role || 'Team member'}</small>
+            <small>
+              {person.role || 'Team member'}
+              {person.offboarding && ' · Offboarding'}
+            </small>
           </span>
         </Button>
       </th>

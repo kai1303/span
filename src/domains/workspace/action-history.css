@@ -1,0 +1,81 @@
+.action-summary {
+  flex-wrap: wrap;
+  gap: 4px;
+  margin: 0 0 6px;
+}
+.action-summary button {
+  font-size: 12px;
+  color: var(--muted);
+}
+.action-summary .action-follow {
+  max-width: 100%;
+  min-width: 0;
+  flex: 1 1 160px;
+  justify-content: flex-start;
+}
+.action-follow span:first-child,
+.action-history [data-state='Follow up'] {
+  color: var(--warning);
+  white-space: nowrap;
+}
+.action-history {
+  display: grid;
+  gap: 10px;
+  font-size: 13px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+.action-history article {
+  display: grid;
+  gap: 5px;
+  padding: 12px 0;
+  border-top: 1px solid var(--stroke);
+}
+.action-history strong {
+  font-weight: 550;
+}
+.action-history small {
+  color: var(--muted);
+}
+.action-history .line {
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.action-history [data-state='Resolved'] {
+  color: var(--positive);
+}
+.action-summary svg,
+.action-history svg {
+  width: 14px;
+  height: 14px;
+}
+
+.action-learning button {
+  height: auto;
+  white-space: normal;
+  text-align: left;
+  font-size: 12px;
+}
+.action-learning p {
+  margin: 4px 0 10px;
+  color: var(--secondary);
+}
+.action-learning > div {
+  padding: 8px 6px 0;
+}
+
+.learning-accuracy {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(110px, 100%), 1fr));
+  gap: 8px;
+  margin: 8px 0;
+}
+.learning-accuracy dt {
+  color: var(--muted);
+  font-size: 12px;
+}
+.learning-accuracy dd {
+  margin: 0;
+  font-size: 15px;
+  font-variant-numeric: tabular-nums;
+}

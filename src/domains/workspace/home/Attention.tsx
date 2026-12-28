@@ -7,13 +7,14 @@ import {
   CircleAlert,
   Clock3,
   GitPullRequest,
+  ListTodo,
   TriangleAlert,
 } from 'lucide-react'
 import { Button, Collapse, Tooltip } from '../../../design-system/primitives'
 import type { Kind } from '../../../workspace'
 import type { SummaryProps } from '../../contracts'
+import type { ContributorWork } from '../contributor'
 import { attention } from '../domain'
-import { unresolved } from '../../delivery/domain'
 import { Panel, dayLabel } from './Panel'
 
 const limit = 6
@@ -23,10 +24,18 @@ const icons: Partial<Record<Kind, typeof Clock3>> = {
   decision: GitPullRequest,
 }
 
-export function Attention({ items, today, create, open }: SummaryProps) {
+export function Attention({
+  items,
+  today,
+  create,
+  open,
+  go,
+  work,
+}: SummaryProps & { work?: ContributorWork }) {
   const rowProps = useRecordRows()
   const [expanded, expand] = useState(false)
-  const queue = attention(items, today).filter(({ r }) => r.kind !== 'risk' || unresolved(r, items))
+  const queue = work?.queue ?? attention(items, today)
+  const tasksOnly = !!work
   const lookup = new Map(items.map((i) => [i.id, i.title]))
   const render = ({ r, rank, label }: (typeof queue)[number]) => {
     const Icon = rank === 0 ? AlarmClock : (icons[r.kind] ?? Clock3)
@@ -52,12 +61,13 @@ export function Attention({ items, today, create, open }: SummaryProps) {
   }
   return (
     <Panel
-      title="Needs attention"
-      icon={CircleAlert}
+      title={tasksOnly ? 'Open tasks' : 'Needs attention'}
+      onOpen={tasksOnly ? () => go('tasks') : undefined}
+      icon={tasksOnly ? ListTodo : CircleAlert}
       count={queue.length}
       action="New task"
       onAdd={() => create('issue', { target: today })}
-      empty="No overdue work or upcoming deadlines."
+      empty={tasksOnly ? 'No open tasks.' : 'No overdue work or upcoming deadlines.'}
     >
       {queue.slice(0, limit).map(render)}
       <Collapse open={expanded && queue.length > limit} className="eh-extra">

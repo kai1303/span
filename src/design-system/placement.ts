@@ -1,5 +1,5 @@
 export type Point = { x: number; y: number }
-export type Placement = 'start' | 'end' | 'tooltip' | 'submenu' | Point
+export type Placement = 'start' | 'end' | 'tooltip' | 'tooltip-side' | 'submenu' | Point
 type Size = { width: number; height: number }
 
 // All measurements are viewport-relative because popovers live in the browser's top layer.
@@ -16,6 +16,10 @@ export function positionLayer(
   if (typeof placement === 'object') {
     x = placement.x
     y = placement.y
+  } else if (placement === 'tooltip-side') {
+    x = anchor.right + 8
+    if (x > right && anchor.left > viewport.width - anchor.right) x = anchor.left - panel.width - 8
+    y = (anchor.top + anchor.bottom - panel.height) / 2
   } else if (placement === 'submenu') {
     x = anchor.right + 4
     if (x > right && anchor.left > viewport.width - anchor.right) x = anchor.left - panel.width - 4

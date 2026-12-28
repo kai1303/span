@@ -1,5 +1,5 @@
 import { CalendarDays, History, Plus } from 'lucide-react'
-import { Button, Panel } from '../../../design-system/primitives'
+import { Anchor, Button, Panel } from '../../../design-system/primitives'
 import { shortDate } from '../../../collections/labels'
 import type { RecordItem } from '../../../workspace'
 import { evidenceLabel, reviewFields, sections } from './notes'
@@ -65,6 +65,16 @@ function Review({ item, past, open, edit, items, today }: ViewProps & { item: Re
               <small>{h}</small>
               {h === 'Supporting evidence' ? (
                 evidence.split('\n').map((line, i) => {
+                  const pull =
+                    /^- \[([^\[\]]+)\]\((https:\/\/github\.com\/[a-zA-Z0-9-]+\/[\w.-]+\/pull\/\d+)\)$/.exec(
+                      line,
+                    )
+                  if (pull)
+                    return (
+                      <Anchor key={i} href={pull[2]} target="_blank" rel="noreferrer">
+                        {pull[1]}
+                      </Anchor>
+                    )
                   const source = sources.find((r) => line.endsWith('/' + encodeURIComponent(r.id) + ')'))
                   return source ? (
                     <Button key={i} data-record-link={source.id} onClick={() => open(source)}>

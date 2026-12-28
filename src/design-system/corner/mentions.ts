@@ -66,7 +66,7 @@ export function matchingMentions(items: readonly AgentContext[], query: string) 
   const words = query.toLowerCase().trim().split(/\s+/)
   return items
     .filter((item) => {
-      const name = [item.id, item.title, item.mention].join(' ').toLowerCase()
+      const name = [item.id, item.title, item.mention, item.keywords].join(' ').toLowerCase()
       return words.every((word) => name.includes(word))
     })
     .slice(0, 12)

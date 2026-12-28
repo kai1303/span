@@ -65,7 +65,7 @@ export function sampleOperations(today: string, existing: RecordItem[]) {
         teamName,
         tier,
         dependencies: deps.map((x) => 'ops-' + x),
-        repository: 'https://example.org/repos/' + key,
+        repository: 'https://github.com/span-example/' + key,
         runbook: 'https://example.org/runbooks/' + key,
       },
     })

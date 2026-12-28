@@ -1,4 +1,4 @@
-import { useState, type CSSProperties } from 'react'
+import { useState, type CSSProperties, type ReactNode } from 'react'
 import { CalendarDays, ChevronLeft, ChevronRight, CheckSquare, Search, Video } from 'lucide-react'
 import { motion } from 'motion/react'
 import { Button, Input, Select, Tooltip } from './primitives'
@@ -10,7 +10,12 @@ import { parseDay } from './dates'
 import './calendar-views.css'
 const dateLabel = (date: string) =>
   parseDay(date).toLocaleDateString('en-US', { weekday: 'long', month: 'short', day: 'numeric' })
-type Props = { events: CalendarEntry[]; today: string; open: (id: string) => void }
+type Props = {
+  events: CalendarEntry[]
+  today: string
+  open: (id: string) => void
+  children?: (visible: CalendarEntry[], filters: string[]) => ReactNode
+}
 type CardProps = { event: CalendarEntry; open: Props['open']; compact?: boolean; style?: CSSProperties }
 export function EventCard({ event, open, compact, style }: CardProps) {
   const { interactive } = useControlMotion()
@@ -59,6 +64,7 @@ export function AgendaList({
   today,
   open,
   dayOnly = false,
+  children,
   now,
 }: { dayOnly?: boolean; now?: Date } & Props) {
   const [query, search] = useState('')
@@ -99,6 +105,10 @@ export function AgendaList({
   const options = (values: string[]) => values.map((value) => ({ value, label: value }))
   return (
     <div className="ec-agenda">
+      {children?.(
+        list.flatMap(([, rows]) => rows),
+        [range, source, ...(query.trim() ? ['Search applied'] : [])],
+      )}
       {!dayOnly && (
         <div className="line ec-filters">
           <div className="line ec-search">
@@ -154,7 +164,7 @@ export function AgendaList({
   )
 }
 type WeekProps = Props & { day: string; pick: (day: string) => void; now: Date }
-export function WeekCalendar({ events, today, day, pick, open, now }: WeekProps) {
+export function WeekCalendar({ events, today, day, pick, open, now, children }: WeekProps) {
   const { week, days, ref, gestures, turn, direction } = useWeekNavigation(day, pick)
   const { reduced, transition } = useControlMotion()
   const hourHeight = 94
@@ -184,6 +194,7 @@ export function WeekCalendar({ events, today, day, pick, open, now }: WeekProps)
       role="region"
       aria-label="Weekly calendar. Swipe or use the left and right arrow keys to change weeks."
     >
+      {children?.(columns.flatMap(ordered), [days[0] + ' – ' + days.at(-1)])}
       <div className="line ec-range">
         <CalendarDays />
         <strong aria-live="polite" aria-atomic="true">

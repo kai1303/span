@@ -1,0 +1,63 @@
+.hi-offer {
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+.hi-offer-title {
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+.hi-offer-title strong,
+.hi-negotiation h4 {
+  font-weight: 550;
+}
+.hi-offer-dates,
+.hi-offer-terms {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(190px, 100%), 1fr));
+  gap: 10px;
+  margin: 0;
+}
+.hi-offer-terms > div:first-child {
+  grid-column: 1/-1;
+}
+.hi-offer-terms dt,
+.hi-negotiation time,
+.hi-negotiation p {
+  color: var(--muted);
+  font-size: 12px;
+}
+.hi-offer-terms dd,
+.hi-negotiation p {
+  margin: 3px 0 0;
+}
+.hi-offer-terms dd[data-late='true'] {
+  color: var(--warning);
+}
+.hi-offer-actions .quiet {
+  margin-right: auto;
+}
+.hi-negotiation {
+  border-top: var(--hairline) solid var(--overlay-edge);
+  padding-top: 12px;
+}
+.hi-negotiation h4,
+.hi-negotiation ol {
+  margin: 0;
+  padding: 0;
+}
+.hi-negotiation li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  column-gap: 8px;
+  padding-top: 12px;
+}
+.hi-negotiation p {
+  grid-column: 1/-1;
+  white-space: pre-wrap;
+}
+@container (max-width: 415px) {
+  .hi-offer-actions .quiet {
+    flex-basis: 100%;
+    justify-content: flex-start;
+  }
+}

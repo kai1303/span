@@ -43,7 +43,14 @@ export function DetailMeta({ item }: { item: RecordItem }) {
       {item.category && <span>{item.category}</span>}
       {item.health && item.kind !== 'project' && <span>{item.health}</span>}
       {date && <span>{date}</span>}
-      {item.target && <span>Due {item.target}</span>}
+      {item.execution && <span>{item.execution}</span>}
+      {item.autonomy && <span>{item.autonomy}</span>}
+      {item.nextStep && <span>{item.nextStep}</span>}
+      {item.target && (
+        <span>
+          {item.kind === 'delegation' ? 'Review' : 'Due'} {item.target}
+        </span>
+      )}
       {item.focusDate && (
         <span>
           Focus · {item.focusDate} {item.focusTime}

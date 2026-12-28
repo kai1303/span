@@ -34,6 +34,13 @@ impl Reads {
 #[tool_router]
 impl Reads {
     #[tool(
+        description = "Read selected Span document excerpts",
+        annotations(read_only_hint = true)
+    )]
+    async fn documents(&self) -> String {
+        self.read("documents").await
+    }
+    #[tool(
         description = "Read the selected Gmail label",
         annotations(read_only_hint = true)
     )]
@@ -135,7 +142,7 @@ pub(super) async fn collect(
     calendar_details: bool,
 ) -> super::Result<Vec<(String, std::result::Result<Vec<Row>, String>)>> {
     let mut tool_router = Reads::tool_router();
-    for id in APPS {
+    for id in APPS.into_iter().chain(["documents"]) {
         if !selected.contains_key(id) {
             tool_router.remove_route(id)
         }
@@ -155,7 +162,7 @@ pub(super) async fn collect(
     let mut tasks = tokio::task::JoinSet::new();
     for tool in tools {
         let name = tool.name.to_string();
-        if !APPS.contains(&name.as_str())
+        if !(APPS.contains(&name.as_str()) || name == "documents")
             || !tool
                 .annotations
                 .is_some_and(|a| a.read_only_hint == Some(true))

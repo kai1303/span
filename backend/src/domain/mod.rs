@@ -1,10 +1,19 @@
+pub mod actions;
 pub mod activity;
+mod hiring;
 mod lifecycle;
 mod links;
+pub mod notifications;
+mod offboarding;
+mod onboarding;
 mod operations;
+pub mod ownership;
 mod policies;
+pub mod provisioning;
+pub mod scenario;
 mod schema;
-mod skills;
+pub mod search;
+pub(crate) mod skills;
 
 use crate::model::{Outcome, Problem, Workspace};
 use chrono::Local;
@@ -35,8 +44,24 @@ pub fn change(
     let prior = position.map(|i| &data.items[i]);
     let mut row = match (method, position) {
         ("DELETE", Some(i)) => {
+            if data
+                .items
+                .iter()
+                .any(|r| r["offboarding"]["owner"] == data.items[i]["id"])
+            {
+                return Err(Problem::invalid("This person owns an offboarding plan. Keep their profile for the departure history."));
+            }
+            if data.items[i].get("offboarding").is_some()
+                && data.items[i]["offboarding"]["completed"] == ""
+            {
+                return Err(Problem::invalid(
+                    "Complete or cancel offboarding before deleting this profile.",
+                ));
+            }
+            hiring::allow_delete(&data.items, &data.items[i])?;
             operations::allow_delete(&data.items, field(&data.items[i], "id"))?;
             let removed = data.items.remove(i);
+            data.notification_reads.remove(field(&removed, "id"));
             for row in &mut data.items {
                 links::unlink(row, field(&removed, "id"))
             }
@@ -57,11 +82,14 @@ pub fn change(
             "The identifier and resource type cannot change.".into(),
         ));
     }
+    onboarding::check_change(&row, prior)?;
+    offboarding::check_change(&row, prior)?;
+    let member = hiring::handoff(&mut row, prior, &data.items)?;
     let existing = data
         .items
         .iter()
         .filter(|r| !id.is_some_and(|id| r["id"] == id));
-    let index = Links::build(existing.chain([&row]))?;
+    let index = Links::build(existing.chain([&row]).chain(member.iter()))?;
     policies::check(&row)?;
     if let Some(team) = index.check(&row)? {
         row["team"] = team.into()
@@ -79,6 +107,9 @@ pub fn change(
     }
     if matches!(kind, "meeting" | "growth") {
         skills::remove_unrelated(&mut data.items, &row);
+    }
+    if let Some(person) = member {
+        data.items.push(person);
     }
     data.items.insert(0, row);
     Ok(())

@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from 'react'
-import { ArrowLeft, ArrowUpRight, ChartNoAxesCombined, Menu, Pencil, Plus, Rocket, Siren } from 'lucide-react'
+import { ArrowLeft, ArrowUpRight, Menu, Pencil, Plus, Rocket, Siren } from 'lucide-react'
 import { motion } from 'motion/react'
 import { Anchor, Button, Panel } from '../../design-system/primitives'
 import { useControlMotion } from '../../design-system/motion'
@@ -7,40 +7,66 @@ import type { DetailProps } from '../contracts'
 import { names, type RecordItem } from '../../workspace'
 import { catalog, state, failure, type Release } from './catalog'
 import { duration, serviceId, timestamp } from './domain'
-import { Rows, Status } from './Operations'
+import { ReleaseTimeline } from './ReleaseTimeline'
+import { ServiceWorkspace } from './ServiceWorkspace'
+import { Rows, Status } from './Rows'
 
 type Props = DetailProps & {
+  serviceQuery?: string
   now: Date
   back: () => void
   show: () => void
   save: (r: RecordItem) => Promise<void>
   children: ReactNode
 }
-export function OperationsDetail({
-  item: r,
-  items,
-  now,
-  open,
-  create,
-  edit,
-  back,
-  show,
-  save,
-  children,
-}: Props) {
+export function OperationsDetail(props: Props) {
+  const { item: r, items, now, open, create, edit, back, show, save, children } = props
   const { reveal } = useControlMotion()
   const [busy, wait] = useState(false)
   const [error, fail] = useState('')
-  const c = catalog(items)
-  const { service: s, deployment: d, incident: i } = r
+  const c = catalog(items, now.getTime())
+  const { deployment: d, incident: i } = r
   const event = d ?? i
   const id = serviceId(r)
   const service = c.byId.get(id)!
-  const releases = c.deployments.filter((x) =>
-    s ? x.deployment.serviceId === id : x.id === i?.causedBy || x.deployment.fixes === r.id,
+  const header = (
+    <header className="topbar line em-head">
+      <Button variant="quiet" className="mobile" aria-label="Open navigation" onClick={show}>
+        <Menu />
+      </Button>
+      <Button variant="quiet" aria-label="Go back" onClick={back}>
+        <ArrowLeft />
+      </Button>
+      <Anchor href="#/services">Service catalog</Anchor>
+      {!r.service && (
+        <>
+          {' '}
+          /{' '}
+          <Anchor className="clip" href={'#/services/' + id}>
+            {service.title}
+          </Anchor>
+        </>
+      )}
+      / <span className="clip">{r.title}</span>
+      <Button variant="pill" className="end" onClick={() => edit(r)}>
+        <Pencil />
+        Edit {names[r.kind]}
+      </Button>
+    </header>
   )
-  const incidents = c.incidents.filter((x) =>
-    s ? x.incident.serviceId === id : x.id === d?.fixes || x.incident.causedBy === r.id,
+  if (r.service)
+    return (
+      <>
+        {header}
+        <ServiceWorkspace {...props} c={c} service={{ ...r, service: r.service }} />
+      </>
+    )
+  const releases = c.deployments.filter(
+    (x) =>
+      x.id === i?.causedBy || (x.deployment.fixes === r.id && x.deployment.outcome !== 'Pipeline failed'),
+  )
+  const incidents = c.incidents.filter(
+    (x) => (x.id === d?.fixes && d?.outcome !== 'Pipeline failed') || x.incident.causedBy === r.id,
   )
   const linkedTasks = items.filter((x) => x.kind === 'issue' && x.sourceId === r.id)
   const at = Math.max(Math.floor(now.getTime() / 60000) * 60000, event?.at ?? 0)
@@ -56,7 +82,7 @@ export function OperationsDetail({
       <ArrowUpRight />
     </Anchor>
   )
-  const restoration = d && failure(r as Release, c.byCause.get(r.id) ?? []).restored
+  const restoration = d && failure(r as Release, c).restored
   async function resolve() {
     fail('')
     wait(true)
@@ -70,22 +96,7 @@ export function OperationsDetail({
   }
   return (
     <>
-      <header className="topbar line em-head">
-        <Button variant="quiet" className="mobile" aria-label="Open navigation" onClick={show}>
-          <Menu />
-        </Button>
-        <Button variant="quiet" aria-label="Go back" onClick={back}>
-          <ArrowLeft />
-        </Button>
-        <Anchor href={s ? '#/services' : d ? '#/deployments' : '#/incidents'}>
-          {s ? 'Service catalog' : d ? 'Deployments' : 'Incidents'}
-        </Anchor>{' '}
-        / <span className="clip">{r.title}</span>
-        <Button variant="pill" className="end" onClick={() => edit(r)}>
-          <Pencil />
-          Edit {names[r.kind]}
-        </Button>
-      </header>
+      {header}
       <div className="scroll" tabIndex={-1}>
         <motion.div {...reveal} className="ops em-content">
           <div className="line ops-line">
@@ -99,7 +110,7 @@ export function OperationsDetail({
           </div>
           {error && <p role="alert">{error}</p>}
           <Panel className="ops-block">
-            <dl>
+            <dl className={d ? 'release-meta' : undefined}>
               {event && (
                 <>
                   <div>
@@ -126,20 +137,6 @@ export function OperationsDetail({
                   <dd>{connection(r.projectId)}</dd>
                 </div>
               )}
-              {s && (
-                <>
-                  <div>
-                    <dt>Tier</dt>
-                    <dd>{s.tier}</dd>
-                  </div>
-                  <div>
-                    <dt>Service ID</dt>
-                    <dd>
-                      <code>{r.id}</code>
-                    </dd>
-                  </div>
-                </>
-              )}
               {d && (
                 <>
                   <div>
@@ -148,14 +145,20 @@ export function OperationsDetail({
                   </div>
                   <div>
                     <dt>Outcome</dt>
-                    <dd>{d.outcome}</dd>
+                    <dd>{d.at > c.now ? 'Upcoming' : d.outcome}</dd>
                   </div>
                   <div>
                     <dt>Committed</dt>
                     <dd>{d.committedAt ? timestamp(d.committedAt) : '—'}</dd>
                   </div>
                   <div>
-                    <dt>{d.outcome === 'Pipeline failed' ? 'Attempted' : 'Deployed'}</dt>
+                    <dt>
+                      {d.at > c.now
+                        ? 'Scheduled'
+                        : d.outcome === 'Pipeline failed'
+                          ? 'Attempted'
+                          : 'Deployed'}
+                    </dt>
                     <dd>{timestamp(d.at)}</dd>
                   </div>
                   {restoration && (
@@ -166,7 +169,7 @@ export function OperationsDetail({
                       </dd>
                     </div>
                   )}
-                  {d.fixes && (
+                  {d.fixes && d.outcome !== 'Pipeline failed' && (
                     <div>
                       <dt>Remediates</dt>
                       <dd>{connection(d.fixes)}</dd>
@@ -201,51 +204,37 @@ export function OperationsDetail({
                 </>
               )}
             </dl>
-            {s && !!s.dependencies?.length && (
-              <div className="line ops-line">
-                Depends on{' '}
-                {s.dependencies.map((key) => (
-                  <span key={key}>{connection(key)}</span>
-                ))}
-              </div>
-            )}
             {r.body && <p className="ops-body">{r.body}</p>}
             <div className="line ops-line">
-              {s?.repository && link(s.repository, 'Repository')}
+              {service.service?.repository && link(service.service.repository, 'Repository')}
               {service.service?.runbook && link(service.service.runbook, 'Runbook')}
               {event?.url && link(event.url, 'Source')}
-              {s && (
-                <Anchor className="pill" href={'#/metrics?view=dora&service=' + id}>
-                  <ChartNoAxesCombined />
-                  DORA metrics
-                </Anchor>
-              )}
-              {!d && (
+              {i && (
                 <Button
                   variant="pill"
                   onClick={() =>
                     create('deployment', {
                       projectId: service.projectId,
-                      deployment: { ...context, outcome: 'Deployed', fixes: i ? r.id : undefined },
+                      deployment: { ...context, outcome: 'Deployed', fixes: r.id },
                     })
                   }
                 >
                   <Rocket />
-                  {i ? 'Record remediation' : 'New deployment'}
+                  Record remediation
                 </Button>
               )}
-              {!i && d?.outcome !== 'Pipeline failed' && (
+              {d && d.at <= c.now && d.outcome !== 'Pipeline failed' && (
                 <Button
                   variant="pill"
                   onClick={() =>
                     create('incident', {
                       projectId: service.projectId,
-                      incident: { ...context, severity: 'SEV2', causedBy: d ? r.id : undefined },
+                      incident: { ...context, severity: 'SEV2', causedBy: r.id },
                     })
                   }
                 >
                   <Siren />
-                  {d ? 'Report incident' : 'New incident'}
+                  Report incident
                 </Button>
               )}
               {i && (
@@ -265,6 +254,7 @@ export function OperationsDetail({
               )}
             </div>
           </Panel>
+          {d && <ReleaseTimeline row={r as Release} {...{ c, open, items, service }} />}
           {linkedTasks.length > 0 && (
             <Panel className="ops-block">
               <h2>Follow-up tasks</h2>
@@ -276,7 +266,7 @@ export function OperationsDetail({
               ))}
             </Panel>
           )}
-          {(s || !!incidents.length) && (
+          {!!incidents.length && (
             <>
               <h2>
                 Incidents <small>{incidents.length}</small>
@@ -284,7 +274,7 @@ export function OperationsDetail({
               <Rows page="incidents" rows={incidents} c={c} open={open} />
             </>
           )}
-          {(s || !!releases.length) && (
+          {!!releases.length && (
             <>
               <h2>
                 Deployments <small>{releases.length}</small>

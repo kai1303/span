@@ -1,15 +1,22 @@
 import {
+  Search,
   Server,
   Rocket,
   Siren,
   LayoutDashboard,
   House,
-  Plug,
+  Inbox,
+  Puzzle,
   CalendarDays,
   ListTodo,
   Users,
+  BriefcaseBusiness,
+  ClipboardCheck,
+  UserRoundMinus,
+  UserRoundCheck,
   Box,
   Map,
+  Gauge,
   TriangleAlert,
   Network,
   GitPullRequest,
@@ -21,6 +28,7 @@ import {
   HeartPulse,
   NotebookText,
   Files,
+  Waypoints,
   type LucideIcon,
 } from 'lucide-react'
 import { headings, strategyPath, type Section } from '../domains/strategy/sections.ts'
@@ -31,25 +39,55 @@ export type Page = {
   icon: LucideIcon
   kind: Kind
   group: string
+  inboxId?: string
+  onboardingId?: string
+  offboardingId?: string
+  hiringView?:
+    | 'rules'
+    | 'screening'
+    | 'pipeline'
+    | 'insights'
+    | 'overview'
+    | 'positions'
+    | 'candidates'
+    | 'interviews'
   memberTab?: string
+  serviceQuery?: string
+  deploymentQuery?: string
   insightQuery?: string
   strategySection?: Section
   path?: string
 }
 const group = (group: string, rows: [string, string, LucideIcon, Kind][]): Page[] =>
   rows.map(([key, label, icon, kind]) => ({ group, key, label, icon, kind }))
+export const searchPage: Page = {
+  group: 'Workspace',
+  key: 'search',
+  label: 'Search',
+  icon: Search,
+  kind: 'issue',
+}
 export const pages = [
   ...group('Workspace', [
     ['home', 'Home', House, 'issue'],
+    ['inbox', 'Inbox', Inbox, 'issue'],
     ['calendar', 'Calendar', CalendarDays, 'meeting'],
     ['tasks', 'My tasks', ListTodo, 'issue'],
     ['documents', 'Documents', Files, 'document'],
-    ['integrations', 'Integrations', Plug, 'meeting'],
+    ['knowledge', 'Knowledge', Waypoints, 'document'],
+    ['integrations', 'Integrations', Puzzle, 'meeting'],
   ]),
-  ...group('People', [['team', 'Team', Users, 'person']]),
+  ...group('People', [
+    ['team', 'Team', Users, 'person'],
+    ['hiring', 'Hiring', BriefcaseBusiness, 'candidate'],
+    ['onboarding', 'Onboarding', ClipboardCheck, 'person'],
+    ['offboarding', 'Offboarding', UserRoundMinus, 'person'],
+    ['delegation', 'Delegation', UserRoundCheck, 'delegation'],
+  ]),
   ...group('Delivery', [
     ['projects', 'Projects', Box, 'project'],
     ['roadmap', 'Roadmap', Map, 'project'],
+    ['capacity', 'Capacity planning', Gauge, 'issue'],
     ['risks', 'Risks & dependencies', TriangleAlert, 'risk'],
   ]),
   ...group('Operations', [
@@ -104,6 +142,7 @@ export function readRoute(hash = location.hash): { page: Page; id: string | unde
   )
     parts.shift()
   const [key, id] = parts
+  if (key === 'search') return { page: searchPage, id: undefined }
   const alias: Record<string, string> = {
     'one-on-ones': 'team',
     growth: 'team',
@@ -115,8 +154,36 @@ export function readRoute(hash = location.hash): { page: Page; id: string | unde
     views: 'tasks',
   }
   const page = pages.find((p) => p.key === (alias[key] ?? key)) ?? pages[0]
+  if (key === 'hiring' && id === 'position' && parts[2])
+    return {
+      page: {
+        ...page,
+        kind: 'position',
+        ...(new URLSearchParams(query).get('view') === 'rules' ? { hiringView: 'rules' as const } : {}),
+      },
+      id: parts[2],
+    }
+  if (page.key === 'inbox' && id)
+    return { page: { ...page, inboxId: decodeURIComponentSafe(id) }, id: undefined }
+  if (id && page.key === 'services' && query) return { page: { ...page, serviceQuery: query }, id }
+  if (!id && page.key === 'deployments' && query) return { page: { ...page, deploymentQuery: query }, id }
   if (!id && page.group === 'Insights' && query) return { page: { ...page, insightQuery: query }, id }
   const params = new URLSearchParams(query)
+  if (key === 'offboarding' && id) return { page: { ...page, offboardingId: id }, id: undefined }
+  if (key === 'onboarding' && id) return { page: { ...page, onboardingId: id }, id: undefined }
+  if (key === 'hiring') {
+    const view = params.get('view')
+    if (
+      view === 'screening' ||
+      view === 'pipeline' ||
+      view === 'insights' ||
+      view === 'overview' ||
+      view === 'positions' ||
+      view === 'candidates' ||
+      view === 'interviews'
+    )
+      return { page: { ...page, hiringView: view }, id }
+  }
   if (page.key === 'strategy') {
     const tab = key === 'objectives' ? 'objective' : key === 'budget' ? 'budget' : params.get('tab')
     const strategySection = tab === 'budget' || tab === 'objective' ? tab : 'strategy'
@@ -151,11 +218,24 @@ function decodeURIComponentSafe(id: string) {
   }
 }
 export function routeFor(item: RecordItem, current: Page) {
+  if (item.kind === 'position') return 'hiring/position/' + item.id
+  if (item.kind === 'candidate') return 'hiring/' + item.id
   if (item.kind === 'objective') return 'objectives/' + item.id
   if (item.kind === 'budget') return 'budget/' + item.id
   if (item.kind === 'growth') return 'growth/' + item.id
   const k = item.kind === 'link' ? 'document' : item.kind
-  const canRoute = (p: Page) => !['home', 'insights', 'integrations'].includes(p.key) && p.kind === k
+  const canRoute = (p: Page) =>
+    ![
+      'home',
+      'inbox',
+      'search',
+      'capacity',
+      'insights',
+      'knowledge',
+      'integrations',
+      'onboarding',
+      'offboarding',
+    ].includes(p.key) && p.kind === k
   const page = canRoute(current) ? current : pages.find(canRoute)!
   return page.key + '/' + item.id
 }

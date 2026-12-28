@@ -1,3 +1,4 @@
+import { useReadingView } from '../../readingView'
 import { useId, useMemo, useState } from 'react'
 import { motion } from 'motion/react'
 import {
@@ -25,6 +26,8 @@ import { moveDay } from '../../design-system/dates'
 import { useControlMotion } from '../../design-system/motion'
 import type { SummaryProps } from '../contracts'
 import { insightView } from '../insights/view'
+import { servicePath } from './service'
+import { operationsPath } from './deployments'
 import { catalog } from './catalog'
 import { duration, timestamp } from './domain'
 import { Scope } from './Operations'
@@ -41,11 +44,25 @@ const sections = [
 ]
 const plotLabels = ['Releases', 'Median lead time', 'Failure rate', 'Median recovery time', 'Rework rate']
 
-export function Dora({ query, today, items, go, open }: SummaryProps & { query?: string }) {
-  const c = useMemo(() => catalog(items), [items])
+export function Dora({
+  query = '',
+  today,
+  items,
+  go,
+  open,
+  now,
+  serviceId,
+}: Pick<SummaryProps, 'today' | 'items' | 'go' | 'open'> & {
+  query?: string
+  now: number
+  serviceId?: string
+}) {
+  const c = useMemo(() => catalog(items, now), [items, now])
   const params = new URLSearchParams(query)
-  const team = params.get('team') ?? ''
-  const service = params.get('service') ?? ''
+  const deployments =
+    '#/' + (serviceId ? servicePath(serviceId, 'Deployments') : operationsPath('deployments', query))
+  const team = serviceId ? '' : (params.get('team') ?? '')
+  const service = serviceId ?? params.get('service') ?? ''
   const { from, to, days } = insightView('metrics', query, today)
   const [metric, choose] = useState<(typeof metrics)[number]>('Frequency')
   const selected = metrics.indexOf(metric)
@@ -57,7 +74,7 @@ export function Dora({ query, today, items, go, open }: SummaryProps & { query?:
     for (const [key, value] of Object.entries(fields))
       if (value) params.set(key, value)
       else params.delete(key)
-    go('metrics?' + params)
+    go(serviceId ? servicePath(serviceId, 'DORA metrics', params.toString()) : 'metrics?' + params)
   }
   const start = moveDay(from, -days)
   const current = dora(c, from, days, team, service)
@@ -75,24 +92,43 @@ export function Dora({ query, today, items, go, open }: SummaryProps & { query?:
   const base = total + (selected === 3 ? ' failure' : ' deployment') + (total === 1 ? '' : 's')
   const count =
     selected === 0 ? base + ' in ' + days + (days === 1 ? ' day' : ' days') : evidence.length + ' of ' + base
+  useReadingView({
+    page: serviceId ? 'services' : 'metrics',
+    layout: 'DORA · ' + metric,
+    rows: evidence.map((e) => e.row),
+    filters: [team && 'Team: ' + team, service && 'Service: ' + c.name(service)].filter(Boolean),
+    summary: {
+      from,
+      to,
+      days,
+      metric: definitions[selected][0],
+      value: formatMetric(selected, value),
+      previous: formatMetric(selected, before),
+      count,
+    },
+  })
   const data = selected === 1 ? series.data.map((p) => ({ date: p.date, value: p.value / 60 })) : series.data
   const unit = selected === 0 ? '' : selected === 1 ? 'h' : series.unit
   return (
     <motion.div className="ops" {...reveal}>
       <div className="line ops-line">
         <div>
-          <h1>DORA metrics</h1>
+          {serviceId ? <h2>DORA metrics</h2> : <h1>DORA metrics</h1>}
           <p>
             Production · {from} – {to} · compared with {start} – {moveDay(from, -1)}
           </p>
         </div>
-        <Anchor className="pill end" href="#/deployments">
-          <Rocket />
-          Deployments
-        </Anchor>
+        {!serviceId && (
+          <Anchor className="pill end" href={deployments}>
+            <Rocket />
+            Deployments
+          </Anchor>
+        )}
       </div>
       <div className="line ops-line ops-filters">
-        <Scope c={c} team={team} service={service} change={(team, service) => change({ team, service })} />
+        {!serviceId && (
+          <Scope c={c} team={team} service={service} change={(team, service) => change({ team, service })} />
+        )}
         <Switcher
           className="dora-period"
           label="Period"
@@ -145,7 +181,7 @@ export function Dora({ query, today, items, go, open }: SummaryProps & { query?:
             <Rocket />
             <h2>No production deployments in this period</h2>
             <p>Choose another period or record a production deployment. Pipeline failures are excluded.</p>
-            <Anchor className="pill" href={c.services.length ? '#/deployments' : '#/services'}>
+            <Anchor className="pill" href={c.services.length ? deployments : '#/services'}>
               {c.services.length ? 'View deployments' : 'Service catalog'}
             </Anchor>
           </EmptyState>

@@ -41,6 +41,13 @@ export function Toolbar({
       <SearchField
         disabled={disabled}
         label="Search this list"
+        data-find-in-view
+        onKeyDown={(e) => {
+          if (e.key !== 'Escape' || e.nativeEvent.isComposing) return
+          e.preventDefault()
+          setQuery('')
+          e.currentTarget.blur()
+        }}
         placeholder="Search"
         value={query}
         onChange={(e) => setQuery(e.target.value)}

@@ -5,11 +5,12 @@ type Block = Group & { node: RibbonNode; top: number; size: number; incoming: nu
 export type Ribbon = Group & { source: Block; target: Block; path: string }
 
 // Each path contributes one unit at every stage, including both sides of the middle node.
-export function sankeyLayout(paths: RibbonPath[]) {
-  const stages = [0, 1, 2].map((index) => {
+export type FourStagePath = { id: string; steps: [RibbonNode, RibbonNode, RibbonNode, RibbonNode] }
+export function sankeyLayout(paths: RibbonPath[] | FourStagePath[], compact = false) {
+  const stages = Array.from({ length: paths[0]?.steps.length ?? 3 }, (_, i) => i).map((index) => {
     const map = new Map<string, Block>()
     for (const { id, steps } of paths) {
-      const node = steps[index]
+      const node = steps[index]!
       const key = JSON.stringify([index, node.id])
       let block = map.get(node.id)
       if (!block) {
@@ -26,8 +27,10 @@ export function sankeyLayout(paths: RibbonPath[]) {
     )
   })
   const count = Math.max(...stages.map((s) => s.length))
-  const height = Math.max(92, Math.min(184, paths.length * 28 + 48), count * 43)
-  const unit = Math.min(24, (height - 28 * count) / Math.max(1, paths.length))
+  const height = compact
+    ? Math.max(280, count * 24)
+    : Math.max(92, Math.min(184, paths.length * 28 + 48), count * 43)
+  const unit = Math.min(24, (height - (compact ? 14 : 28) * count) / Math.max(1, paths.length))
   for (const blocks of stages) {
     const gap = (height - unit * paths.length) / Math.max(1, blocks.length)
     let y = gap / 2
@@ -37,7 +40,7 @@ export function sankeyLayout(paths: RibbonPath[]) {
       y += block.size + gap
     }
   }
-  const records = new Map(paths.map((row) => [row.id, row.steps]))
+  const records = new Map(paths.map((row) => [row.id, row.steps as RibbonNode[]]))
   const bands = stages.slice(1).map((targets, index) => {
     const ribbons: Ribbon[] = []
     for (const source of stages[index]) {

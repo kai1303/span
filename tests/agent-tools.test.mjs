@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { chatFiles, latestFiles } from '../src/design-system/corner/chatFiles.ts'
 import { composeMessage } from '../src/design-system/corner/agent.ts'
-import { answerText, requestBody } from '../src/shell/agentClient.ts'
+import { answerText, chatAccess, requestBody } from '../src/shell/agentClient.ts'
 import { applyEvent } from '../src/shell/agentEvents.ts'
 
 const path = 'plan.md'
@@ -11,7 +11,7 @@ const outputs = { files: [original], changes: [] }
 const previous = [{ tools: true, response: { outputs } }]
 const file = (name, data) => ({ file: new File([data], name) })
 
-test('Tools is explicit, with distinct files per chat and a local default', async () => {
+test('Codex uses isolated file sessions for attachments, saved copies and explicit file requests', async () => {
   const query = { attached: false, question: 'Revise' }
   assert.deepEqual(requestBody({}, query), { question: 'Revise' })
   assert.deepEqual(requestBody({}, { ...query, toolFiles: [] }), { question: 'Revise', toolFiles: [] })
@@ -25,8 +25,15 @@ test('Tools is explicit, with distinct files per chat and a local default', asyn
     original,
     { path: 'notes.txt', content: 'Hi' },
   ])
-  const draft = { tools: true, context: true, text: 'Summary' }
-  assert.equal(composeMessage(draft, { id: 'x' }, () => 'local').reply, undefined)
+  const draft = { context: true, text: 'Summary', files: [file('notes.txt', 'Hi')] }
+  const sent = composeMessage(draft, { id: 'x' }, () => 'local', chatAccess(draft.text, true))
+  assert.equal(sent.reply, undefined)
+  assert.equal(sent.tools, true)
+  assert.equal(sent.spanMcp, false)
+  assert.equal(chatAccess('Revise it', true), 'files')
+  assert.equal(chatAccess('Write a release brief for this ticket in brief.md', false), 'files')
+  assert.equal(chatAccess('What does brief.md contain?', false), 'workspace')
+  assert.equal(chatAccess('Create a task to review notes.txt', false), 'workspace')
 })
 
 test('reject duplicates, binary files and oversized attachments before sending', async () => {

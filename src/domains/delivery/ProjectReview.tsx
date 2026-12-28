@@ -1,3 +1,4 @@
+import { useReadingView } from '../../readingView'
 import { useId, useMemo, useRef, useState } from 'react'
 import { AnimatePresence, MotionConfig } from 'motion/react'
 import { PanelRight, X } from 'lucide-react'
@@ -62,6 +63,23 @@ export function ProjectReview(props: Props) {
   )
   const visible = view.rows
   const current = layout === 'List' && visible.find((row) => row.project.id === selected)
+  useReadingView(
+    preview
+      ? undefined
+      : {
+          page: 'projects',
+          layout,
+          rows: visible.map((row) => row.project),
+          focus: current ? current.project : undefined,
+          filters: [
+            filters.query && 'Search: ' + filters.query,
+            filters.status && 'Status: ' + filters.status,
+            filters.health && 'Health: ' + filters.health,
+            filters.filter !== 'all' ? (tabs.find((t) => t.key === filters.filter)?.label ?? '') : '',
+            ...view.viewFilters,
+          ].filter(Boolean),
+        },
+  )
   function show(next: typeof layout) {
     focus(false)
     setLayout(next)

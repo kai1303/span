@@ -7,8 +7,8 @@ type PanelProps = {
   icon: LucideIcon
   count: number
   onOpen?: () => void
-  onAdd: () => void
-  action: string
+  onAdd?: () => void
+  action?: string
   empty: string
   children: ReactNode
 }
@@ -32,9 +32,11 @@ export function Panel({ title, icon: Icon, count, onOpen, onAdd, action, empty, 
         ) : (
           <h2 className="line">{label}</h2>
         )}
-        <Tooltip aria-label={action} hint={action} onClick={onAdd} variant="quiet" className="end">
-          <Plus />
-        </Tooltip>
+        {onAdd && (
+          <Tooltip aria-label={action} hint={action} onClick={onAdd} variant="quiet" className="end">
+            <Plus />
+          </Tooltip>
+        )}
       </div>
       <Surface className="eh-content pane">
         {count > 0 ? (
@@ -42,10 +44,12 @@ export function Panel({ title, icon: Icon, count, onOpen, onAdd, action, empty, 
         ) : (
           <EmptyState variant="compact">
             <small>{empty}</small>
-            <Button variant="pill" onClick={onAdd}>
-              <Plus />
-              {action}
-            </Button>
+            {onAdd && (
+              <Button variant="pill" onClick={onAdd}>
+                <Plus />
+                {action}
+              </Button>
+            )}
           </EmptyState>
         )}
       </Surface>

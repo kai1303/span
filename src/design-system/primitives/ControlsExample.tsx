@@ -4,6 +4,7 @@ import { SlidersHorizontal } from 'lucide-react'
 import {
   Anchor,
   Button,
+  DataTable,
   Field,
   Input,
   MotionButton,
@@ -107,6 +108,22 @@ export function ControlsExample() {
           <small>{preview.notes}</small>
         </div>
       </motion.form>
+      <DataTable matrix label="Rating comparison" columns={['Criteria', 'Reviewer A', 'Reviewer B']}>
+        <tr>
+          <th scope="row">Testing</th>
+          {[4, 3].map((n, i) => (
+            <td key={i}>
+              <ProgressBar
+                steps={5}
+                role="meter"
+                label={'Testing, reviewer ' + (i + 1)}
+                value={n * 20}
+                valueText={n + ' out of 5'}
+              />
+            </td>
+          ))}
+        </tr>
+      </DataTable>
     </Panel>
   )
 }

@@ -1,4 +1,8 @@
 mod activity;
+mod assessments;
+mod ownership;
+mod transitions;
+pub use assessments::Invitations;
 mod cache;
 pub use cache::Snapshots;
 mod rows;
@@ -10,8 +14,15 @@ mod transport;
 use crate::model::{Outcome, Problem, Snapshot, Space, Workspace};
 use transport::ClickHouse;
 
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum Role {
+    Manager,
+    Contributor,
+}
+
 #[derive(Clone)]
 pub struct Store {
+    pub role: Role,
     client: ClickHouse,
     database: String,
 }
@@ -37,12 +48,22 @@ fn test_database(name: &str) -> Outcome<String> {
 }
 
 impl Store {
-    pub async fn connect() -> Outcome<Self> {
+    pub async fn connect(role: Role) -> Outcome<Self> {
         let database = match std::env::var_os("WORKSPACE_TEST_DB") {
-            Some(name) => test_database(name.to_str().unwrap_or_default())?,
-            None => "workspace_em".into(),
+            Some(name) => {
+                let base = test_database(name.to_str().unwrap_or_default())?;
+                match role {
+                    Role::Manager => base,
+                    Role::Contributor => format!("{base}_ic"),
+                }
+            }
+            None => match role {
+                Role::Manager => "workspace_em".into(),
+                Role::Contributor => "workspace_ic".into(),
+            },
         };
         let store = Self {
+            role,
             client: ClickHouse::local()?,
             database,
         };

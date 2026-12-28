@@ -11,6 +11,7 @@ import {
   useControlMotion,
 } from '../../design-system'
 import { defaults, repositoryChoices, type Selection } from './github'
+import { isContributor } from './identity'
 import type { Status } from './githubClient'
 
 const groups = [
@@ -20,6 +21,7 @@ const groups = [
       ['requests', 'Review requests'],
       ['firstReview', 'Time to first review'],
       ['mergeTime', 'Merge time'],
+      ['flow', 'Flow intelligence · PR timelines and merge commits'],
     ],
   ],
   [
@@ -48,9 +50,14 @@ export function GitHubSetup({ data, disabled, save, refresh, cancel }: Props) {
   } = useControlMotion()
   const { repos } = choice
   const matches = repositoryChoices(data.discovery?.repos ?? [], repos, input)
-  const valid = groups.every(([, fields]) => fields.some(([key]) => choice[key]))
+  const valid =
+    (!choice.flow || choice.insights) &&
+    (choice.people || groups.every(([, fields]) => fields.some(([key]) => choice[key])))
   return (
     <motion.div {...reveal} className="gh-editor">
+      {choice.flow && !choice.insights && (
+        <small role="alert">Enable Insights to show Flow intelligence.</small>
+      )}
       <div className="line">
         <h3>Repositories</h3>
         <motion.span role="status" {...update} key={repos.length}>
@@ -124,7 +131,7 @@ export function GitHubSetup({ data, disabled, save, refresh, cancel }: Props) {
             {fields.map(([key, label]) => (
               <Field key={key} className="line ic-setup-option">
                 <Checkbox
-                  checked={choice[key]}
+                  checked={!!choice[key]}
                   disabled={disabled}
                   onChange={(e) => choose({ ...choice, [key]: e.target.checked })}
                 />
@@ -134,6 +141,31 @@ export function GitHubSetup({ data, disabled, save, refresh, cancel }: Props) {
           </div>
         ))}
       </div>
+      {choice.flow && (
+        <small>
+          Save PR numbers, titles, merge commits and review timing locally. Deployment timelines use this
+          sample to link releases with PRs and tasks. Insights samples up to 50 recent open PRs and 50 recent
+          merges per repository on each sync. It retains up to 250 merges for 180 days. Review text stays on
+          GitHub.
+        </small>
+      )}
+      {!isContributor && (
+        <>
+          <Field className="line ic-setup-option">
+            <Checkbox
+              checked={!!choice.people}
+              disabled={disabled}
+              onChange={(e) => choose({ ...choice, people: e.target.checked })}
+            />
+            Contribution history for People
+          </Field>
+          <small>
+            Save author and reviewer IDs, usernames, pull request titles and dates locally. Each sync samples
+            the latest 50 updated merges per repository and their first 30 reviews. History covers up to 180
+            days and 250 merges per repository.
+          </small>
+        </>
+      )}
       {!valid && <p role="alert">Choose at least one data type and one destination.</p>}
       <div className="line gh-submit">
         <small>

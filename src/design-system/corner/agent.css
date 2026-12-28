@@ -1,56 +1,201 @@
+/* Linear's floating chat keeps a single surface as messages and tool calls arrive. */
+.dm .cp-window:has(.cp-thread) {
+  --cp-bg: #161718;
+  --cp-raised: #1a1b1d;
+  --cp-control: #292a2e;
+  /* Channel lists keep the CSS minifier from rounding type and thin edges to hex. */
+  --cp-text-rgb: 227.646 228.436 231.188;
+  --cp-text: rgb(var(--cp-text-rgb));
+  --cp-muted: #9a9b9e;
+  --cp-tracking: -0.0867px;
+  --cp-shadow: 0 0.5px 0 rgb(0 0 0 / 4%), 0 2px 2px -0.5px rgb(0 0 0 / 11%);
+  border-color: #25262a;
+  color: var(--cp-text);
+  line-height: 1.6;
+}
+.dm .cp-window:has(.cp-thread) .cp-head {
+  height: 40px;
+  padding-right: 10px;
+  gap: 0;
+  color: var(--text);
+  border-bottom: var(--hairline) solid #1e2024;
+}
+.cp-window:has(.cp-thread) .cp-head .clip {
+  /* Preserve the near-white edge tint when the solid glyphs reach display white. */
+  --cp-title-rgb: 1.0009 1.001 1.0008;
+  color: color(srgb var(--cp-title-rgb));
+  padding-right: 8px;
+}
+.cp-window:has(.cp-thread) .cp-head .quiet {
+  --cp-muted: #97989a;
+  border-radius: 6px;
+}
+.cp-window:has(.cp-thread) .cp-head .lucide-x {
+  width: 16px;
+  height: 16px;
+  stroke-width: 2.03;
+  transform: translate(0.125px, 0.125px);
+}
+.cp-window:has(.cp-thread) .cp-head :is(.lucide-maximize-2, .lucide-minimize-2) {
+  width: 12px;
+  height: 12px;
+  stroke-width: 2.5;
+}
+.cp-window:has(.cp-thread) .cp-head .lucide-minus {
+  width: 12.25px;
+  height: 10.5px;
+  transform: translateX(0.25px);
+  border: 1.25px solid currentColor;
+  border-radius: 3px;
+}
+.cp-head .lucide-minus path {
+  transform-origin: center;
+  transform: translateY(6px) scaleX(1.35);
+  stroke-width: 3;
+}
+/* Paint the shadows against the same opaque surface in both scroll and input layers. */
+.cp-thread,
+.cp-compose {
+  background: var(--cp-bg);
+}
 .cp-thread {
-  margin: 0 4px;
   flex: 1;
   min-height: 0;
-  background: linear-gradient(lch(6.307% 0.85 272), var(--cp-bg));
-  border-radius: 8px 8px 0 0;
   overflow: auto;
   display: flex;
   flex-direction: column;
-  padding: 24px 12px;
+  padding: 12.3px 16px 12px;
+}
+.cp-body:has(.cp-welcome) {
+  --cp-bg: #101012;
+  --cp-raised: #141416;
+  background: var(--cp-bg);
+}
+.cp-thread:has(.cp-welcome) {
+  /* Anchor the new-chat editor as suggestions disappear on the first keystroke. */
+  max-height: min(50cqh, 100cqh - 214px);
+  padding: 0;
 }
 .cp-welcome {
+  position: relative;
+  flex: 1;
+  overflow: clip;
+  display: grid;
+  place-items: end center;
+  background: var(--cp-bg);
+  isolation: isolate;
+}
+.cp-welcome::before {
+  content: '';
+  position: absolute;
+  inset: 0;
   margin: auto;
-  width: min(367px, 100%);
+  height: 76%;
+  aspect-ratio: 2;
+  max-width: min(90%, 580px);
+  background: url('/span-1024.png') center / 100% auto no-repeat;
+  /* Blend away the app icon's dark square while preserving the folded surfaces. */
+  filter: brightness(0.82) contrast(1.2);
+  mix-blend-mode: screen;
+  opacity: 0.07;
+  pointer-events: none;
+}
+.cp-welcome canvas {
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  width: min(100%, 680px);
+  height: min(100%, 440px);
+  pointer-events: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .cp-welcome canvas {
+    display: none;
+  }
+}
+.cp-welcome p {
+  position: relative;
+  margin: 8px 16px;
   color: var(--cp-muted);
   text-align: center;
+  text-wrap: balance;
   font-size: 13px;
-  line-height: 20px;
+  line-height: 18px;
 }
-.cp-welcome > svg {
-  display: block;
-  margin: 0 auto 10px;
-  color: var(--cp-text);
-  filter: drop-shadow(0 0 6px #ffffff66);
+.cp-thread:has(.cp-welcome) + .cp-compose {
+  width: min(100%, 616px);
+  padding-inline: 11px;
 }
-.cp-welcome h2 {
-  font:
-    600 13px/20px 'Inter Variable',
-    sans-serif;
-  color: var(--text);
-  margin: 0 0 4px;
+.cp-compose:has(+ .cp-prompts) {
+  padding-bottom: 0;
+}
+.cp-compose:has(+ .cp-prompts) .cp-editor {
+  box-shadow: 0 0 0 3px #0b0b0c;
 }
 .cp-prompts {
-  justify-content: center;
-  flex-wrap: wrap;
-  margin-top: 16px;
+  flex: none;
+  width: min(100% - 16px, 600px);
+  margin: -8px auto 8px;
+  padding: 11px 3px 3px;
+  border-radius: 0 0 12px 12px;
+  background: linear-gradient(#0b0b0c, #070708);
 }
 .dm .cp-prompts .pill {
+  width: 100%;
+  height: 33px;
   padding: 0 10px;
-  font:
-    450 13px/normal 'Inter Variable',
-    sans-serif;
-  gap: 6px;
-  height: 28.5px;
-  color: var(--cp-text);
-  background:
-    linear-gradient(lch(13.861% 1.139 272), lch(13.861% 1.139 272)) padding-box,
-    linear-gradient(#ffffff24, #ffffff09) border-box;
-  border: var(--hairline) solid transparent;
-  box-shadow: var(--shadow);
+  justify-content: flex-start;
+  gap: 9px;
+  border: 0;
+  border-radius: 7px;
+  box-shadow: none;
+  background: transparent;
+  color: #fafafa;
+  font: 450 13px/18px 'Inter Variable', sans-serif;
+  letter-spacing: var(--cp-tracking);
 }
-.cp-prompts svg {
-  filter: drop-shadow(0 0 3px #fff5);
+.dm .cp-prompts .pill svg {
+  flex: none;
+  width: 14px;
+  height: 14px;
+  filter: drop-shadow(0 0 3px #ffffff55);
+}
+.cp-prompts .clip {
+  background: linear-gradient(100deg, currentColor, #aaa);
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+.cp-prompt-detail {
+  flex: 1 1 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  text-align: left;
+  color: #858588;
+}
+.dm .cp-prompts .pill:is(:hover, :focus-visible) {
+  background: var(--cp-raised);
+}
+.cp-prompts .pill:is(:hover, :focus-visible) .cp-prompt-detail {
+  color: var(--cp-muted);
+}
+.dm .cp-prompts .pill:focus-visible {
+  outline: 1px solid var(--link);
+  outline-offset: -1px;
+}
+@media (forced-colors: active) {
+  .cp-prompts .clip {
+    -webkit-text-fill-color: currentColor;
+  }
+}
+@container (max-height: 360px) {
+  .dm .cp-prompts .pill {
+    height: 29px;
+  }
+  .cp-welcome p {
+    font-size: 12px;
+    line-height: 16px;
+  }
 }
 .cp-log {
   width: min(100%, 740px);
@@ -60,15 +205,78 @@
   flex: none;
   gap: 12px;
 }
+/* The prompt is the bubble. Keep its source and agent together as a caption below. */
 .cp-message {
-  width: fit-content;
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 2px 8px;
   margin-left: auto;
-  justify-self: end;
-  padding: 10px 14px;
-  border-radius: 12px;
-  background: var(--raised);
-  max-width: 90%;
+  margin-right: -8px;
+  /* Leave room for the caption on narrow panels and scale with the expanded chat. */
+  max-width: min(87.5%, max(320px, 80cqw));
   overflow-wrap: anywhere;
+}
+.cp-message:has(> small)::before {
+  content: '';
+  flex-basis: 100%;
+}
+.cp-message > p,
+.cp-message > .cp-file-list {
+  order: -1;
+  max-width: 100%;
+  line-height: 1.6;
+  padding: 8px 10px;
+  border-radius: 6px;
+  background: var(--cp-raised);
+  box-shadow: var(--cp-shadow);
+}
+.cp-message > p {
+  padding-inline: 10.02px;
+  letter-spacing: var(--cp-tracking);
+}
+.cp-message > p strong {
+  font-weight: 600;
+  letter-spacing: -0.0865px;
+}
+.cp-message > small {
+  min-width: 0;
+  color: var(--cp-muted);
+  line-height: 1.5;
+}
+.cp-message > small:last-of-type {
+  padding-right: 6px;
+}
+.cp-message > small a {
+  color: var(--cp-muted);
+}
+.cp-log .ar-reply {
+  margin-top: 10px;
+}
+.cp-log .ar-working {
+  padding-left: 2px;
+  color: var(--cp-muted);
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1.6;
+  letter-spacing: normal;
+}
+@media (forced-colors: none) {
+  .cp-log .ar-working {
+    background-image: linear-gradient(143deg, var(--cp-muted) 34%, var(--cp-text) 46% 54%, var(--cp-muted) 66%);
+    background-clip: text;
+    color: transparent;
+  }
+}
+@media (prefers-reduced-motion: reduce) and (forced-colors: none) {
+  .cp-log .ar-working {
+    background-image: linear-gradient(143deg, var(--cp-muted) 30%, var(--cp-text) 74% 82%, var(--cp-muted) 120%);
+  }
+}
+.dm .cp-log .ar-markdown {
+  color: var(--cp-text);
+  line-height: 1.6;
 }
 .cp-log small {
   display: block;

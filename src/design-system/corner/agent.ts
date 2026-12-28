@@ -1,3 +1,5 @@
+import type { ReactNode } from 'react'
+import type { EntityIndex } from '../replies/AgentEntityCard'
 import type { AgentResponse } from '../replies/response'
 import type { ChatFile } from './chatFiles'
 import type { Attachment } from './attachments'
@@ -8,17 +10,19 @@ export type AgentContext = {
   title: string
   href?: string
   icon?: LucideIcon
+  keywords?: string
   mention?: string
+  viewKey?: string
 }
 export type MessagePart = string | AgentContext
 export type AgentDraft = {
   text: string
   parts?: MessagePart[]
   context: boolean
-  tools?: boolean
   files?: Attachment[]
 }
 export type AgentMessage = ReturnType<typeof composeMessage> & {
+  entities?: EntityIndex
   agentLabel?: string
   pending?: boolean
   error?: string
@@ -28,10 +32,13 @@ export type AgentMessage = ReturnType<typeof composeMessage> & {
   activity?: AgentResponse['activity']
 }
 
+export type LocalReply = string | { summary: string; content: ReactNode }
+
 export function composeMessage(
   draft: AgentDraft,
   current?: AgentContext,
-  respond?: (text: string) => string | undefined,
+  respond?: (text: string) => LocalReply | undefined,
+  access?: 'workspace' | 'files',
 ) {
   const context = draft.context && current ? { ...current } : undefined
   const text = draft.text.trim()
@@ -42,34 +49,51 @@ export function composeMessage(
       return i === all.length - 1 ? first.trimEnd() : first
     })
     .filter(Boolean)
+  const reply = context && !draft.files?.length ? respond?.(text) : undefined
   return {
     text,
     parts,
     files: draft.files,
-    tools: draft.tools,
+    tools: reply === undefined && access === 'files',
+    spanMcp: reply === undefined && access === 'workspace' && !!context,
     context,
-    reply: context && !draft.tools ? respond?.(text) : undefined,
+    reply: typeof reply === 'object' ? reply.summary : reply,
+    localContent: typeof reply === 'object' ? reply.content : undefined,
   }
 }
 
 export type AgentQuery = {
   question: string
+  spanMcp?: boolean
   toolFiles?: ChatFile[]
   attached: boolean
   mentions?: string[]
   history: { question: string; answer: string }[]
   signal: AbortSignal
+  onEntities?: (entities: EntityIndex) => void
   onResponse?: (response: AgentResponse) => void
   onActivity?: (state: NonNullable<AgentResponse['activity']>) => void
 }
 export type AskAgent = (query: AgentQuery) => AsyncIterable<string>
 
-export function followUps(previous: AgentMessage[], context?: AgentContext, agentLabel?: string) {
+export function followUps(
+  previous: AgentMessage[],
+  context?: AgentContext,
+  agentLabel?: string,
+  spanMcp = false,
+) {
   const turns: AgentQuery['history'] = []
   if (!context?.href) return turns
   for (let i = previous.length - 1; i >= 0 && turns.length < 3; i--) {
     const m = previous[i]
-    if (m.context?.href !== context.href || m.agentLabel !== agentLabel) break
+    if (
+      m.localContent !== undefined ||
+      !!m.spanMcp !== spanMcp ||
+      m.context?.href !== context.href ||
+      m.context?.viewKey !== context.viewKey ||
+      m.agentLabel !== agentLabel
+    )
+      break
     if (m.reply && !m.error && !m.pending)
       turns.unshift({ question: m.text.slice(0, 500), answer: m.reply.slice(0, 1000) })
   }

@@ -346,6 +346,11 @@ fn operations_require_valid_scopes_and_ordered_times() {
         assert!(add(&mut data, "incident", json!({"incident":invalid})).is_err());
     }
     add(&mut data, "incident", json!({"id":"outage","incident":i})).unwrap();
+    let failed = json!({
+        "serviceId":"core","environment":"Production","at":30,
+        "outcome":"Pipeline failed","fixes":"outage"
+    });
+    assert!(add(&mut data, "deployment", json!({"deployment":failed})).is_err());
     assert_eq!(data.items[0]["status"], "In Progress");
     assert!(change(&mut data, "deployment", Some("ship"), "DELETE", Value::Null).is_err());
     let mut resolved = i;
@@ -389,4 +394,80 @@ fn only_people_can_have_valid_nonoverlapping_days_off() {
     )
     .unwrap();
     assert_eq!(data.items[0]["daysOff"], json!([]));
+}
+
+#[test]
+fn capacity_scenarios_are_bounded_report_snapshots() {
+    let mut data = Workspace::default();
+    let plan = json!({"start":"2026-12-21","weeks":2,"buffer":15,
+        "team":[{"id":"pat","support":4}],
+        "work":[{"id":"ship","mode":"delegated","owner":"pat","reviewer":"","runtime":3.5,"prep":1,"verify":2}]});
+    add(&mut data, "report", json!({"capacityPlan":plan})).unwrap();
+    assert!(add(&mut data, "issue", json!({"capacityPlan":plan})).is_err());
+    for (pointer, invalid) in [
+        ("/start", json!("2026-02-31")),
+        ("/weeks", json!(0)),
+        ("/buffer", json!(101)),
+        ("/team/0/support", json!(-1)),
+        ("/work/0/runtime", json!(-2)),
+        ("/work/0/mode", json!("auto")),
+        ("/work/0/owner", json!(7)),
+        ("/work", json!([plan["work"][0], plan["work"][0]])),
+    ] {
+        let mut bad = plan.clone();
+        *bad.pointer_mut(pointer).unwrap() = invalid;
+        assert!(add(&mut data, "report", json!({"capacityPlan":bad})).is_err());
+    }
+}
+
+#[test]
+fn delegation_has_a_human_owner_or_is_retained_and_survives_unlink() {
+    let mut data = Workspace::default();
+    add(&mut data, "person", json!({"id":"maya"})).unwrap();
+    add(&mut data, "stakeholder", json!({"id":"external"})).unwrap();
+    add(&mut data, "issue", json!({"id":"work"})).unwrap();
+    let row = json!({"id":"release","execution":"Agent-led","owner":"maya","autonomy":"Approval required","nextStep":"Needs my input","sourceId":"work"});
+    add(&mut data, "delegation", row.clone()).unwrap();
+    for bad in [
+        json!({"owner":"external"}),
+        json!({"owner":""}),
+        json!({"autonomy":"Retained"}),
+        json!({"execution":"Bot"}),
+        json!({"sourceId":"maya"}),
+        json!({"nextStep":"unknown"}),
+    ] {
+        assert!(change(&mut data, "delegation", Some("release"), "PATCH", bad).is_err());
+    }
+    assert!(add(&mut data, "issue", json!({"execution":"Human-led"})).is_err());
+    change(&mut data, "person", Some("maya"), "DELETE", json!({})).unwrap();
+    assert_eq!(data.items[0]["autonomy"], "Retained");
+    assert!(data.items[0]["owner"].is_null() && data.items[0]["nextStep"].is_null());
+    change(
+        &mut data,
+        "delegation",
+        Some("release"),
+        "PATCH",
+        json!({"status":"Completed"}),
+    )
+    .unwrap();
+}
+
+#[test]
+fn github_accounts_belong_to_one_person() {
+    let mut data = Workspace::default();
+    let id = json!({"githubId":"U_123"});
+    assert!(add(&mut data, "issue", id.clone()).is_err());
+    assert!(add(&mut data, "person", json!({"githubId":"invalid id"})).is_err());
+    add(&mut data, "person", id.clone()).unwrap();
+    assert!(add(&mut data, "person", id.clone()).is_err());
+    let person = field(&data.items[0], "id").to_owned();
+    change(
+        &mut data,
+        "person",
+        Some(&person),
+        "PATCH",
+        json!({"githubId":""}),
+    )
+    .unwrap();
+    add(&mut data, "person", id).unwrap();
 }

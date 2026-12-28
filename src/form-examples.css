@@ -41,6 +41,9 @@
 .fe-row > .ds-toggle {
   justify-self: end;
 }
+.fe-row > .ds-switcher[aria-orientation='vertical'] {
+  margin-block: 12px;
+}
 .fe-heading {
   padding: 18px 2px 10px;
 }

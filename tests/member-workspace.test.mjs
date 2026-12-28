@@ -5,10 +5,10 @@ import { memberPath, memberTab, memberTabs } from '../src/domains/people/memberR
 import { memberSnapshot } from '../src/domains/people/snapshot.ts'
 import { draftItem } from '../src/workspace.ts'
 
-test('People has a single Team destination with addressable member sections', () => {
+test('People keeps member sections under Team alongside Hiring, Onboarding, Offboarding and Delegation', () => {
   assert.deepEqual(
     pages.filter((p) => p.group === 'People').map((p) => p.key),
-    ['team'],
+    ['team', 'hiring', 'onboarding', 'offboarding', 'delegation'],
   )
   for (const tab of memberTabs) {
     const { page, id } = readRoute('#/' + memberPath('member 2', tab))

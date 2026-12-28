@@ -4,6 +4,8 @@ mod engine;
 mod event_detail;
 pub mod github;
 mod google;
+pub mod grants;
+mod job;
 mod oauth;
 pub mod outbound;
 #[cfg(test)]

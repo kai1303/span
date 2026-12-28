@@ -63,6 +63,7 @@ fn batch_only_contains_changes_and_uses_one_revision() {
 async fn isolated_round_trip() {
     let database = format!("workspace_test_{}", uuid::Uuid::new_v4().simple());
     let store = Store {
+        role: Role::Manager,
         database: test_database(&database).unwrap(),
         client: ClickHouse::local().unwrap(),
     };
@@ -109,6 +110,7 @@ async fn isolated_round_trip() {
 async fn isolated_activity_reads_only_current_lifetime_and_latest_changes() {
     let database = format!("workspace_test_{}", uuid::Uuid::new_v4().simple());
     let store = Store {
+        role: Role::Manager,
         database: test_database(&database).unwrap(),
         client: ClickHouse::local().unwrap(),
     };

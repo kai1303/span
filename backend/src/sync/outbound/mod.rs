@@ -1,3 +1,5 @@
+mod departure;
+mod invitation;
 mod model;
 mod providers;
 #[cfg(test)]
@@ -90,6 +92,15 @@ impl Service {
             .filter(|j| id.map_or(j.phase.active(), |id| id == j.record));
         if let Some(id) = id {
             let row = record(snapshot, id)?;
+            if row["kind"] == "person" {
+                let choices = Choices::load(&self.store, row).await?;
+                result["gmail"] = json!(choices.gmail);
+                if matches!(self.store.role, crate::store::Role::Manager) {
+                    result["departures"] = json!(departure::messages(row));
+                }
+                result["jobs"] = Value::Array(relevant.map(Job::public).collect());
+                return Ok(result);
+            }
             let preview = Preview::build(row, false)?;
             result["choices"] = json!(Choices::load(&self.store, row).await?);
             result["preview"] = json!(preview);
@@ -133,7 +144,22 @@ impl Service {
             ));
         }
         let row = record(snapshot, id)?;
-        if Preview::build(row, request.preview.description.is_some())? != request.preview {
+        if let Some(departure) = request.departure {
+            if !matches!(self.store.role, crate::store::Role::Manager) {
+                return Err(Problem(
+                    403,
+                    "Open the manager workspace for offboarding.".into(),
+                ));
+            }
+            departure.confirm(row, &request)?;
+        }
+        let invite = (request.departure.is_none() && row["kind"] == "person")
+            .then(|| invitation::Mail::confirmed(&request))
+            .transpose()?;
+        if invite.is_none()
+            && request.departure.is_none()
+            && Preview::build(row, request.preview.description.is_some())? != request.preview
+        {
             return Err(Problem(
                 412,
                 "Preview changed. Review the saved version.".into(),
@@ -191,14 +217,18 @@ impl Service {
         let response = json!({"id":job.id,"url":login.as_ref().map(oauth::Login::url)});
         let service = self.clone();
         tokio::spawn(async move {
-            let result = service.run(&job, login).await;
+            let result = service.run(&job, login, invite.as_ref()).await;
             if service.finish(&job.id, result).await.is_err() {
                 eprintln!("Could not record outbound result. Check the provider before retrying.")
             }
         });
         Ok(response)
     }
-    async fn verify(&self, job: &Job) -> Result<(Preview, Choices), Failure> {
+    async fn verify(
+        &self,
+        job: &Job,
+        invite: Option<&invitation::Mail>,
+    ) -> Result<(Preview, Choices), Failure> {
         let local = || Failure::Rejected("Unable to verify the saved record and connection.");
         let snapshot = self
             .store
@@ -206,7 +236,14 @@ impl Service {
             .await
             .map_err(|_| local())?;
         let row = record(&snapshot, &job.record).map_err(|_| local())?;
-        let preview = Preview::build(row, job.description).map_err(|_| local())?;
+        let preview = match invite {
+            Some(mail) if row["kind"] == "person" => mail.verify(&job.record).await?,
+            Some(_) => return Err(local()),
+            None => match job.departure {
+                Some(kind) => kind.preview(row).ok_or_else(local)?,
+                None => Preview::build(row, job.description).map_err(|_| local())?,
+            },
+        };
         if preview.fingerprint() != job.fingerprint {
             return Err(Failure::Rejected(
                 "The record changed. Review and publish again.",
@@ -218,7 +255,12 @@ impl Service {
         }
         Ok((preview, choices))
     }
-    async fn run(&self, job: &Job, login: Option<oauth::Login>) -> Result<Link, Failure> {
+    async fn run(
+        &self,
+        job: &Job,
+        login: Option<oauth::Login>,
+        invite: Option<&invitation::Mail>,
+    ) -> Result<Link, Failure> {
         let access = if let Some(auth) = login {
             Some(
                 auth.exchange()
@@ -230,14 +272,14 @@ impl Service {
             None
         };
         let local = || Failure::Rejected("Unable to verify the saved record and connection.");
-        let (preview, choices) = self.verify(job).await?;
+        let (preview, choices) = self.verify(job, invite).await?;
         let http = super::google::http().map_err(|_| local())?;
         let ready = if self.store.isolated() {
             None
         } else {
-            let prepared = providers::prepare(&http, job, choices, access).await?;
+            let prepared = providers::prepare(self.store.role, &http, job, choices, access).await?;
             // The record or connection may have changed during a Keychain prompt or network request.
-            self.verify(job).await?;
+            self.verify(job, invite).await?;
             Some(prepared)
         };
         {
@@ -256,7 +298,14 @@ impl Service {
         if self.store.isolated() {
             return tests::deliver(job, &preview);
         }
-        providers::deliver(&http, job, preview, ready.ok_or_else(local)?).await
+        providers::deliver(
+            self.store.role,
+            &http,
+            job,
+            preview,
+            ready.ok_or_else(local)?,
+        )
+        .await
     }
     async fn finish(&self, id: &str, result: Result<Link, Failure>) -> Outcome<()> {
         let _guard = self.gate.lock().await;

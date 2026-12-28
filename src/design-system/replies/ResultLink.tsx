@@ -1,4 +1,5 @@
 import { createContext, useContext, type ReactNode } from 'react'
+import { AgentEntityCard, EntityContext } from './AgentEntityCard'
 import { Anchor, Tooltip } from '../primitives'
 import { replyLink } from './replyLink'
 import { locateFile } from './fileTarget'
@@ -10,7 +11,10 @@ export const FileContext = createContext<
 
 export function ReplyLink({ href, children }: { href?: string; children?: ReactNode }) {
   const context = useContext(FileContext)
+  const entities = useContext(EntityContext)
+  const entity = href && entities?.get(href)
   const link = replyLink(href)
+  if (entity && link) return <AgentEntityCard entity={entity}>{children}</AgentEntityCard>
   if (link) return <Anchor {...link}>{children}</Anchor>
   const file = context && href && locateFile(context.files, href)
   if (context && file)

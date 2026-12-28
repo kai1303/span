@@ -1,5 +1,5 @@
 import { previewCharts, previewResults } from './resultExamples'
-import { previewFailure, previewReply } from './previewReply'
+import { previewRecords, previewList, previewActivity, previewFailure, previewReply } from './previewReply'
 import { useEffect, useState } from 'react'
 import {
   Box,
@@ -7,6 +7,7 @@ import {
   FileText,
   ChartColumn,
   CircleAlert,
+  ListChecks,
   Table2,
   ChartPie,
   UserRound,
@@ -19,6 +20,9 @@ import './example.css'
 
 const suggestions = [
   { label: 'Preview response', icon: ChartColumn, prompt: 'Show export performance and next steps.' },
+  { label: 'Task activity', icon: ListChecks, prompt: previewActivity },
+  { label: 'Workspace records', icon: Box, prompt: previewRecords },
+  { label: 'Record list', icon: ListChecks, prompt: previewList },
   { label: 'Structured results', icon: Table2, prompt: previewResults },
   { label: 'All 11 charts', icon: ChartPie, prompt: previewCharts },
   { label: 'Preview error', icon: CircleAlert, prompt: previewFailure },

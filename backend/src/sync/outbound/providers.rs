@@ -13,11 +13,12 @@ mod operations;
 #[path = "slack.rs"]
 mod slack;
 use super::model::{Choices, Job, Link, Preview, Provider};
+use crate::store::Role;
 use crate::sync::{google, oauth};
 use reqwest::{Client, RequestBuilder};
 use serde_json::{json, Value};
 use std::{process::Stdio, time::Duration};
-use tokio::{io::AsyncWriteExt, process::Command, time::timeout};
+use tokio::{io::AsyncWriteExt, time::timeout};
 
 #[derive(Debug)]
 pub enum Failure {
@@ -103,8 +104,9 @@ fn graphql_errors(reply: &Value, write: bool) -> Result<()> {
     }
     Ok(())
 }
-async fn gh(query: &str, variables: Value, write: bool) -> Result<Value> {
-    let mut child = Command::new("gh")
+async fn gh(role: Role, query: &str, variables: Value, write: bool) -> Result<Value> {
+    let mut child = super::super::github::provider::command(role)
+        .map_err(Rejected)?
         .args(["api", "--hostname", "github.com", "graphql", "--input", "-"])
         .env("GH_PROMPT_DISABLED", "1")
         .env("GH_NO_UPDATE_NOTIFIER", "1")
@@ -149,6 +151,7 @@ async fn credential(id: String) -> Result<String> {
     .ok_or(Rejected("Allow the app credential in Keychain and retry."))
 }
 pub async fn prepare(
+    role: Role,
     http: &Client,
     job: &Job,
     choices: Choices,
@@ -184,7 +187,7 @@ pub async fn prepare(
         }),
         Provider::Github => {
             let (owner, name) = job.target.split_once('/').ok_or(Rejected(VERIFY))?;
-            let v=gh("query($owner:String!,$name:String!){viewer{id} repository(owner:$owner,name:$name){id nameWithOwner hasIssuesEnabled isArchived}}",json!({"owner":owner,"name":name}),false).await?;
+            let v=gh(role, "query($owner:String!,$name:String!){viewer{id} repository(owner:$owner,name:$name){id nameWithOwner hasIssuesEnabled isArchived}}",json!({"owner":owner,"name":name}),false).await?;
             let repo = &v["data"]["repository"];
             if required(&v, "/data/viewer/id")? != choices.github_user
                 || !required(repo, "/nameWithOwner")?.eq_ignore_ascii_case(&job.target)
@@ -198,6 +201,7 @@ pub async fn prepare(
             let destination = required(repo, "/id")?.to_owned();
             if let Some(link) = &job.link {
                 let v = gh(
+                    role,
                     "query($id:ID!){node(id:$id){... on Issue{updatedAt repository{id}}}}",
                     json!({"id":link.id}),
                     false,
@@ -355,7 +359,13 @@ fn link(value: &Value, destination: String, calendar: bool) -> Result<Link> {
         destination,
     })
 }
-pub async fn deliver(http: &Client, job: &Job, preview: Preview, ready: Ready) -> Result<Link> {
+pub async fn deliver(
+    role: Role,
+    http: &Client,
+    job: &Job,
+    preview: Preview,
+    ready: Ready,
+) -> Result<Link> {
     let Ready {
         destination,
         token,
@@ -384,7 +394,7 @@ pub async fn deliver(http: &Client, job: &Job, preview: Preview, ready: Ready) -
                 input["repositoryId"] = json!(destination);
                 "mutation($input:CreateIssueInput!){result:createIssue(input:$input){issue{id url updatedAt}}}"
             };
-            let v = gh(query, json!({"input":input}), true).await?;
+            let v = gh(role, query, json!({"input":input}), true).await?;
             link(&v["data"]["result"]["issue"], destination, false)
         }
         Provider::Linear => {

@@ -1,8 +1,8 @@
 import { useRef, type RefObject, type ReactNode } from 'react'
-import { Terminal, ArrowUp, AtSign, CircleDashed, Paperclip, Plus, Scan, Square, X } from 'lucide-react'
+import { ArrowUp, AtSign, CircleDashed, Paperclip, Plus, Scan, Square, X } from 'lucide-react'
 import { AnimatePresence, motion } from 'motion/react'
 import { useControlMotion } from '../motion'
-import { Button, Dropdown, Input, Tooltip } from '../primitives'
+import { Button, Dropdown, Input, Tooltip, type MenuOption } from '../primitives'
 import type { AgentContext, AgentDraft } from './agent'
 import { Attachments } from './AttachmentList'
 import { MentionField, type MessageField } from './MentionField'
@@ -45,6 +45,10 @@ export function AgentComposer({
   const preview = toolsAvailable === 'preview'
   const Icon = context?.icon ?? CircleDashed
   const mention = context?.mention ?? context?.id
+  const actions: MenuOption<'file' | 'mention'>[] = [
+    { value: 'file', label: 'Attach files', icon: <Paperclip /> },
+  ]
+  if (mention) actions.push({ value: 'mention', label: 'Mention ' + mention, icon: <AtSign /> })
   return (
     <div className="cp-compose">
       <div className="cp-attachments">
@@ -66,7 +70,7 @@ export function AgentComposer({
           }}
         />
         <AnimatePresence initial={false}>
-          {ai && (!!draft.files?.length || draft.tools) && (
+          {ai && (!!draft.files?.length || !!fileCount) && (
             <motion.div
               initial={{ opacity: 0, height: 0 }}
               animate={{ opacity: 1, height: 'auto' }}
@@ -75,46 +79,21 @@ export function AgentComposer({
             >
               <div className="cp-file-note" role="status">
                 {preview
-                  ? 'Simulated tools · Files stay in this browser'
-                  : draft.tools
-                    ? 'Codex can run commands and edit chat copies' +
-                      (fileCount ? ' · ' + fileCount + ' saved in chat' : '') +
-                      (draft.files?.length ? ' · Sends text files up to 32 KB each' : '')
-                    : toolsAvailable
-                      ? 'Local preview · Enable Tools to send text copies'
-                      : 'Local preview only · Agent can’t read these files'}
+                  ? 'Local preview · Files stay in this browser'
+                  : toolsAvailable
+                    ? 'Codex works on text copies' +
+                      (fileCount ? ' · ' + fileCount + ' in this chat' : '') +
+                      (draft.files?.length ? ' · 32 KB per file' : '')
+                    : 'Local preview only · Agent can’t read these files'}
               </div>
             </motion.div>
           )}
         </AnimatePresence>
       </div>
       <div className="cp-editor">
-        <MentionField
-          {...{ field, draft, update, send, options }}
-          placeholder={draft.tools ? 'Ask Codex to create, edit or check files' : placeholder}
-        />
+        <MentionField {...{ field, draft, update, send, options }} placeholder={placeholder} />
         <div className="line cp-actions">
           {picker}
-          {toolsAvailable && (
-            <Tooltip
-              variant="quiet"
-              className="cp-tool-mode"
-              aria-label="Tools"
-              aria-pressed={!!draft.tools}
-              disabled={pending}
-              hint={
-                preview
-                  ? 'Preview simulated tool activity'
-                  : 'Run commands and edit chat files in isolation. Changed text files are saved locally.'
-              }
-              onClick={() => {
-                update({ tools: !draft.tools })
-                field.current?.focus()
-              }}
-            >
-              <Terminal /> Tools
-            </Tooltip>
-          )}
           <Tooltip
             variant="quiet"
             aria-label="Toggle page context"
@@ -138,12 +117,10 @@ export function AgentComposer({
           />
           <Dropdown
             className="quiet"
+            align="end"
             label="Add files and more"
             trigger={<Plus />}
-            options={[
-              { value: 'file', label: 'Attach files', icon: <Paperclip /> },
-              ...(mention ? [{ value: 'mention', label: 'Mention ' + mention, icon: <AtSign /> }] : []),
-            ]}
+            options={actions}
             onSelect={(action) => {
               if (action === 'file') input.current?.click()
               else if (context) field.current?.mention(context)

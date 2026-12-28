@@ -1,15 +1,15 @@
 use super::{
-    busy, ledger, matching, mcp, now, persist,
+    ledger, matching, mcp, now, persist,
     schedule::{meeting_key, Config, Frequency, Job, Report, Rule},
     sources, Ledger, Plan, Service, STORAGE,
 };
+use crate::sync::job::Job as SyncJob;
 use crate::{
     model::{Outcome, Problem},
     store::Store,
 };
 use serde_json::{json, Value};
 use std::time::Duration;
-use tokio::sync::OwnedMutexGuard;
 
 pub enum Action {
     Create(Config),
@@ -55,7 +55,7 @@ impl Service {
     }
 
     pub async fn change(&self, store: &Store, version: u64, action: Action) -> Outcome<Value> {
-        let guard = self.gate.clone().try_lock_owned().map_err(|_| busy())?;
+        let guard = self.acquire(store)?;
         let (v, mut l) = ledger(store).await?;
         if v != version {
             return Err(Problem(
@@ -125,10 +125,13 @@ impl Service {
     }
 
     pub(crate) async fn tick(&self, store: &Store, at: i64) -> Outcome<()> {
-        let Ok(guard) = self.gate.clone().try_lock_owned() else {
+        let Ok(guard) = self.acquire(store) else {
             return Ok(());
         };
         let (v, mut l) = ledger(store).await?;
+        if l.knowledge.due(at) {
+            return self.launch_knowledge(store, guard, v, l).await;
+        }
         let mut candidates = (0..l.rules.len())
             .filter(|&i| {
                 let r = &l.rules[i];
@@ -172,7 +175,7 @@ impl Service {
     async fn launch(
         &self,
         store: &Store,
-        guard: OwnedMutexGuard<()>,
+        guard: SyncJob,
         v: u64,
         mut l: Ledger,
         i: usize,

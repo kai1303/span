@@ -8,8 +8,22 @@ const body = z.string().max(8000)
 const columns = z.array(title.max(100)).min(1).max(10)
 const cell = z.string().max(1000)
 const passage = z.string().min(1).max(16000)
+const entityHref = z
+  .string()
+  .max(180)
+  .regex(/^#\/[\w-]+\/[\w-]+$/)
 const component = z
   .discriminatedUnion('type', [
+    z.strictObject({ id, type: z.literal('entity'), href: entityHref }),
+    z.strictObject({
+      id,
+      type: z.literal('entities'),
+      hrefs: z
+        .array(entityHref)
+        .min(1)
+        .max(10)
+        .refine((links) => new Set(links).size === links.length),
+    }),
     z.strictObject({ ...base, type: z.literal('card'), body }),
     z.strictObject({
       ...base,

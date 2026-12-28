@@ -57,6 +57,7 @@ export type Proposal = {
   evidence: { app: SourceId; title: string; url: string }[]
 }
 export type SyncState = {
+  knowledge?: import('./knowledge.ts').Knowledge
   version: number
   available: Source[]
   stage: string

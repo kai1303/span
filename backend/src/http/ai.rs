@@ -12,6 +12,9 @@ pub(super) async fn execute(api: &Api, path: &str, req: Request) -> Outcome<Resp
     if req.uri().query().is_some() {
         return Err(Problem(400, "Unexpected query.".into()));
     }
+    if let Some(suffix) = path.strip_prefix("/knowledge") {
+        return knowledge(api, suffix, req).await;
+    }
     if let Some(suffix) = path.strip_prefix("/automations") {
         return automation(api, suffix, req).await;
     }
@@ -119,4 +122,76 @@ async fn automation(api: &Api, path: &str, req: Request) -> Outcome<Response> {
     write::check_revision(&tag, rev)?;
     let result = api.ai.change(&api.store, version, action).await?;
     Ok(tagged((status, Json(result)).into_response(), rev))
+}
+
+async fn knowledge(api: &Api, path: &str, req: Request) -> Outcome<Response> {
+    use crate::sync::ai::knowledge::Change;
+    if path == "/timeline" && req.method() == "GET" {
+        return Ok(Json(api.ai.evidence(&api.store, true).await?).into_response());
+    }
+    if path.is_empty() && req.method() == "GET" {
+        return Ok(Json(api.ai.approved(&api.store).await?).into_response());
+    }
+    let tag = request::require_revision(req.headers())?;
+    let version = req
+        .headers()
+        .get("X-Sync-Version")
+        .and_then(|h| h.to_str().ok()?.parse::<u64>().ok())
+        .ok_or(Problem(428, "Send X-Sync-Version.".into()))?;
+    let (change, status) = match (req.method().as_str(), path) {
+        ("POST", "/runs") => (
+            Change::Run(
+                serde_json::from_value(request::limited_json(req, 8192).await?)
+                    .map_err(|_| Problem::invalid("Check the knowledge sources."))?,
+            ),
+            StatusCode::ACCEPTED,
+        ),
+        ("DELETE", "/schedule") => (Change::Pause, StatusCode::OK),
+        ("PATCH", suffix) if suffix.starts_with("/ontology/") => {
+            let id = &suffix[10..];
+            if id.len() != 64 || !id.bytes().all(|c| c.is_ascii_hexdigit()) {
+                return Err(Problem(404, "Unknown definition.".into()));
+            }
+            let decision = serde_json::from_value(request::limited_json(req, 2048).await?)
+                .map_err(|_| Problem::invalid("Check this ontology decision."))?;
+            (Change::Define(id.into(), decision), StatusCode::OK)
+        }
+        ("POST", "/restorations") => {
+            let input = request::limited_json(req, 128).await?;
+            (
+                Change::Restore(
+                    input["id"]
+                        .as_u64()
+                        .ok_or_else(|| Problem::invalid("Choose a dismissal."))?,
+                ),
+                StatusCode::OK,
+            )
+        }
+        ("PATCH", suffix) if suffix.starts_with("/claims/") => {
+            let id = &suffix[8..];
+            if id.len() != 64 || !id.bytes().all(|c| c.is_ascii_hexdigit()) {
+                return Err(Problem(404, "Unknown knowledge link.".into()));
+            }
+            let track = req
+                .headers()
+                .get("X-Span-Action")
+                .map(|v| crate::domain::actions::key(v.to_str().unwrap_or_default()))
+                .transpose()?;
+            let mut review: crate::sync::ai::knowledge::Review =
+                serde_json::from_value(request::limited_json(req, 256).await?)
+                    .map_err(|_| Problem::invalid("Choose whether to approve this link."))?;
+            review.action = track;
+            (Change::Review(id.into(), review), StatusCode::OK)
+        }
+        _ => return Err(Problem(404, "Unknown knowledge resource.".into())),
+    };
+    let _guard = api.writer.lock().await;
+    let rev = api
+        .snapshots
+        .load(&api.store, Space::Personal)
+        .await?
+        .revision;
+    write::check_revision(&tag, rev)?;
+    api.ai.knowledge(&api.store, version, change).await?;
+    Ok(tagged((status, Json(json!({}))).into_response(), rev))
 }

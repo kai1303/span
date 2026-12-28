@@ -1,17 +1,47 @@
+import { agentCards } from './agentCards.ts'
+import { briefingInputs } from '../domains/workspace/home/briefingInputs.ts'
 import type { AgentId } from '../domains/workspace/agents.ts'
 import type { AgentQuery } from '../design-system/corner/agent.ts'
-import { evidence } from './agentEvidence.ts'
+import { journeyCommand } from './journeyCommand.ts'
+import { hiringCommand } from '../domains/hiring/hiringBrief.ts'
+import { asksScenario } from './scenarioQuestion.ts'
+import { asksForecast, evidence } from './agentEvidence.ts'
 import type { AgentSource } from './agentContext.ts'
+import { allowTraversal } from './agentGraph.ts'
+import { asksTimeline, type Claim } from '../domains/workspace/knowledge.ts'
+
+// Only direct file requests or a chat with file copies need the isolated file session.
+export function chatAccess(text: string, hasFiles: boolean) {
+  if (hasFiles) return 'files'
+  const request = text.replace(/^(?:(?:can|could|would) you\s+)?(?:please\s+)?/i, '')
+  if (!/^(?:create|write|save|export|generate|make)\s/i.test(request)) return 'workspace'
+  if (/^(?:create|write|make)\s+(?:an? |the )?(?:new )?(?:task|issue|ticket|project)\b/i.test(request))
+    return 'workspace'
+  const target =
+    /\b(?:text file|markdown file|csv file|json file)\b|[\w-]+\.(?:md|txt|csv|json|yaml|yml|tsv|xml|html|log)\b/i
+  return target.test(request) ? 'files' : 'workspace'
+}
 
 export function requestBody(
   source: AgentSource,
-  { question, attached, history, mentions, toolFiles }: AgentQuery,
+  { question, attached, history, mentions, toolFiles, spanMcp }: AgentQuery,
   agent?: AgentId,
 ) {
+  // A local hiring command may survive navigation or context removal as a draft.
+  if (hiringCommand.test(question.trim()))
+    throw Error('Open Hiring and attach page context without files to check hiring status locally.')
+  if (journeyCommand(question, source.page?.key))
+    throw Error('Attach page context without files to scan onboarding and offboarding locally.')
   const context = attached ? evidence(source, question, mentions) : undefined
   const body = context ? { question, context, history } : { question }
   if (agent && agent !== 'codex' && toolFiles) throw Error('Tools require Codex.')
-  return { ...body, ...(agent ? { agent } : {}), ...(toolFiles ? { toolFiles } : {}) }
+  if (spanMcp && (agent !== 'codex' || toolFiles)) throw Error('Span MCP requires Codex with file Tools off.')
+  return {
+    ...body,
+    ...(spanMcp ? { spanMcp: true } : {}),
+    ...(agent ? { agent } : {}),
+    ...(toolFiles ? { toolFiles } : {}),
+  }
 }
 
 export async function* answerText(response: Response, query?: Pick<AgentQuery, 'onActivity' | 'onResponse'>) {
@@ -71,12 +101,55 @@ export async function* answerText(response: Response, query?: Pick<AgentQuery, '
   }
 }
 
+export async function loadKnowledge(
+  endpoint: string,
+  signal: AbortSignal,
+  timeline = false,
+): Promise<Claim[]> {
+  if (!/\/(personal|ic)$/.test(endpoint)) return []
+  try {
+    const response = await fetch(endpoint + '/ai-sync/knowledge' + (timeline ? '/timeline' : ''), {
+      cache: 'no-store',
+      signal,
+    })
+    if (response.ok) {
+      const claims = await response.json()
+      if (Array.isArray(claims)) return claims.filter((c) => c.approved === true)
+    }
+  } catch {
+    signal.throwIfAborted()
+  }
+  // Unavailable evidence must never be reused from an earlier turn.
+  return []
+}
+
 export async function* askAgent(endpoint: string, source: AgentSource, query: AgentQuery, agent?: AgentId) {
+  const briefing =
+    query.attached &&
+    !source.item &&
+    !source.id &&
+    !query.mentions?.length &&
+    ((source.page.key === 'home' &&
+      (asksForecast(query.question) ||
+        asksScenario(query.question) ||
+        /\b(?:(?:daily|morning) briefing|root causes?|downstream impacts?|recovery actions?|impact analysis)\b/i.test(
+          query.question,
+        ))) ||
+      (source.page.key === 'inbox' && source.view?.layout === 'Daily briefing'))
+      ? await briefingInputs(endpoint, query.signal)
+      : undefined
+  const claims = briefing
+    ? briefing.claims
+    : query.attached && allowTraversal(source) && (!source.id || source.item?.id === source.id)
+      ? await loadKnowledge(endpoint, query.signal, asksTimeline(query.question))
+      : []
+  const body = requestBody({ ...source, claims, briefing }, query, agent)
+  if ('context' in body) query.onEntities?.(agentCards(body.context))
   const response = await fetch(endpoint + '/answers', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     cache: 'no-store',
-    body: JSON.stringify(requestBody(source, query, agent)),
+    body: JSON.stringify(body),
     signal: query.signal,
   }).catch(() => {
     throw Error('Cannot reach the Span API. Check that it is running.')

@@ -27,6 +27,12 @@ export const sections = {
 
 // Include feature controls imported by the app through their own modules.
 type FeatureControl =
+  | 'RadialMap'
+  | 'AgentEntityCard'
+  | 'AgentEntityList'
+  | 'ReorderList'
+  | 'KanbanBoard'
+  | 'ProcessSankey'
   | 'SpanBrand'
   | 'TaskAttachments'
   | 'IssueIcon'
@@ -138,6 +144,10 @@ export const examples = {
   MilestoneTracker: ['tracking', 'Toggle a milestone or open its editor to change the target date.'],
   ResourceList: ['tracking', 'Open a resource or add a link or document. Changes stay in this preview.'],
   DraftDialog: ['tracking', 'Open a milestone, change its title and try closing it before saving.'],
+  ReorderList: ['connections', 'Drag a release priority or focus its grip and use the up and down arrows.'],
+  KanbanBoard: ['connections', 'Drag the website release to Review or use the move button.'],
+  ProcessSankey: ['connections', 'Select the Web source in the release flow and press Escape to clear.'],
+  RadialMap: ['connections', 'Choose a node, switch from Ring to Free and fit the map.', 'radial-example'],
   ConnectionMap: [
     'connections',
     'Trace a direct connection or follow a workflow through its intermediate step. Select again to clear.',
@@ -159,6 +169,8 @@ export const examples = {
   Popover: ['overlays', 'Open Display and change how projects are shown.'],
   ContextMenu: ['overlays', 'Right-click a project row or focus its name and press Shift+F10.'],
   Modal: ['overlays', 'Choose New project. Press Escape to dismiss the dialog.'],
+  AgentEntityCard: ['corner-popover', 'Send Workspace records in Agent, then hover or focus a link to preview it.'],
+  AgentEntityList: ['corner-popover', 'Send Record list in Agent and expand the list.'],
   AgentPanel: [
     'corner-popover',
     'Open Agent, choose a sample response or all 11 charts, then press Send message to run the local preview.',

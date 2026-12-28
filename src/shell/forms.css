@@ -36,3 +36,20 @@
     grid-template-columns: 1fr;
   }
 }
+
+.task-update-review {
+  display: grid;
+  gap: 16px;
+  overflow-wrap: anywhere;
+  font-size: 14px;
+}
+.task-update-review small,
+.task-update-review td:first-of-type {
+  color: var(--muted);
+}
+.task-update-review .ds-table {
+  font-size: 13px;
+}
+.task-update-review td {
+  white-space: pre-wrap;
+}

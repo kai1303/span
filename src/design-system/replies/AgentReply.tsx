@@ -1,10 +1,12 @@
 import type { AgentResponse } from './response'
-import { Component, type ReactNode, lazy, Suspense, useRef, useState } from 'react'
+import { Component, type ReactNode, lazy, Suspense, useId, useRef, useState } from 'react'
 import { motion } from 'motion/react'
-import { ChevronRight } from 'lucide-react'
-import { Button } from '../primitives'
+import { CaretRight } from '@phosphor-icons/react/dist/csr/CaretRight'
+import { Button, Collapse } from '../primitives'
 import { useControlMotion } from '../motion'
 import { CopyButton } from './CodeBlock'
+import '@fontsource/lato/400.css'
+import '@fontsource/lato/700.css'
 import './reply.css'
 
 const Response = lazy(() => import('./AgentResponse').then((m) => ({ default: m.AgentResponse })))
@@ -35,53 +37,80 @@ class ReplyBoundary extends Component<{ text: string; children: ReactNode }> {
   }
 }
 
-function duration(ms: number) {
-  return ms < 1000 ? Math.round(ms) + 'ms' : Number((ms / 1000).toFixed(1)) + 's'
+function workedLabel(ms: number) {
+  const seconds = Math.floor(ms / 1000)
+  return (
+    'Worked for ' +
+    (ms < 1000
+      ? '<1s'
+      : seconds < 60
+        ? seconds + 's'
+        : Math.floor(seconds / 60) + 'm ' + (seconds % 60) + 's')
+  )
 }
-function Activity({ message }: { message: Reply }) {
-  const { pending, reply, context, elapsedMs, firstTokenMs, error } = message
-  const { reduced, transition } = useControlMotion()
+
+function Activity({ message, response }: { message: Reply; response: AgentResponse }) {
+  const { pending, reply, elapsedMs } = message
+  const { reduced } = useControlMotion()
   const [open, toggle] = useState(false)
-  if (pending)
+  const id = useId()
+  if (pending) {
+    if (response.tools.length || response.messages.length) return null
     return (
-      <motion.div
-        role="status"
-        className="ar-working"
-        animate={reduced ? { opacity: 1 } : { opacity: [0.65, 1, 0.65] }}
-        transition={reduced ? transition : { repeat: Infinity, duration: 1.6 }}
-      >
-        {message.response?.step ??
-          states[message.response?.activity ?? message.activity ?? (reply ? 'responding' : 'working')]}
-      </motion.div>
+      <div role="status" className="ar-working" data-running>
+        {response.step ?? states[response.activity ?? message.activity ?? (reply ? 'responding' : 'working')]}
+      </div>
     )
+  }
   if (elapsedMs == null) return null
+  const hasSteps = response.tools.length > 0 || response.messages.some((m) => m.phase === 'commentary')
   return (
     <div className="ar-activity">
-      <Button variant="quiet" aria-expanded={open} aria-label="Agent activity" onClick={() => toggle(!open)}>
-        Worked for {duration(elapsedMs)} · {open ? 'Hide' : 'View'} activity
-        <motion.span animate={{ rotate: open ? 90 : 0 }} transition={transition}>
-          <ChevronRight />
+      <Button
+        variant="quiet"
+        aria-expanded={open}
+        aria-label="Agent activity"
+        aria-describedby={id + '-label'}
+        aria-controls={id}
+        onClick={() => toggle(!open)}
+      >
+        <motion.span
+          className="ar-caret"
+          animate={{ rotate: open ? 90 : 0 }}
+          transition={{ duration: reduced ? 0 : 0.18, ease: [0.2, 0, 0, 1] }}
+        >
+          <CaretRight size={13} aria-hidden />
         </motion.span>
+        <span id={id + '-label'}>
+          {workedLabel(elapsedMs)}
+          {open ? ' · Hide activity' : ' · View activity'}
+        </span>
       </Button>
-      {open && (
-        <ol>
-          <li>{context ? 'Attached ' + context.id + ' · ' + context.title : 'No page attached'}</li>
-          {message.response?.context_usage && (
-            <li>
-              Context · {message.response.context_usage.used.toLocaleString()} of{' '}
-              {message.response.context_usage.window.toLocaleString()} tokens
-            </li>
+      <div id={id}>
+        <Collapse open={open} preserve duration={0.18}>
+          {hasSteps ? (
+            <ReplyBoundary text="Activity unavailable">
+              <Suspense fallback={<div role="status">Loading activity…</div>}>
+                <Response response={response} section="activity" />
+              </Suspense>
+            </ReplyBoundary>
+          ) : (
+            <p>No activity recorded.</p>
           )}
-          {firstTokenMs != null && <li>First text received in {duration(firstTokenMs)}</li>}
-          <li>
-            {error ? 'Response interrupted' : 'Response complete'} · {duration(elapsedMs)}
-          </li>
-        </ol>
-      )}
+        </Collapse>
+      </div>
     </div>
   )
 }
-export function AgentReply({ message, suggest }: { message: Reply; suggest?: (text: string) => void }) {
+export function AgentReply({
+  message,
+  suggest,
+  actions,
+}: {
+  message: Reply
+  suggest?: (text: string) => void
+  actions?: ReactNode
+}) {
   const { reply, pending, elapsedMs } = message
   const arrival = useRef(pending)
   const next = message.response?.metadata?.next_input
@@ -96,13 +125,14 @@ export function AgentReply({ message, suggest }: { message: Reply; suggest?: (te
     return reply ? <p className="cp-local">{reply}</p> : null
   return (
     <div className="ar-reply">
-      <Activity message={message} />
+      <Activity message={message} response={response} />
       {(reply || message.response) && (
         <div aria-busy={!!pending}>
           <ReplyBoundary text={copy}>
             <Suspense fallback={<div role="status">Rendering…</div>}>
               <Response
                 response={response}
+                section={pending ? 'live' : 'answer'}
                 fallback={reply}
                 streaming={pending}
                 newArrival={arrival.current && !message.error}
@@ -116,8 +146,9 @@ export function AgentReply({ message, suggest }: { message: Reply; suggest?: (te
             </Button>
           )}
           {!pending && (
-            <div className="ar-tools">
+            <div className="ar-tools" data-actions={!!actions || undefined}>
               <CopyButton label="Copy response" text={copy} />
+              {actions}
             </div>
           )}
         </div>

@@ -3,6 +3,7 @@ import { motion, useInView } from 'motion/react'
 import { Tooltip } from './primitives'
 import { useControlMotion } from './motion'
 import { connectionLayout, highlightedSteps, width, viewHeight, type Side } from './connectionLayout'
+import { ConnectionHub, type HubProps } from './ConnectionHub'
 import './connection-map.css'
 
 type Signal = 'active' | 'running' | 'paused' | 'error' | 'preview'
@@ -35,7 +36,10 @@ type Props = {
 }
 
 const spring = { type: 'spring', stiffness: 460, damping: 30 } as const
-export function ConnectionMap({
+export function ConnectionMap(props: Props | HubProps) {
+  return 'hub' in props ? <ConnectionHub {...props} /> : <RouteMap {...props} />
+}
+function RouteMap({
   sources,
   destinations,
   onSelect,

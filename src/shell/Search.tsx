@@ -1,9 +1,11 @@
 import { CommandPalette, CommandIcon, type Command } from '../design-system/primitives'
+import { Search as Magnifier, ListTodo } from 'lucide-react'
+import { identifier } from '../editor/identifier'
 import { Glyph } from '../Controls'
 import { names, type RecordItem } from '../workspace'
 import { recordKeywords } from '../collections/filters'
 import { commandDestinations, type Page } from './navigation'
-import { createKeys, projectKeys, type CreateKind } from './shortcuts'
+import { createKeys, projectKeys, inboxKeys, taskKeys, type CreateKind } from './shortcuts'
 
 type Props = {
   items: RecordItem[]
@@ -12,6 +14,10 @@ type Props = {
   preview?: (r: RecordItem) => void
   go: (s: string) => void
   create: (kind: CreateKind) => void
+  quickTasks?: boolean
+  recent?: string[]
+  find?: () => void
+  quick?: () => void
   destinations?: Pick<Page, 'key' | 'label' | 'icon'>[]
 }
 
@@ -22,6 +28,10 @@ export function Search({
   preview = open,
   go,
   create,
+  quickTasks,
+  recent = [],
+  find,
+  quick,
   destinations = commandDestinations,
 }: Props) {
   const actions: Command[] = (Object.keys(createKeys) as CreateKind[]).map((kind) => ({
@@ -41,19 +51,58 @@ export function Search({
     icon: <page.icon />,
     label: 'Go to ' + page.label,
     keywords: page.key,
-    shortcut: page.key === 'projects' ? projectKeys : undefined,
+    shortcut: page.key === 'projects' ? projectKeys : page.key === 'inbox' ? inboxKeys : undefined,
     onSelect: () => go(page.key),
   }))
-  const records: Command[] = items.map((item) => ({
-    type: 'record',
-    id: 'open-' + item.id,
-    group: 'Records',
-    icon: <Glyph item={item} />,
-    label: item.title || 'Untitled',
-    keywords: [recordKeywords(item), names[item.kind], item.kind].join(' '),
-    caption: names[item.kind],
-    onSelect: () => preview(item),
-    onEnter: () => open(item),
-  }))
+  if (find && quick)
+    navigation.unshift(
+      {
+        type: 'navigation',
+        id: 'workspace-search',
+        group: 'Navigation',
+        icon: <Magnifier />,
+        label: 'Search workspace',
+        shortcut: ['/'],
+        onSelect: find,
+      },
+      {
+        type: 'navigation',
+        id: 'quick-task',
+        group: 'Navigation',
+        icon: <ListTodo />,
+        label: 'Open task',
+        keywords: 'issue',
+        shortcut: taskKeys,
+        onSelect: quick,
+      },
+    )
+  const records: Command[] = items
+    .filter((item) => !quickTasks || item.kind === 'issue')
+    .map((item) => ({
+      type: 'record',
+      id: 'open-' + item.id,
+      group: quickTasks ? (recent.includes(item.id) ? 'Recent tasks' : 'Tasks') : 'Records',
+      icon: <Glyph item={item} />,
+      label: item.title || 'Untitled',
+      keywords: quickTasks
+        ? [item.id, identifier(item), identifier(item).replaceAll('-', '')].join(' ')
+        : [recordKeywords(item), identifier(item).replaceAll('-', ''), names[item.kind], item.kind].join(' '),
+      caption: quickTasks ? identifier(item) : names[item.kind],
+      onSelect: () => preview(item),
+      onEnter: () => open(item),
+    }))
+  if (quickTasks) {
+    const order = recent.map((id) => 'open-' + id)
+    const rank = (entry: Command) => (entry.group === 'Recent tasks' ? order.indexOf(entry.id) : order.length)
+    records.sort((a, b) => rank(a) - rank(b))
+    return (
+      <CommandPalette
+        label="Open task"
+        placeholder="Search tasks by title or ID…"
+        commands={records}
+        onClose={close}
+      />
+    )
+  }
   return <CommandPalette commands={[...actions, ...navigation, ...records]} onClose={close} />
 }

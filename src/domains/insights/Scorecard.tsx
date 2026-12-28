@@ -19,7 +19,7 @@ export function Scorecard({ view, data }: OverviewProps) {
       points: done.length ? buckets : [],
     },
     {
-      label: 'On time',
+      label: 'On-time finishes',
       value: deadlines.rate == null ? '—' : deadlines.rate + '%',
       context: deadlines.dated.length
         ? deadlines.onTime.length + ' of ' + deadlines.dated.length + ' dated completions'
@@ -74,7 +74,7 @@ export function Scorecard({ view, data }: OverviewProps) {
       <Drilldown
         view={view}
         title={
-          current?.label === 'On time'
+          current?.label === 'On-time finishes'
             ? 'Dated completions · ' +
               deadlines.onTime.length +
               ' on time · ' +

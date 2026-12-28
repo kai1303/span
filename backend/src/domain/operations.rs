@@ -115,6 +115,10 @@ pub fn normalize(row: &mut Value) -> Outcome<()> {
                     "Set recovery after a failed deployment.",
                 )?;
             }
+            require(
+                outcome != "Pipeline failed" || x.get("fixes").is_none(),
+                "A failed pipeline cannot remediate an incident.",
+            )?;
             if outcome == "Pipeline failed" {
                 "Canceled"
             } else if outcome == "Intervention required" && x["recoveredAt"].is_null() {

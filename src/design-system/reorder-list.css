@@ -1,0 +1,65 @@
+.ds-reorder {
+  position: relative;
+}
+.ds-reorder > ol {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+.dm .ds-reorder-grip {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 26px;
+  height: 34px;
+  border-radius: 7px;
+  padding: 0;
+  color: var(--muted);
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+}
+.ds-reorder-grip svg {
+  width: 16px;
+  height: 16px;
+}
+.dm .ds-reorder-grip:is(:hover, :focus-visible) {
+  color: var(--text);
+}
+.dm .ds-reorder-grip:focus-visible {
+  outline: 2px solid var(--accent);
+}
+.dm .ds-reorder-grip:active {
+  cursor: grabbing;
+}
+.ds-reorder > ol > [data-dragging] {
+  opacity: 0.5;
+}
+.ds-reorder > ol > [data-drop='before'] {
+  box-shadow: inset 0 2px var(--accent);
+}
+.ds-reorder > ol > [data-drop='after'] {
+  box-shadow: inset 0 -2px var(--accent);
+}
+.ds-reorder-preview {
+  position: absolute;
+  pointer-events: none;
+  left: 50%;
+  max-width: calc(100% - 48px);
+  transform: translate(-50%, -50%);
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  background: var(--surface);
+  border: 1px solid var(--accent);
+  border-radius: 8px;
+  padding: 5px 10px;
+  color: var(--text);
+}
+.ds-reorder-status {
+  position: absolute;
+  clip-path: inset(50%);
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+}

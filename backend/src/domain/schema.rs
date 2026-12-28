@@ -7,8 +7,11 @@ const KINDS: &[&str] = &[
     "document",
     "link",
     "person",
+    "candidate",
+    "position",
     "meeting",
     "growth",
+    "delegation",
     "risk",
     "stakeholder",
     "decision",
@@ -161,7 +164,47 @@ fn comments(value: &Value) -> bool {
     })
 }
 
-fn valid(key: &str, value: &Value) -> bool {
+fn capacity_plan(plan: &Value) -> bool {
+    fn hours(value: &Value) -> bool {
+        value.as_f64().is_some_and(|n| (0.0..=10000.).contains(&n))
+    }
+    fn entries(value: &Value, team: bool) -> bool {
+        let mut ids = std::collections::HashSet::new();
+        value.as_array().is_some_and(|rows| {
+            rows.len() <= 5000
+                && rows.iter().all(|row| {
+                    if !valid_id(&row["id"]) || !ids.insert(field(row, "id")) {
+                        return false;
+                    }
+                    if team {
+                        return row.as_object().is_some_and(|m| m.len() == 2)
+                            && hours(&row["support"]);
+                    }
+                    matches!(field(row, "mode"), "assisted" | "delegated")
+                        && ["owner", "reviewer"]
+                            .iter()
+                            .all(|key| row[key] == "" || valid_id(&row[key]))
+                        && row.as_object().is_some_and(|m| {
+                            m.iter().all(|(key, v)| match key.as_str() {
+                                "id" | "owner" | "reviewer" | "mode" => true,
+                                "build" | "review" | "prep" | "verify" | "runtime" => hours(v),
+                                _ => false,
+                            })
+                        })
+                })
+        })
+    }
+    plan.as_object().is_some_and(|m| m.len() == 5)
+        && date(field(plan, "start"))
+        && matches!(plan["weeks"].as_u64(), Some(1 | 2 | 4))
+        && plan["buffer"]
+            .as_f64()
+            .is_some_and(|n| (0.0..=100.).contains(&n))
+        && entries(&plan["team"], true)
+        && entries(&plan["work"], false)
+}
+
+pub(super) fn valid(key: &str, value: &Value) -> bool {
     let string = value.as_str();
     match key {
         "id" => valid_id(value),
@@ -174,7 +217,7 @@ fn valid(key: &str, value: &Value) -> bool {
         "body" => string.is_some_and(|s| s.encode_utf16().count() <= 500_000),
         "projectId" => value == "" || valid_id(value),
         "start" | "target" | "focusDate" => string.is_some_and(|s| s.is_empty() || date(s)),
-        "service" | "deployment" | "incident" => value.is_object(),
+        "candidate" | "position" | "service" | "deployment" | "incident" => value.is_object(),
         "team" | "pinned" => value.is_boolean(),
         "updated" | "completedAt" | "baseline" | "value" | "goal" => value.is_number(),
         "minutes" => value
@@ -220,7 +263,24 @@ fn valid(key: &str, value: &Value) -> bool {
         }
         "effortDays" | "actualCost" => value.as_f64().is_some_and(|n| n > 0.),
         "actualBenefit" => value.as_f64().is_some_and(|n| n >= 0.),
+        "githubId" => string.is_some_and(|s| {
+            s.len() <= 128
+                && s.bytes()
+                    .all(|c| c.is_ascii_alphanumeric() || b"+/=_-".contains(&c))
+        }),
         "daysOff" => days_off(value),
+        "execution" => matches!(string, Some("Human-led" | "AI-assisted" | "Agent-led")),
+        "autonomy" => matches!(
+            string,
+            Some("Retained" | "Approval required" | "Review required" | "Independent")
+        ),
+        "nextStep" => matches!(
+            string,
+            Some("Needs my input" | "Ready for more" | "Consider automation" | "Ready to delegate")
+        ),
+        "systemAccess" => super::onboarding::valid_systems(value),
+        "onboarding" | "offboarding" => value.is_object(),
+        "capacityPlan" => capacity_plan(value),
         "skillReviews" => super::skills::valid(value),
         "history" => history(value),
         "resultTitle" => valid("title", value),
@@ -247,7 +307,15 @@ pub fn normalize(row: &mut Value) -> Outcome<()> {
                 && map["kind"] != "strategy")
             || (matches!(key.as_str(), "attachments" | "watching" | "reactions")
                 && map["kind"] != "issue")
-            || (matches!(key.as_str(), "daysOff" | "skillReviews") && map["kind"] != "person")
+            || (matches!(key.as_str(), "daysOff" | "skillReviews" | "githubId")
+                && map["kind"] != "person")
+            || (matches!(key.as_str(), "autonomy" | "execution" | "nextStep")
+                && map["kind"] != "delegation")
+            || (key == "systemAccess"
+                && (map["kind"] != "person" || map.contains_key("onboarding")))
+            || (key == "onboarding"
+                && !super::onboarding::valid_plan(value, map["kind"].as_str().unwrap_or_default()))
+            || (key == "capacityPlan" && map["kind"] != "report")
             || (key == "comments"
                 && map["kind"] != "issue"
                 && value.as_array().is_some_and(|a| {
@@ -259,6 +327,8 @@ pub fn normalize(row: &mut Value) -> Outcome<()> {
             return Err(Problem::invalid(format!("Invalid record field: {key}.")));
         }
     }
+    super::offboarding::validate(row)?;
+    super::hiring::validate(row)?;
     super::operations::normalize(row)?;
     row["title"] = field(row, "title").trim().into();
     Ok(())

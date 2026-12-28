@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react'
+import { useState } from 'react'
 import { motion } from 'motion/react'
 import {
   ArrowRight,
@@ -19,15 +19,12 @@ import {
   Button,
   ConnectionMap,
   Dropdown,
-  Modal,
   MotionButton,
   Switcher,
   useControlMotion,
   EmptyState,
 } from '../../design-system'
-import { useAppIntegrations } from './useAppIntegrations'
-import { useGitHubIntegration } from './useGitHubIntegration'
-import { useCalendarIntegration } from './useCalendarIntegration'
+import { useIntegrationSetup } from './useIntegrationSetup'
 import {
   availability,
   catalog,
@@ -35,7 +32,6 @@ import {
   filterIntegrations,
   type Availability,
   type Category,
-  type Connections,
 } from './integrationCatalog'
 import { IntegrationLogo } from './IntegrationLogo'
 import type { RecordItem } from '../../workspace'
@@ -109,18 +105,13 @@ export function Integrations({
           : ('failed' as const)
     return { id: job.id, target, phase, only: !incoming(item).includes(target) }
   }
-  const connections: Connections<ReactNode> = {
-    ...useAppIntegrations(),
-    googlecalendar: useCalendarIntegration(),
-    github: useGitHubIntegration(),
-  }
+  const { connections, app, open, dialog } = useIntegrationSetup()
   const [syncOpen, showSync] = useState(false)
   const [view, changeView] = useState<(typeof views)[number]>('All')
   const [category, changeCategory] = useState<Category>('All apps')
   const [filter, setFilter] = useState<Availability>('Any status')
   const [layout, setLayout] = useState<(typeof layouts)[number]>('Cards')
   const [destination, select] = useState('')
-  const [app, open] = useState<App>()
   const [agent, showAgent] = useState<AgentId>()
   const [chosen, chooseAgent] = useState(defaultAgent)
   const { reveal, interactive, update } = useControlMotion()
@@ -149,7 +140,6 @@ export function Integrations({
     setFilter('Any status')
     select('')
   }
-  const active = app && connections[app.id]
   return (
     <motion.div {...reveal} className="ic-page">
       <div className="line ic-bar">
@@ -365,15 +355,7 @@ export function Integrations({
           )}
         </motion.div>
       </div>
-      {app && active && (
-        <Modal
-          title={active.connected ? app.name : 'Set up ' + app.name}
-          onClose={() => open(undefined)}
-          busy={active.busy}
-        >
-          {active.details}
-        </Modal>
-      )}
+      {dialog}
     </motion.div>
   )
 }

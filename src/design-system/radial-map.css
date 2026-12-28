@@ -1,0 +1,237 @@
+.ds-radial {
+  position: relative;
+  background: var(--canvas);
+  height: 100%;
+  overflow: hidden;
+  isolation: isolate;
+  container-type: inline-size;
+  user-select: none;
+}
+.ds-radial svg.ds-radial-canvas {
+  display: block;
+  width: 100%;
+  height: calc(100% - 54px);
+  touch-action: none;
+  cursor: grab;
+}
+.ds-radial svg:active {
+  cursor: grabbing;
+}
+.ds-radial [role='button'] {
+  cursor: pointer;
+}
+.ds-radial [role='button']:focus:not(:focus-visible) {
+  outline: none;
+}
+.ds-radial [role='button']:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 3px;
+}
+.ds-radial-sector [role='button']:is(:hover, :focus-visible, [aria-pressed='true']) text {
+  fill: currentColor;
+  font-weight: 600;
+}
+.ds-radial [role='button'].ds-radial-branch:focus-visible {
+  outline: none;
+}
+.ds-radial-branch:is(:hover, :focus-visible, [aria-pressed='true']) .ds-radial-segment {
+  stroke-width: 9;
+  stroke-opacity: 1;
+}
+.ds-radial-branch:focus-visible .ds-radial-segment {
+  stroke: var(--text);
+}
+.ds-radial-controls {
+  position: absolute;
+  bottom: 12px;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 4px;
+  border-radius: 11px;
+  background: var(--surface);
+  border: 1px solid var(--edge);
+  box-shadow: var(--floating);
+  gap: 2px;
+}
+.ds-radial-controls .ds-switcher {
+  margin-right: 5px;
+}
+.ds-radial-controls .ds-segment {
+  padding: 0 10px;
+}
+.ds-radial-controls {
+  width: max-content;
+  max-width: 100%;
+}
+.ds-radial-point svg {
+  pointer-events: none;
+}
+.ds-radial-point:is(:hover, :focus-visible, [data-center]) .ds-radial-dot {
+  fill: #fff;
+}
+.ds-radial-point[data-traced] .ds-radial-dot {
+  fill: #fff;
+  stroke: var(--text);
+  stroke-width: 2.5;
+}
+.ds-radial-point[data-center]:focus-visible {
+  outline: none;
+}
+@media (hover: hover) {
+  .ds-radial-point:not([data-center], [data-marker]):hover > g {
+    scale: 1.22;
+  }
+}
+/* SVG geometry changes once per update. The browser interpolates between layouts. */
+@media (prefers-reduced-motion: no-preference) {
+  .ds-radial {
+    --radial-travel: 340ms cubic-bezier(0.22, 0.72, 0.2, 1);
+  }
+  .ds-radial-names text,
+  .ds-radial-sector [role='button'],
+  .ds-radial-point,
+  .ds-radial-point > g {
+    transition:
+      transform var(--radial-travel),
+      scale 110ms ease-out,
+      opacity 130ms ease-out;
+  }
+  .ds-radial-segment {
+    transition: stroke-width 130ms ease-out;
+  }
+  .ds-radial-spoke,
+  .ds-radial-pulse {
+    transition: d var(--radial-travel);
+  }
+  .ds-radial-names {
+    animation: radial-appear 160ms 120ms backwards;
+  }
+  .ds-radial-links {
+    animation: radial-appear 200ms 140ms backwards;
+    transition: opacity 130ms ease-out;
+  }
+  .ds-radial-point {
+    animation: radial-appear 160ms ease-out;
+  }
+  .ds-radial-pulse {
+    stroke-dasharray: 0.14 1;
+    animation: radial-pulse 560ms ease-in-out;
+  }
+  .ds-radial-ambient {
+    stroke-dasharray: 0.032 1;
+    animation: radial-flow linear infinite;
+  }
+}
+@keyframes radial-flow {
+  0% {
+    stroke-dashoffset: 0;
+    opacity: 0;
+  }
+  12%,
+  82% {
+    opacity: 0.95;
+  }
+  96%,
+  100% {
+    stroke-dashoffset: -0.968;
+    opacity: 0;
+  }
+}
+@keyframes radial-appear {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes radial-pulse {
+  0% {
+    stroke-dashoffset: 0.14;
+    opacity: 0;
+  }
+  20%,
+  75% {
+    opacity: 1;
+  }
+  100% {
+    stroke-dashoffset: -1;
+    opacity: 0;
+  }
+}
+.ds-radial-names text {
+  fill: var(--text);
+  paint-order: stroke;
+  stroke: var(--canvas);
+  stroke-width: 4px;
+  stroke-linejoin: round;
+  font-size: 12.5px;
+  font-weight: 500;
+}
+.ds-radial-names .ds-radial-hub-name {
+  fill: currentColor;
+  font-size: 15px;
+  font-weight: 600;
+}
+.ds-radial-free-names text {
+  stroke: none;
+  font-size: 10px;
+}
+
+@container (max-width: 520px) {
+  .ds-radial-names .ds-radial-hub-name {
+    font-size: 21px;
+    stroke-width: 6px;
+  }
+}
+.ds-radial[data-flat] svg.ds-radial-canvas {
+  cursor: default;
+  touch-action: auto;
+}
+.ds-radial[data-flat] .ds-radial-names {
+  visibility: hidden;
+  opacity: 0;
+}
+.ds-radial[data-flat] .ds-radial-names * {
+  pointer-events: none !important;
+}
+.ds-flow-headings {
+  fill: var(--muted);
+  font-weight: 500;
+}
+.ds-flow-relation,
+.ds-flow-record {
+  fill: var(--text);
+  paint-order: stroke;
+  stroke: var(--canvas);
+  stroke-width: 3.5px;
+  vector-effect: non-scaling-stroke;
+  stroke-linejoin: round;
+  font-weight: 480;
+}
+.ds-radial-point[data-stage="0"] .ds-flow-record {
+  font-weight: 600;
+}
+.ds-radial-point[data-unlinked] .ds-radial-dot {
+  fill: var(--muted);
+}
+.ds-radial-point:is(:hover, :focus-visible) .ds-flow-record {
+  fill: currentColor;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .ds-radial[data-ring] {
+    --radial-travel: 560ms cubic-bezier(.36, 0, .18, 1);
+  }
+  .ds-radial-names {
+    transition: opacity 150ms 240ms, visibility 150ms 240ms;
+  }
+  .ds-radial[data-flat] .ds-radial-names {
+    transition-delay: 0ms;
+  }
+  .ds-radial-links path {
+    transition: d var(--radial-travel), stroke-width var(--radial-travel), stroke-opacity var(--radial-travel);
+  }
+  .ds-radial-dot {
+    transition: rx var(--radial-travel), fill 180ms;
+  }
+  .ds-flow-headings, .ds-flow-record {
+    animation: radial-appear 160ms 335ms backwards;
+  }
+}

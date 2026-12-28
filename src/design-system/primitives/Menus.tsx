@@ -251,16 +251,19 @@ export function MenuList<T extends string>({
 export function Dropdown<T extends string>({
   trigger,
   className,
+  align,
   onSelect,
   ...props
 }: MenuProps<T> & {
   trigger: ReactNode
   className?: string
+  align?: 'start' | 'end'
   onSelect: (value: T) => void
 }) {
   return (
     <Popover
       kind="menu"
+      align={align}
       label={props.label}
       disabled={props.disabled}
       className={className}

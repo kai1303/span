@@ -4,7 +4,7 @@ pub(super) mod model;
 mod operations;
 pub(super) mod providers;
 mod workspace;
-use super::{google, now, oauth};
+use super::{google, job::Job, now, oauth};
 use crate::{
     model::{Outcome, Problem},
     store::Store,
@@ -32,7 +32,7 @@ struct Channel {
 #[derive(Clone)]
 pub struct Service(Arc<HashMap<&'static str, Channel>>);
 impl Service {
-    pub fn start(store: Store) -> Self {
+    fn channels(store: &Store) -> Self {
         let all = APPS
             .into_iter()
             .map(|app| {
@@ -47,14 +47,17 @@ impl Service {
                 )
             })
             .collect();
-        let service = Self(Arc::new(all));
+        Self(Arc::new(all))
+    }
+    pub fn start(store: Store) -> Self {
+        let service = Self::channels(&store);
         if !store.isolated() {
             let worker = service.clone();
             tokio::spawn(async move {
                 loop {
                     tokio::time::sleep(Duration::from_secs(60)).await;
                     for channel in worker.0.values() {
-                        let Ok(guard) = channel.job.clone().try_lock_owned() else {
+                        let Ok(guard) = channel.acquire() else {
                             continue;
                         };
                         let Ok((version, snapshot)) = channel.load().await else {
@@ -76,6 +79,28 @@ impl Service {
             });
         }
         service
+    }
+    pub(super) async fn refresh_knowledge(
+        store: &Store,
+        id: &str,
+        at: i64,
+        allowed: impl AsyncFnOnce() -> Outcome<bool>,
+    ) -> Outcome<()> {
+        if !matches!(id, "slack" | "googlemeet") {
+            return Err(Problem::invalid("Unknown knowledge provider."));
+        }
+        let channels = Self::channels(store);
+        let channel = &channels.0[id];
+        let _guard = channel.acquire()?;
+        let (version, snapshot) = channel.load().await?;
+        if !allowed().await? || snapshot.paused || snapshot.options.is_none() || snapshot.next > at
+        {
+            return Ok(());
+        }
+        channel
+            .refresh(version, snapshot, None, None, oauth::Access::Scheduled)
+            .await
+            .map_err(|e| Problem(503, e.into()))
     }
     pub async fn read(&self, destination: Option<&str>) -> Outcome<Value> {
         let mut tasks = tokio::task::JoinSet::new();
@@ -128,11 +153,7 @@ impl Service {
                 "Connections require your personal workspace.".into(),
             ));
         }
-        let guard = c
-            .job
-            .clone()
-            .try_lock_owned()
-            .map_err(|_| Problem(409, "This app is busy.".into()))?;
+        let guard = c.acquire()?;
         let (v, mut s) = c.load().await?;
         if v != version {
             return Err(Problem(
@@ -180,6 +201,11 @@ impl Service {
 const STORAGE: &str = "Could not save the snapshot. Check ClickHouse.";
 const KEYCHAIN: &str = "Keychain access is needed. Choose Sync now to retry.";
 impl Channel {
+    fn acquire(&self) -> Outcome<Job> {
+        Job::acquire(&self.store, self.app.id, &self.job, || {
+            Problem(409, "This app is busy.".into())
+        })
+    }
     fn stream(&self) -> String {
         format!("apps/{}", self.app.id)
     }
@@ -210,7 +236,7 @@ impl Channel {
     }
     fn spawn(
         &self,
-        guard: tokio::sync::OwnedMutexGuard<()>,
+        guard: Job,
         v: u64,
         s: Snapshot,
         setup: Option<Setup>,
@@ -237,10 +263,12 @@ impl Channel {
             if token == "bad" {
                 return Err(providers::AUTH);
             }
-            return Ok((
-                vec![model::row("Sample", vec![], "https://example.org")],
-                None,
-            ));
+            let mut row = model::row("Sample", vec![], "https://example.org");
+            if old_key == "background-fixture" {
+                row.detail = self.app.id.into();
+                row.body = "Payment migration depends on Ledger.".into();
+            }
+            return Ok((vec![row], None));
         }
         let http = google::http().map_err(|_| "HTTP client unavailable.")?;
         let (access, secret) = if let Some(login) = login {

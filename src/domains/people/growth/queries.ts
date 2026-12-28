@@ -61,6 +61,7 @@ export function evidenceFor(items: RecordItem[], entry: RecordItem) {
       if (r.id === entry.id || r.status === 'Canceled') return false
       const linked = r.people?.includes(id)
       if (r.kind === 'growth') return linked && growthType(r) !== 'Performance review'
+      if (r.kind === 'delegation' || r.kind === 'service') return r.owner === id
       if (isOneOnOne(r)) return linked
       if (r.kind === 'project') return linked || r.owner === id
       return (r.kind === 'issue' || r.kind === 'commitment') && (r.owner ? r.owner === id : linked)

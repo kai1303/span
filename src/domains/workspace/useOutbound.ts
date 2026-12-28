@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react'
 import { endpoint, example } from './repository'
-import { active, type Queue, type Review, type requestFor } from './publishing'
+import { active, type Queue, type requestFor } from './publishing'
 
 const change = 'workspace-outbound'
 const url = (id: string) => endpoint + '/outbound' + (id ? '/' + encodeURIComponent(id) : '')
@@ -11,7 +11,7 @@ async function request(id: string, init?: RequestInit) {
   if (!response.ok) throw Error(data.title || 'Could not load publishing details.')
   return { data, tag: response.headers.get('etag') ?? '' }
 }
-export function useOutbound<T extends Queue | Review>(id = '') {
+export function useOutbound<T extends Pick<Queue, 'jobs' | 'version'>>(id = '') {
   const [result, set] = useState<{ data: T; tag: string }>()
   const [error, fail] = useState('')
   const [generation, reload] = useState(0)

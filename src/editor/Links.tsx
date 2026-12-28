@@ -76,7 +76,7 @@ export function Links(props: FieldProps) {
 
 export function RelatedLinks({ item, items, update, compact }: FieldProps & { compact?: boolean }) {
   const { kind } = item
-  if (kind === 'person' || kind === 'stakeholder') return null
+  if (kind === 'person' || kind === 'stakeholder' || kind === 'delegation') return null
   const contacts = items.filter((r) => r.kind === 'person' || (r.kind === 'stakeholder' && kind !== 'growth'))
   const single = kind === 'growth' || (kind === 'meeting' && item.category === '1:1')
   const people = item.people ?? []

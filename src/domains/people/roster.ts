@@ -3,7 +3,7 @@ import { dateKey, moveDay } from '../../design-system/dates.ts'
 import { active } from '../workspace/domain.ts'
 import { prepareConversation } from './domain.ts'
 
-function assignedWork(r: RecordItem, id: string) {
+export function assignedWork(r: RecordItem, id: string) {
   return (
     (r.kind === 'issue' || r.kind === 'commitment') && (r.owner ? r.owner === id : r.people?.includes(id))
   )
@@ -17,7 +17,9 @@ export function memberOverview(person: RecordItem, linked: RecordItem[]) {
 }
 
 export function teamRoster(items: RecordItem[], now: Date) {
-  const people = items.filter((r) => r.kind === 'person').sort((a, b) => a.title.localeCompare(b.title))
+  const people = items
+    .filter((r) => r.kind === 'person' && !r.offboarding?.completed)
+    .sort((a, b) => a.title.localeCompare(b.title))
   const byPerson = new Map(people.map((person) => [person.id, [] as RecordItem[]]))
   for (const item of items) {
     for (const id of new Set([item.owner, ...(item.people ?? [])])) {

@@ -1,87 +1,204 @@
-import { Check, CircleAlert, LoaderCircle, Terminal, Plug } from 'lucide-react'
-import { useReducedMotion, motion } from 'motion/react'
-import { CodeBlock } from './CodeBlock'
+import { CaretRight } from '@phosphor-icons/react/dist/csr/CaretRight'
+import { Copy } from '@phosphor-icons/react/dist/csr/Copy'
+import { FileText } from '@phosphor-icons/react/dist/csr/FileText'
+import { MagnifyingGlass } from '@phosphor-icons/react/dist/csr/MagnifyingGlass'
+import { PencilSimple } from '@phosphor-icons/react/dist/csr/PencilSimple'
+import { PlugsConnected } from '@phosphor-icons/react/dist/csr/PlugsConnected'
+import { Terminal } from '@phosphor-icons/react/dist/csr/Terminal'
+import { Wrench } from '@phosphor-icons/react/dist/csr/Wrench'
+import { motion } from 'motion/react'
+import { useId, useState, type ReactNode } from 'react'
+import { Button, Collapse } from '../primitives'
+import { useControlMotion } from '../motion'
+import { CopyButton } from './CodeBlock'
 import { FileToolDetails } from './FileToolDetails'
+import { groupSummary, toolSummary } from './toolSummary'
 import type { AgentTool } from './response'
 
-function ToolRow({ tool, streaming }: { tool: AgentTool; streaming: boolean }) {
-  const reduced = useReducedMotion()
-  const running = streaming && (tool.status === 'calling' || tool.status === 'running')
-  const failed =
-    tool.status === 'interrupted' || ['declined', 'stopped', 'failed'].includes(tool.outcome ?? '')
-  const status = running
-    ? tool.status === 'calling'
-      ? 'Preparing'
-      : 'Running'
-    : failed
-      ? (tool.outcome ?? 'Interrupted')
-      : tool.status === 'completed'
-        ? 'Completed'
-        : 'Interrupted'
-  const file = ['write_file', 'edit_file', 'fs_write', 'fs_append', 'Write', 'fileChange'].includes(tool.name)
-  let label = tool.name
-  if (tool.name === 'shell' || tool.name === 'fileChange') {
-    try {
-      const args = JSON.parse(tool.arguments)
-      if (tool.name === 'shell' && typeof args.command === 'string')
-        label = args.command.replace(/^.*?\/(?:ba|z)?sh -l?c /, '').replace(/^'(.*)'$/, '$1')
-      if (file && typeof args.changes?.[0]?.path === 'string') label = 'Edit ' + args.changes[0].path
-    } catch {
-      /* Keep the tool name for partial input. */
-    }
-  }
-  const Icon = tool.mcp_logo_host ? Plug : Terminal
+const icons = {
+  shell: Terminal,
+  read: FileText,
+  edit: PencilSimple,
+  preview: PencilSimple,
+  connector: PlugsConnected,
+  search: MagnifyingGlass,
+  other: Wrench,
+}
+type Summary = ReturnType<typeof toolSummary>
+
+function ToolToggle({ label, children, group }: { label: Summary; children: ReactNode; group?: boolean }) {
+  const id = useId()
+  const [open, toggle] = useState(false)
+  const { reduced } = useControlMotion()
+  const Icon = icons[label.kind]
   return (
-    <details className="ar-tool">
-      <summary>
-        <Icon />
-        <span className="clip" title={label}>
-          {label}
-          {tool.mcp_logo_host && ' · ' + tool.mcp_logo_host}
-        </span>
-        <span className="ar-outcome">
-          {status}
-          {running ? (
-            <motion.span
-              animate={reduced ? {} : { rotate: 360 }}
-              transition={reduced ? { duration: 0 } : { duration: 1, repeat: Infinity, ease: 'linear' }}
-            >
-              <LoaderCircle />
-            </motion.span>
-          ) : failed || tool.status !== 'completed' ? (
-            <CircleAlert />
+    <div className="ar-tool" data-group={group || undefined}>
+      <Button
+        variant="quiet"
+        className="ar-tool-toggle"
+        aria-expanded={open}
+        aria-controls={id}
+        data-kind={label.kind}
+        data-failed={label.failure === 'failed' || undefined}
+        onClick={() => toggle(!open)}
+      >
+        <Icon aria-hidden size={15} />
+        <span className="clip" data-running={(label.running && !open && !reduced) || undefined}>
+          {label.shell ? (
+            <>
+              {label.shell.verb} {label.shell.title}
+            </>
           ) : (
-            <Check />
+            label.text
           )}
         </span>
-      </summary>
+        <motion.span
+          className="ar-caret"
+          animate={{ rotate: open ? 90 : 0 }}
+          transition={{ duration: reduced ? 0 : 0.18, ease: [0.2, 0, 0, 1] }}
+        >
+          <CaretRight size={12} aria-hidden />
+        </motion.span>
+      </Button>
+      <div id={id}>
+        <Collapse open={open} preserve={group} duration={0.18}>
+          {group ? <div className="ar-tool-group">{children}</div> : children}
+        </Collapse>
+      </div>
+    </div>
+  )
+}
+
+type DetailsProps = { tool: AgentTool; label: Summary }
+
+function outputPreview(output: string) {
+  if (output.length <= 1200 && output.split('\n', 13).length <= 12) return output
+  const head = output
+    .slice(0, 300)
+    .split('\n', 2)
+    .join('\n')
+    .replace(/[\uD800-\uDBFF]$/, '')
+  const tail = output
+    .slice(-600)
+    .trimEnd()
+    .split('\n')
+    .slice(-5)
+    .join('\n')
+    .replace(/^[\uDC00-\uDFFF]/, '')
+  return head + '\n…\n' + tail
+}
+
+function ShellDetails({ tool, label }: DetailsProps) {
+  const [expanded, setExpanded] = useState(false)
+  const id = useId()
+  const output = tool.result
+  const preview = output && outputPreview(output)
+  const status = label.running
+    ? 'Running'
+    : (label.failure ?? (tool.outcome === 'success' ? 'Success' : 'Exit status unavailable'))
+  const long = label.command.length > 120 || /[\r\n]/.test(label.command)
+  const source = (
+    <>
+      <code tabIndex={long ? 0 : undefined}>
+        <span aria-hidden="true">$ </span>
+        {label.command}
+      </code>
+      {label.shell?.cwd && (
+        <div className="ar-cwd" aria-label="Working directory">
+          {label.shell.cwd}
+        </div>
+      )}
+    </>
+  )
+  return (
+    <div className="ar-shell">
+      {label.command && (
+        <div className="ar-command">
+          {long ? (
+            <details>
+              <summary>Full command</summary>
+              {source}
+            </details>
+          ) : (
+            source
+          )}
+          <CopyButton text={label.command} label="Copy command" icon={<Copy size={14} />} />
+        </div>
+      )}
+      <div className="ar-command">
+        {output ? (
+          <>
+            <pre id={id} tabIndex={0} aria-label="Tool result">
+              {expanded ? output : preview}
+            </pre>
+            <CopyButton text={output} label="Copy output" icon={<Copy size={14} />} />
+          </>
+        ) : label.running ? (
+          'Waiting for output…'
+        ) : (
+          'No output'
+        )}
+      </div>
+      <div className="ar-shell-footer">
+        {status[0].toUpperCase() + status.slice(1)}
+        {preview !== output && (
+          <Button
+            variant="quiet"
+            aria-expanded={expanded}
+            aria-controls={id}
+            onClick={() => setExpanded(!expanded)}
+          >
+            {expanded ? 'Show less' : 'Show full output'}
+          </Button>
+        )}
+      </div>
+    </div>
+  )
+}
+
+function ToolDetails({ tool, label }: DetailsProps) {
+  if (label.kind === 'shell') return <ShellDetails tool={tool} label={label} />
+  const file = label.kind === 'edit' || label.kind === 'preview'
+  return (
+    <div className="ar-tool-details">
       {file && <FileToolDetails tool={tool} />}
       {tool.arguments && (
-        <details>
-          <summary>Input</summary>
-          <CodeBlock code={tool.arguments} language="json" />
-        </details>
+        <div role="region" aria-label="Tool input">
+          <strong>Input</strong>
+          <pre tabIndex={0} aria-label="Tool input data">
+            {tool.arguments}
+          </pre>
+        </div>
       )}
       {tool.result && (
-        <details>
-          <summary>Result</summary>
-          <CodeBlock code={tool.result} language="text" />
-        </details>
+        <div role="region" aria-label="Tool output">
+          <strong>Output</strong>
+          <pre tabIndex={0} aria-label="Tool result">
+            {tool.result}
+          </pre>
+        </div>
       )}
-    </details>
+    </div>
   )
 }
 
 export function ToolExecution({ tools, streaming }: { tools: AgentTool[]; streaming: boolean }) {
-  const active = streaming && tools.some((t) => t.status === 'running' || t.status === 'calling')
+  const labels = tools.map((tool) => toolSummary(tool, streaming))
+  const rows = tools.map((tool, i) => (
+    <ToolToggle key={tool.id} label={labels[i]}>
+      <ToolDetails tool={tool} label={labels[i]} />
+    </ToolToggle>
+  ))
+  if (tools.length === 1) return rows[0]
+  const heading: Summary = streaming
+    ? (labels
+        .slice()
+        .reverse()
+        .find((label) => label.running) ?? labels[labels.length - 1])
+    : { ...labels[0], text: groupSummary(labels), failure: undefined, shell: undefined, kind: 'other' }
   return (
-    <details className="ar-timeline" open={active || undefined}>
-      <summary>
-        {tools.length} tool {tools.length === 1 ? 'call' : 'calls'}
-      </summary>
-      {tools.map((tool) => (
-        <ToolRow key={tool.id} tool={tool} streaming={streaming} />
-      ))}
-    </details>
+    <ToolToggle label={heading} group>
+      {rows}
+    </ToolToggle>
   )
 }

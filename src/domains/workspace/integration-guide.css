@@ -1,0 +1,94 @@
+.integration-guide {
+  width: min(100%, 510px);
+}
+.integration-guide > p {
+  max-width: 370px;
+  margin-inline: auto;
+  line-height: 1.5;
+}
+.integration-guide .setup-apps {
+  margin-top: 26px;
+  max-height: min(48dvh, 370px);
+  overflow-y: auto;
+  border-radius: 15px;
+  text-align: left;
+  padding: 0;
+}
+.setup-apps > small {
+  display: block;
+  padding: 24px;
+  text-align: center;
+}
+.dm .setup-app {
+  width: 100%;
+  display: grid;
+  align-items: center;
+  grid-template-columns: 26px minmax(0, 1fr) auto;
+  gap: 15px;
+  padding: 15px 18px;
+  border-radius: 0;
+  text-align: left;
+}
+.setup-app + .setup-app {
+  border-top: 1px solid var(--edge);
+}
+.setup-app:focus-visible {
+  outline-offset: -3px;
+}
+.setup-app .ic-logo {
+  width: 24px;
+  height: 24px;
+}
+.setup-summary {
+  display: grid;
+  gap: 3px;
+  line-height: 1.4;
+}
+.setup-summary strong {
+  font-size: 14px;
+  font-weight: 550;
+}
+.setup-summary small {
+  font-size: 12px;
+  color: var(--muted);
+}
+.setup-action {
+  font-size: 12px;
+  font-weight: 500;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--secondary);
+}
+.setup-action[data-connected='true'] {
+  color: var(--positive);
+}
+.setup-options,
+.setup-footer {
+  justify-content: space-between;
+}
+.setup-options {
+  margin-top: 8px;
+}
+.setup-options [aria-expanded='true'] svg {
+  transform: rotate(180deg);
+}
+.setup-footer {
+  margin-top: 26px;
+}
+@media (max-width: 540px) {
+  .dm .setup-app {
+    padding: 12px;
+    gap: 10px;
+  }
+  .setup-app .ic-logo {
+    width: 21px;
+    height: 21px;
+  }
+  .setup-action {
+    max-width: 82px;
+  }
+  .setup-footer {
+    margin-top: 14px;
+  }
+}

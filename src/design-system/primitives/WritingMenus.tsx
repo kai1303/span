@@ -1,3 +1,4 @@
+import './writing.css'
 import { Tooltip } from './Tooltip'
 import { useLayoutEffect, useRef, type ReactNode } from 'react'
 import type { Editor } from '@tiptap/react'
@@ -150,6 +151,6 @@ function ChoicesList({ items, active, choose, id, label }: Choices & { label: st
 export function SlashCommandMenu(props: Choices) {
   return <ChoicesList {...props} label="Insert block" />
 }
-export function MentionPicker(props: Choices) {
-  return <ChoicesList {...props} label="Mention a record" />
+export function MentionPicker({ label = 'Mention a record', ...props }: Choices & { label?: string }) {
+  return <ChoicesList {...props} label={label} />
 }

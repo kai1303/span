@@ -1,0 +1,55 @@
+.recommendation {
+  display: flex;
+  align-items: center;
+  gap: 10px 16px;
+  flex-wrap: wrap;
+  border-top: 1px solid var(--stroke);
+  margin-top: 10px;
+  padding-top: 10px;
+  color: var(--secondary);
+  font-size: 13px;
+  line-height: 1.5;
+}
+.recommendation > div {
+  flex: 1 1 240px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.recommendation > div > span {
+  font-weight: 500;
+  color: var(--text);
+  gap: 6px;
+  margin-bottom: 3px;
+}
+.recommendation > div svg {
+  width: 14px;
+  height: 14px;
+}
+.recommendation-review {
+  display: grid;
+  gap: 14px;
+  font-size: 13px;
+  overflow-wrap: anywhere;
+  line-height: 1.5;
+}
+
+.recommendation-review strong {
+  font-weight: 550;
+  color: var(--text);
+  font-size: 14px;
+}
+.recommendation-review small {
+  color: var(--muted);
+}
+
+.recommendation-feedback {
+  border-top: 1px solid var(--stroke);
+  padding-top: 8px;
+  gap: 6px;
+  flex-wrap: wrap;
+  justify-content: space-between;
+}
+.recommendation-feedback button {
+  font-size: 12px;
+  color: var(--secondary);
+}

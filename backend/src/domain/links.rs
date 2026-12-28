@@ -11,7 +11,14 @@ pub struct Links<'a> {
 impl<'a> Links<'a> {
     pub fn build(items: impl Iterator<Item = &'a Value>) -> Outcome<Self> {
         let mut index = Self::default();
+        let mut accounts = std::collections::HashSet::new();
         for row in items {
+            let account = field(row, "githubId");
+            if !account.is_empty() && !accounts.insert(account) {
+                return Err(Problem::invalid(
+                    "This GitHub account is already linked to another team member.",
+                ));
+            }
             let id = field(row, "id");
             if index.records.insert(id, row).is_some() {
                 return Err(Problem(409, "That record already exists.".into()));
@@ -37,6 +44,7 @@ impl<'a> Links<'a> {
                     .push(upstream);
             }
         }
+        super::hiring::links(&index.records)?;
         super::operations::links(&index.records)?;
         index.check_cycles()?;
         Ok(index)
@@ -82,7 +90,36 @@ impl<'a> Links<'a> {
                 "Choose an available evidence record for this team member.",
             ));
         }
+        let departure_owner = field(&row["offboarding"], "owner");
+        if !departure_owner.is_empty() && self.kind(departure_owner) != "person" {
+            return Err(Problem::invalid(
+                "Choose a Team member as offboarding owner.",
+            ));
+        }
+        if super::onboarding::owners(row).any(|id| self.kind(id) != "person") {
+            return Err(Problem::invalid(
+                "Choose a Team member for each onboarding task owner.",
+            ));
+        }
         let owner = field(row, "owner");
+        if row["kind"] == "delegation" {
+            let retained = owner.is_empty();
+            if !row["execution"].is_string()
+                || !row["autonomy"].is_string()
+                || (row["autonomy"] == "Retained") != retained
+                || (!retained && self.kind(owner) != "person")
+                || (retained && row["nextStep"] == "Ready for more")
+                || (!retained && row["nextStep"] == "Ready to delegate")
+            {
+                return Err(Problem::invalid(
+                    "Choose a team member and matching autonomy, or retain ownership.",
+                ));
+            }
+            let source = field(row, "sourceId");
+            if !source.is_empty() && !matches!(self.kind(source), "issue" | "commitment") {
+                return Err(Problem::invalid("Link a task or commitment."));
+            }
+        }
         let person = |id: &str| matches!(self.kind(id), "person" | "stakeholder");
         if !owner.is_empty() && !person(owner) {
             return Err(Problem::invalid("Select an existing owner."));
@@ -144,11 +181,16 @@ impl<'a> Links<'a> {
 
 pub fn unlink(row: &mut Value, id: &str) {
     super::skills::unlink(row, id);
+    super::onboarding::unlink(row, id);
     if row["projectId"] == id {
         row["projectId"] = "".into()
     }
     if let Some(people) = row.get_mut("people").and_then(Value::as_array_mut) {
         people.retain(|p| p != id)
+    }
+    if row["kind"] == "delegation" && row["owner"] == id {
+        row["autonomy"] = "Retained".into();
+        row.as_object_mut().unwrap().remove("nextStep");
     }
     for key in ["sourceId", "objectiveId", "owner"] {
         if row[key] == id {

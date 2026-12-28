@@ -1,0 +1,60 @@
+.iq-cost {
+  container-type: inline-size;
+  font-variant-numeric: tabular-nums;
+}
+.iq-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1.2fr) repeat(2, minmax(0, 1fr));
+  align-items: center;
+  gap: 4px;
+  font-size: 13px;
+}
+.iq-row button {
+  padding: 6px 8px;
+  border-radius: 6px;
+  text-align: right;
+}
+.iq-row button:hover,
+.iq-row button[aria-pressed='true'] {
+  background: var(--subtle);
+}
+.iq-row strong {
+  color: var(--text);
+  font-size: 14px;
+  font-weight: 520;
+}
+.iq-row small {
+  display: block;
+  line-height: 1.5;
+}
+.iq-labels small:not(:first-child) {
+  text-align: right;
+  padding-right: 8px;
+}
+.iq-scope {
+  display: block;
+  padding: 12px 0 4px;
+  margin-top: 8px;
+  border-top: var(--hairline) solid var(--stroke);
+}
+.iq-cost .cr-list {
+  max-height: 300px;
+  overflow: auto;
+}
+@container (max-width:520px) {
+  .iq-row {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+  .iq-row > span,
+  .iq-labels small:first-child {
+    grid-column: 1/-1;
+  }
+  .iq-row > span {
+    padding-top: 8px;
+  }
+  .iq-row button,
+  .iq-labels small:not(:first-child) {
+    padding-inline: 2px;
+    text-align: left;
+  }
+}

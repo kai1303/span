@@ -93,7 +93,7 @@ impl Transport {
             .map_err(|_| INTERRUPTED)
     }
 
-    pub async fn next(&mut self) -> Result<Value> {
+    pub(super) async fn receive(&mut self) -> Result<Value> {
         let line = self
             .output
             .next_line()
@@ -101,6 +101,11 @@ impl Transport {
             .map_err(|_| INTERRUPTED)?
             .ok_or(INTERRUPTED)?;
         let event: Value = serde_json::from_str(&line).map_err(|_| INTERRUPTED)?;
+        Ok(event)
+    }
+
+    pub async fn next(&mut self) -> Result<Value> {
+        let event = self.receive().await?;
         if event.get("method").is_some() && event.get("id").is_some() {
             return Err("Codex requested an action outside this session’s permissions.");
         }

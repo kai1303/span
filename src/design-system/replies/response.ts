@@ -34,7 +34,12 @@ const response = z.object({
 })
 export type AgentTool = z.infer<typeof tool>
 export type AgentText = z.infer<typeof message>
-export type AgentResponse = Omit<z.infer<typeof response>, 'components'> & { components: AgentComponent[] }
+export type AgentResponse = Omit<z.infer<typeof response>, 'components'> & {
+  components: AgentComponent[]
+  proposal?: unknown
+  updateProposal?: unknown
+  recordProposal?: unknown
+}
 type Block =
   | { type: 'message'; message: AgentText }
   | { type: 'component'; component: AgentComponent }

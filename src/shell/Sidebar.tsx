@@ -1,20 +1,27 @@
-import { Button, Anchor, Collapse, Panel, Tooltip } from '../design-system/primitives'
+import { contributorGroups, contributorLinks } from './contributorNavigation'
+import { Button, Anchor, Collapse, Panel, Tooltip, TooltipLink } from '../design-system/primitives'
 import { useId, useState } from 'react'
 import { motion } from 'motion/react'
 import { useControlMotion } from '../design-system/motion'
-import { PanelsTopLeft, ChevronRight, Search, SquarePen } from 'lucide-react'
+import { PanelsTopLeft, ChevronsUpDown, ChevronRight, Search, SquarePen } from 'lucide-react'
 import { SpanBrand } from '../design-system/SpanBrand'
+import { example } from '../domains/workspace/repository'
+import { workspaceLink, type WorkspaceRole } from './entry'
 import { NavigationFrame } from './NavigationFrame'
-import { menuKeys, createKeys } from './shortcuts'
+import { createKeys } from './shortcuts'
 import { navigationRange, insightsPath } from '../domains/insights/view'
 import { groups, pagePath, sidebarLinks, type Page } from './navigation'
 export function Sidebar({
+  unread,
+  role,
   page,
   shown,
   close,
   search,
   create,
 }: {
+  unread: number
+  role: WorkspaceRole
   page: Page
   shown: boolean
   close: () => void
@@ -25,19 +32,31 @@ export function Sidebar({
   const groupId = useId()
   const range = page.group === 'Insights' ? navigationRange(page.key, page.insightQuery) : undefined
   const [collapsed, toggle] = useState<string[]>([])
+  const sections = role === 'ic' ? contributorGroups : groups
+  const links = role === 'ic' ? contributorLinks : sidebarLinks
   return (
     <NavigationFrame shown={shown} close={close}>
       <div className="line identity">
         <Anchor className="line brand" href="#/home" onClick={close}>
           <SpanBrand />
         </Anchor>
+        <TooltipLink
+          className="quiet"
+          href={workspaceLink(example)}
+          aria-label={'Switch role, currently ' + role.toUpperCase()}
+          hint="Switch role"
+        >
+          {role.toUpperCase()}
+          <ChevronsUpDown />
+        </TooltipLink>
         <Tooltip
           variant="quiet"
           className="end"
           aria-label="Search"
-          hint="Command menu"
-          shortcut={menuKeys()}
-          aria-keyshortcuts="Meta+K Control+K"
+          hint="Search workspace"
+          shortcut={['/']}
+          aria-current={page.key === 'search' ? 'page' : undefined}
+          aria-keyshortcuts="/"
           onClick={search}
         >
           <Search />
@@ -53,7 +72,7 @@ export function Sidebar({
           <SquarePen />
         </Tooltip>
       </div>
-      {groups.map((g) => {
+      {sections.map((g) => {
         const hidden = collapsed.includes(g)
         return (
           <Panel className="section" key={g} role="group" aria-label={g}>
@@ -75,7 +94,7 @@ export function Sidebar({
               </Button>
             )}
             <Collapse open={!hidden}>
-              {sidebarLinks(g).map((p) => (
+              {links(g).map((p) => (
                 <Anchor
                   key={p.path}
                   className="navlink"
@@ -93,6 +112,11 @@ export function Sidebar({
                   )}
                   <p.icon />
                   {p.label}
+                  {p.path === 'inbox' && unread > 0 && (
+                    <small className="end" aria-label={unread + ' unread'}>
+                      {unread}
+                    </small>
+                  )}
                 </Anchor>
               ))}
             </Collapse>

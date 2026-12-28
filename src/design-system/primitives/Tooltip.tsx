@@ -9,6 +9,7 @@ import {
   type ComponentProps,
   type HTMLAttributes,
   type Ref,
+  type ReactNode,
 } from 'react'
 import { Anchor, MotionButton } from './actions'
 import { Layer } from './Layer'
@@ -17,6 +18,8 @@ import { KeyboardShortcut } from './KeyboardShortcut'
 import './tooltip.css'
 
 type Hint = { hint?: string; shortcut?: readonly string[] }
+// Keep the previous preview up until the next link has been hovered intentionally.
+let dismissPreview: (() => void) | undefined
 type Events<T> = Pick<
   HTMLAttributes<T>,
   | 'onPointerEnter'
@@ -33,17 +36,37 @@ function useHint<T extends HTMLElement>(
   hint: string | undefined,
   props: Events<T>,
   shortcut?: readonly string[],
+  placement: 'tooltip' | 'tooltip-side' = 'tooltip',
+  preview?: ReactNode,
 ) {
   const [show, setShow] = useState(false)
   const anchor = useRef<T>(null)
   useImperativeHandle(ref, () => anchor.current!, [])
   const timer = useRef<number>(undefined)
   const id = useId()
+  const rich = !!preview
   const hide = useCallback(() => {
     window.clearTimeout(timer.current)
     setShow(false)
   }, [])
+  function open() {
+    window.clearTimeout(timer.current)
+    // Batch the handoff so only the incoming preview is exposed to assistive technology.
+    if (rich && dismissPreview !== hide) dismissPreview?.()
+    setShow(true)
+  }
+  function leavePreview() {
+    window.clearTimeout(timer.current)
+    timer.current = window.setTimeout(hide, 220)
+  }
   useEffect(() => () => window.clearTimeout(timer.current), [])
+  useEffect(() => {
+    if (!show || !rich) return
+    dismissPreview = hide
+    return () => {
+      if (dismissPreview === hide) dismissPreview = undefined
+    }
+  }, [show, rich, hide])
   useEffect(() => {
     if (!hint) hide()
     if (!show || !hint) return
@@ -62,10 +85,15 @@ function useHint<T extends HTMLElement>(
       [props['aria-describedby'], show && hint && id].filter(Boolean).join(' ') || undefined,
     onPointerEnter(e) {
       props.onPointerEnter?.(e)
-      if (hint && e.pointerType !== 'touch') timer.current = window.setTimeout(() => setShow(true), 350)
+      window.clearTimeout(timer.current)
+      if (!hint || show || e.pointerType === 'touch') return
+      const delay = rich ? (dismissPreview ? 80 : 180) : 350
+      timer.current = window.setTimeout(open, delay)
     },
     onPointerLeave(e) {
-      hide()
+      // Allow crossing the gap to read a rich preview without dismissing it.
+      if (show && rich) leavePreview()
+      else hide()
       props.onPointerLeave?.(e)
     },
     onPointerDown(e) {
@@ -77,7 +105,7 @@ function useHint<T extends HTMLElement>(
       props.onKeyDown?.(e)
     },
     onFocus(e) {
-      if (hint && e.currentTarget.matches(':focus-visible')) setShow(true)
+      if (hint && e.currentTarget.matches(':focus-visible')) open()
       props.onFocus?.(e)
     },
     onBlur(e) {
@@ -93,11 +121,17 @@ function useHint<T extends HTMLElement>(
           anchor={anchor}
           label={hint}
           close={hide}
-          tooltip
-          className="ds-tooltip"
-          placement="tooltip"
+          tooltip={preview ? 'preview' : true}
+          className={preview ? 'ds-tooltip-preview' : 'ds-tooltip'}
+          placement={placement}
         >
-          <span>{hint}</span>
+          {preview ? (
+            <span onPointerEnter={() => window.clearTimeout(timer.current)} onPointerLeave={leavePreview}>
+              {preview}
+            </span>
+          ) : (
+            <span>{hint}</span>
+          )}
           {shortcut && <KeyboardShortcut keys={shortcut} compact />}
         </Layer>
       )}
@@ -106,7 +140,13 @@ function useHint<T extends HTMLElement>(
   return { anchor, events, layer }
 }
 
-export function Tooltip({ hint, ref, shortcut, ...props }: ComponentProps<typeof MotionButton> & Hint) {
+export function Tooltip({
+  hint,
+  ref,
+  shortcut,
+  sideHint,
+  ...props
+}: ComponentProps<typeof MotionButton> & Hint & { sideHint?: boolean }) {
   const { interactive } = useControlMotion()
   const inactive = props.disabled || (props['aria-haspopup'] && props['aria-expanded'] === true)
   const { anchor, events, layer } = useHint<HTMLButtonElement>(
@@ -114,6 +154,7 @@ export function Tooltip({ hint, ref, shortcut, ...props }: ComponentProps<typeof
     inactive ? undefined : hint,
     props,
     shortcut,
+    sideHint ? 'tooltip-side' : 'tooltip',
   )
   return (
     <>
@@ -123,8 +164,14 @@ export function Tooltip({ hint, ref, shortcut, ...props }: ComponentProps<typeof
   )
 }
 
-export function TooltipLink({ hint, ref, shortcut, ...props }: ComponentProps<typeof Anchor> & Hint) {
-  const { anchor, events, layer } = useHint<HTMLAnchorElement>(ref, hint, props, shortcut)
+export function TooltipLink({
+  hint,
+  ref,
+  shortcut,
+  preview,
+  ...props
+}: ComponentProps<typeof Anchor> & Hint & { preview?: ReactNode }) {
+  const { anchor, events, layer } = useHint<HTMLAnchorElement>(ref, hint, props, shortcut, 'tooltip', preview)
   return (
     <>
       <Anchor {...props} {...events} ref={anchor} />

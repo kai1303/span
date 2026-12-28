@@ -5,8 +5,20 @@ export type Selection = {
   mergeTime: boolean
   delivery: boolean
   insights: boolean
+  people?: boolean
+  flow?: boolean
+}
+export type GitHubUser = { id: string; login: string }
+export type Contribution = {
+  number: number
+  title: string
+  merged: number
+  author: GitHubUser
+  reviews: { user: GitHubUser; at: number }[]
 }
 export type Sample = {
+  flow?: import('../insights/flowTypes.ts').PullFlow[]
+  history?: Contribution[]
   repo: string
   open: number
   merged: number
@@ -21,6 +33,7 @@ export const defaults: Selection = {
   mergeTime: true,
   delivery: true,
   insights: true,
+  people: false,
 }
 export function repositoryName(input: string) {
   const name = input

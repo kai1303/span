@@ -1,3 +1,6 @@
+import type { ReadingView } from '../readingView'
+import { visibleKnowledge } from '../domains/workspace/knowledgeMap.ts'
+import { reportable } from '../domains/insights/privacy.ts'
 import { insightView } from '../domains/insights/view.ts'
 import { review } from '../domains/insights/review.ts'
 import { collectionRows, hasWorkflow } from '../collections/filters.ts'
@@ -10,6 +13,18 @@ import { names, type RecordItem } from '../workspace.ts'
 import { pagePath, routeFor, type Page } from './navigation.ts'
 
 export type AgentSource = {
+  preferences?: import('../domains/workspace/learning.ts').Preferences
+  briefing?: Pick<
+    import('../domains/workspace/home/briefingInputs.ts').BriefingInputs,
+    'changes' | 'missing' | 'calibration'
+  >
+  claims?: import('../domains/workspace/knowledge.ts').Claim[]
+  role?: import('./entry.ts').WorkspaceRole
+  visible?: Set<string>
+  picked?: Set<string>
+  readingOffset?: number
+  view?: ReadingView
+  surface?: 'preview' | 'inbox' | 'details'
   page: Page
   id?: string
   item?: RecordItem
@@ -17,11 +32,59 @@ export type AgentSource = {
   today: string
 }
 
-export function agentContext({ page, id, item }: AgentSource) {
+// Hidden lists stay mounted under full-page records. Never let them override the foreground.
+export function readingSource(
+  route: AgentSource,
+  published?: ReadingView,
+  preview?: RecordItem,
+): AgentSource {
+  const { page, items } = route
+  if (preview && items.some((row) => row.id === preview.id)) {
+    return {
+      ...route,
+      page: { ...page, memberTab: undefined },
+      item: preview,
+      id: preview.id,
+      surface: 'preview',
+    }
+  }
+  if (route.id || published?.page !== page.key || page.key === 'hiring') return route
+  const focus = published.focus
+  if (focus && items.some((row) => row.id === focus.id)) {
+    return {
+      ...route,
+      item: focus,
+      id: focus.id,
+      surface: page.key === 'inbox' ? 'inbox' : 'details',
+      view: published,
+    }
+  }
+  return { ...route, view: published }
+}
+
+export function agentContext({ page, id, item, view, surface }: AgentSource) {
+  // Local filters are not part of the URL, but they change what "these" refers to.
+  const viewKey =
+    view || surface || page.hiringView
+      ? JSON.stringify([
+          page.key,
+          surface,
+          view?.layout,
+          view?.filters,
+          view?.summary,
+          view?.selectedClaimId,
+          view?.selectedConceptId,
+          view?.trace,
+          page.onboardingId,
+          page.offboardingId,
+          page.hiringView,
+        ])
+      : undefined
   if (!id) {
     return {
       id: page.group,
-      title: page.label,
+      viewKey,
+      title: view && view.layout !== page.label ? page.label + ' · ' + view.layout : page.label,
       icon: page.icon,
       href: '#/' + pagePath(page) + (page.insightQuery ? '?' + page.insightQuery : ''),
       mention: page.label,
@@ -34,13 +97,22 @@ export function agentContext({ page, id, item }: AgentSource) {
   const title = item.title || 'Untitled ' + names[item.kind]
   return {
     id: identifier(item),
+    viewKey,
     title: tab === 'Overview' ? title : title + ' · ' + tab,
     href: '#/' + path,
   }
 }
 
-export function scopedRows({ page, item, items, today }: AgentSource) {
+export function scopedRows({ page, item, items, today, view }: AgentSource) {
   if (!item) {
+    if (view?.rows) {
+      // Use only workspace records. A view can narrow and order them, never supply new data.
+      const byId = new Map(items.map((row) => [row.id, row]))
+      return [...new Set(view.rows.flatMap((row) => byId.get(row.id) ?? []))]
+    }
+    if (['inbox', 'integrations', 'hiring', 'search'].includes(page.key)) return []
+    if (page.key === 'strategy' && page.path) return items.filter((row) => row.kind === page.strategySection)
+    if (page.key === 'knowledge') return visibleKnowledge(items)
     if (page.key === 'strategy')
       return items.filter((r) => ['objective', 'strategy', 'budget'].includes(r.kind))
     if (page.key === 'insights') {
@@ -57,10 +129,22 @@ export function scopedRows({ page, item, items, today }: AgentSource) {
     return collectionRows(page.key, page.kind, items)
   }
   const tab = memberTab(page.memberTab)
+  if (tab === 'Access') return []
+  if (tab === 'Insights')
+    return reportable(items).filter(
+      (r) => ['project', 'issue', 'commitment', 'service'].includes(r.kind) && r.owner === item.id,
+    )
   if (tab === 'Overview') return items.filter((r) => related(item, r))
   const rows = items.filter((r) => r.people?.length === 1 && r.people[0] === item.id)
   if (tab === '1:1s') return rows.filter(isOneOnOne)
   return rows.filter((r) => r.kind === 'growth' && entryTab(r) === (tab === 'Growth' ? 'Overview' : tab))
+}
+
+export function recentRows(source: AgentSource) {
+  return scopedRows(source)
+    .slice()
+    .sort((a, b) => b.updated - a.updated)
+    .slice(0, 5)
 }
 
 export function localReply(source: AgentSource, prompt: string) {
@@ -89,10 +173,8 @@ export function localReply(source: AgentSource, prompt: string) {
     ].join('\n')
   }
   if (prompt !== (item ? 'Related items' : 'Recent items')) return
-  const rows = scopedRows(source).sort((a, b) => b.updated - a.updated)
   return (
-    rows
-      .slice(0, 5)
+    recentRows(source)
       .map((row) => identifier(row) + ' · ' + row.title)
       .join('\n') || 'No items found.'
   )

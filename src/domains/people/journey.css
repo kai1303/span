@@ -1,0 +1,132 @@
+.ob-journey {
+  container-type: inline-size;
+  border-top: var(--hairline) solid var(--stroke);
+  padding-top: 12px;
+}
+.ob-journey h3 {
+  font-size: 15px;
+  font-weight: 550;
+}
+.ob-journey > ol {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.ob-journey > ol > li {
+  position: relative;
+  padding: 3px 0 3px 27px;
+}
+.ob-journey > ol > li:not(:last-child)::before {
+  content: '';
+  position: absolute;
+  left: 9px;
+  top: 36px;
+  bottom: -14px;
+  border-left: 1px dashed var(--edge);
+}
+.ob-journey > ol > li[data-stage='past']::before {
+  border-left-style: solid;
+}
+.ob-marker {
+  position: absolute;
+  top: 25px;
+  left: 9px;
+  transform: translate(-50%, -50%);
+  display: grid;
+  place-items: center;
+  width: 9px;
+  height: 9px;
+  border: 1px solid var(--dim);
+  border-radius: 50%;
+  color: var(--secondary);
+}
+[data-stage='past'] > .ob-marker {
+  width: 17px;
+  height: 17px;
+  border-color: var(--edge);
+}
+.ob-marker svg {
+  width: 12px;
+  height: 12px;
+}
+[data-stage='current'] > .ob-marker {
+  width: 15px;
+  height: 15px;
+  border-color: var(--secondary);
+}
+[data-stage='current'] > .ob-marker::after {
+  content: '';
+  width: 7px;
+  height: 7px;
+  background: var(--text);
+  border-radius: 50%;
+}
+.dm .ob-journey .ob-stage-toggle {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto 15px;
+  width: 100%;
+  gap: 10px;
+  min-height: 45px;
+  padding: 11px 12px;
+  text-align: left;
+  align-items: center;
+  border-radius: 10px;
+  font-size: 14px;
+  font-weight: 540;
+  line-height: 20px;
+  white-space: normal;
+  color: var(--text);
+}
+.ob-stage-toggle small {
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 450;
+  font-variant-numeric: tabular-nums;
+}
+.ob-stage-toggle span small {
+  margin-left: 8px;
+}
+.ob-stage-toggle svg {
+  color: var(--muted);
+}
+.ob-stage-toggle:hover,
+.ob-stage-toggle[aria-expanded='true'],
+.ob-stage-body {
+  background: var(--raised);
+}
+.dm .ob-journey .ob-stage-toggle[aria-expanded='true'] {
+  border-radius: 10px 10px 0 0;
+}
+.ob-stage-toggle[aria-expanded='true'] svg {
+  rotate: 90deg;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .ob-stage-toggle svg {
+    transition: rotate 160ms ease-out;
+  }
+}
+.ob-stage-body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  min-width: 0;
+  margin: 0;
+  border: 0;
+  border-radius: 0 0 10px 10px;
+  padding: 0 12px 12px;
+  gap: 12px;
+  overflow-wrap: anywhere;
+}
+@container (max-width:400px) {
+  .ob-journey > ol > li {
+    padding-left: 21px;
+  }
+  .ob-stage-body {
+    padding-inline: 8px;
+  }
+}
+@container (max-width:335px) {
+  .ob-stage-toggle span small {
+    display: block;
+    margin: 0;
+  }
+}

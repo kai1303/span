@@ -1,3 +1,4 @@
+import { isContributor } from './identity.ts'
 export const agentNames = {
   codex: 'Codex',
   claude: 'Claude Code',
@@ -6,7 +7,7 @@ export const agentNames = {
 } as const
 export type AgentId = keyof typeof agentNames
 export const agentIds = Object.keys(agentNames) as AgentId[]
-export const preferenceKey = 'workspace.default-agent.v1'
+export const preferenceKey = isContributor ? 'workspace.ic.default-agent.v1' : 'workspace.default-agent.v1'
 export function defaultAgent(): AgentId {
   try {
     const id = localStorage.getItem(preferenceKey)

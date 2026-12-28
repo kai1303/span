@@ -10,7 +10,7 @@ import './sankey.css'
 type Props = {
   layout: SankeyLayout
   label: string
-  headings: [string, string, string]
+  headings: [string, string, string] | [string, string, string, string]
   selected: string
   onSelect: (key: string) => void
 }
@@ -23,7 +23,7 @@ export function SankeyChart({ layout, label, headings, selected, onSelect }: Pro
   const reveal = useChartReveal()
   const [hover, point] = useState('')
   const [focus, focusOn] = useState('')
-  const [pair, setPair] = useState(1)
+  const [pair, setPair] = useState(headings.length === 4 ? 0 : 1)
   const { height, stages, bands } = layout
   if (!stages[0].length) return blank
   const current = flowSelection(layout, hover || focus || selected)
@@ -49,6 +49,7 @@ export function SankeyChart({ layout, label, headings, selected, onSelect }: Pro
   return (
     <motion.div
       className="ds-flow"
+      data-stages={stages.length}
       role="group"
       aria-label={label}
       {...reveal}
@@ -60,9 +61,11 @@ export function SankeyChart({ layout, label, headings, selected, onSelect }: Pro
         <Switcher
           fit
           label="Visible stages"
-          options={[0, 1]}
+          options={bands.map((_, i) => i)}
           value={pair}
-          optionLabel={(index) => headings[index] + ' → ' + headings[index + 1]}
+          optionLabel={(index) =>
+            headings.length === 4 ? headings[index + 1] : headings[index] + ' → ' + headings[index + 1]
+          }
           onChange={(index) => {
             setPair(index)
             onSelect('')
@@ -73,7 +76,7 @@ export function SankeyChart({ layout, label, headings, selected, onSelect }: Pro
       <div className="ds-flow-grid" data-pair={pair}>
         {stages.map((blocks, i) => (
           <Fragment key={i}>
-            <div className="ds-flow-stage" data-stage={i}>
+            <div className="ds-flow-stage" data-stage={i} data-visible={i === pair || i === pair + 1}>
               <small>{headings[i]}</small>
               <motion.div initial={false} animate={{ height }} transition={transition}>
                 {blocks.map((b, j) => (
@@ -103,6 +106,7 @@ export function SankeyChart({ layout, label, headings, selected, onSelect }: Pro
                 animate={{ height, viewBox: '0 0 100 ' + height }}
                 transition={transition}
                 className="ds-flow-band"
+                data-visible={i === pair}
                 role="group"
                 aria-label={headings[i] + ' to ' + headings[i + 1]}
                 preserveAspectRatio="none"

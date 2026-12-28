@@ -26,10 +26,10 @@ export function useAgentChats(open: boolean, ask?: AskAgent) {
     }
   }, [])
 
-  async function submit(message: AgentMessage) {
-    const id = chat?.id ?? crypto.randomUUID()
+  async function submit(message: AgentMessage, fresh = false) {
+    const id = fresh ? crypto.randomUUID() : (chat?.id ?? crypto.randomUUID())
     if (requests.current.has(id)) return
-    const previous = chat?.messages ?? []
+    const previous = fresh ? [] : (chat?.messages ?? [])
     const pending =
       !!ask && !!(message.text || (message.tools && message.files?.length)) && message.reply === undefined
     const messages = [...previous, { ...message, pending }]
@@ -40,11 +40,14 @@ export function useAgentChats(open: boolean, ask?: AskAgent) {
     const controller = new AbortController()
     requests.current.set(id, controller)
     const { signal } = controller
+    let entities: AgentMessage['entities']
     // Only one request per chat, even if the user navigates or switches threads.
     function update(patch: Partial<AgentMessage>) {
       const unread = completion(patch, signal.aborted)
       setChats((all) =>
-        all.map((c) => (c.id !== id ? c : { id, unread, messages: [...previous, { ...message, ...patch }] })),
+        all.map((c) =>
+          c.id !== id ? c : { id, unread, messages: [...previous, { ...message, entities, ...patch }] },
+        ),
       )
     }
     const start = performance.now()
@@ -53,18 +56,22 @@ export function useAgentChats(open: boolean, ask?: AskAgent) {
     let response: AgentMessage['response']
 
     try {
-      const history = followUps(previous, message.context, message.agentLabel)
+      const history = followUps(previous, message.context, message.agentLabel, message.spanMcp)
       const toolFiles = message.tools ? await chatFiles(previous, message.files) : undefined
       signal.throwIfAborted()
       for await (const token of ask({
         question: message.text || 'Summarize the attached text files. Do not modify them.',
         toolFiles,
         attached: !!message.context,
+        spanMcp: message.spanMcp,
         mentions: message.parts?.flatMap((part) =>
           typeof part !== 'string' && part.href ? [part.href] : [],
         ),
         history,
         signal,
+        onEntities(value) {
+          entities = value
+        },
         onResponse(value) {
           if (signal.aborted) return
           response = value

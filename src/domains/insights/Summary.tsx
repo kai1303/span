@@ -1,10 +1,10 @@
+import type { Classifier } from './classification'
 import { lazy, Suspense } from 'react'
 import { Collection } from '../../collections/Collection'
 import type { SummaryProps } from '../contracts'
 import type { RecordItem } from '../../workspace'
 import { Panel } from '../../design-system'
 import { Period } from './Period'
-import { GitHubResults } from '../workspace/GitHubResults'
 import { Overview } from './Overview'
 import { Reports } from './Reports'
 import { insightView } from './view'
@@ -14,8 +14,14 @@ const Health = lazy(() => import('./Health'))
 const MetricsDashboard = lazy(() => import('./ActivityChart').then((m) => ({ default: m.Activity })))
 
 export type InsightProps = SummaryProps & ReturnType<typeof insightView> & { now: Date }
-type Props = SummaryProps & { now: Date; query?: string; save: (item: RecordItem) => Promise<void> }
-export function Summary({ query, save, ...props }: Props) {
+type Props = SummaryProps & {
+  classify: Classifier
+  personal?: boolean
+  now: Date
+  query?: string
+  save: (item: RecordItem) => Promise<void>
+}
+export function Summary({ query, save, classify, ...props }: Props) {
   const { page, items } = props
   const view = { ...props, ...insightView(page, query, props.today) }
   if (page === 'metrics' || page === 'insights') {
@@ -27,8 +33,7 @@ export function Summary({ query, save, ...props }: Props) {
           </Suspense>
         ) : (
           <>
-            <Overview {...view} />
-            <GitHubResults destination="insights" />
+            <Overview {...view} save={save} classify={classify} />
           </>
         )}
       </div>

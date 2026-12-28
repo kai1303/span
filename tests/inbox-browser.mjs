@@ -1,0 +1,182 @@
+import { chromium, expect } from '@playwright/test'
+import { isolatedWorkspace } from './rest-fixture.mjs'
+import { checkSound, observeChimes } from './inbox-sound.mjs'
+import assert from 'node:assert/strict'
+import { preview } from 'vite'
+
+// Run after npm run build and a release API build. Only the disposable fixture receives requests.
+await isolatedWorkspace(async () => {
+  const server = await preview({
+    preview: {
+      host: '127.0.0.1',
+      port: 5293,
+      strictPort: true,
+      proxy: {
+        '/api': {
+          target: 'http://127.0.0.1:5188',
+          changeOrigin: true,
+          headers: { Origin: 'http://127.0.0.1:5188' },
+        },
+      },
+    },
+  })
+  const browser = await chromium.launch({
+    executablePath: process.env.BRAVE_PATH ?? '/Applications/Brave Browser.app/Contents/MacOS/Brave Browser',
+  })
+  try {
+    const context = await browser.newContext({ viewport: { width: 1280, height: 800 } })
+    const peaks = await observeChimes(context)
+    const page = await context.newPage()
+    const errors = []
+    page.on('response', (res) => {
+      if (res.status() >= 400) errors.push(res.url() + ' ' + res.status())
+    })
+    page.on('pageerror', (e) => errors.push(String(e)))
+    page.setDefaultTimeout(6000)
+    const url = 'http://127.0.0.1:5293/?example&role=em#/home'
+    await page.goto(url)
+    const bell = page.getByRole('button', { name: /^Notifications,/ }),
+      panel = page.getByRole('dialog', { name: 'Notifications' })
+    const button = (name) => page.getByRole('button', { name, exact: true })
+    const click = async (name) => button(name).click()
+    const key = async (k) => page.keyboard.press(k)
+    const shot = async (name) => {
+      if (process.env.INBOX_SCREENSHOTS)
+        await page.screenshot({
+          path: process.env.INBOX_SCREENSHOTS + '/ib-' + name + '.png',
+          animations: 'disabled',
+        })
+    }
+    const rows = page.locator('.ib-row')
+    const row = rows.filter({ hasText: 'Review API proposal' })
+    const current = page.locator('.ib-row[aria-current]')
+    await bell.click()
+    const count = await panel.locator('.wn-row').count()
+    assert(count > 2)
+    await expect(page).toHaveTitle('(' + count + ') Home · Span')
+    await page.getByRole('link', { name: 'Open Inbox' }).click()
+    await expect(rows).toHaveCount(count)
+    await shot('empty')
+    await row.click()
+    await expect(current).toContainText('Review API proposal')
+    await expect(bell).toHaveAccessibleName('Notifications, ' + (count - 1) + ' unread')
+    await expect(page).toHaveTitle('(' + (count - 1) + ') Inbox · Span')
+    await expect(button('Mark as unread')).toBeEnabled()
+    await expect(page.getByText('Loading editor…')).toHaveCount(0)
+    await shot('detail')
+    await key('u')
+    await expect(bell).toHaveAccessibleName('Notifications, ' + count + ' unread')
+    await key('j')
+    await expect(current).not.toContainText('Review API proposal')
+    await key('k')
+    await expect(current).toContainText('Review API proposal')
+    await expect(button('Mark as unread')).toBeEnabled()
+    await key('h')
+    await page.getByRole('menuitem', { name: 'In one hour' }).click()
+    await expect(row).toHaveCount(0)
+    await expect(page.getByText('No notification selected')).toBeVisible()
+    await bell.click()
+    await expect(panel.getByText('Review API proposal')).toHaveCount(0)
+    await key('Escape')
+    await page.reload()
+    await expect(rows).toHaveCount(count - 1)
+    await click('Display options')
+    await page.getByRole('switch', { name: 'Show snoozed' }).click()
+    await key('Escape')
+    await expect(row).toContainText('Snoozed until')
+    await row.click()
+    await click('Unsnooze')
+    await expect(row).toHaveAttribute('data-unread', 'true')
+    await click('Dismiss notification')
+    await expect(row).toHaveCount(0)
+    await page.getByText('Undo', { exact: true }).click()
+    await expect(row).toHaveCount(1)
+    await click('Display options')
+    await page.getByRole('switch', { name: 'Enable priority inbox' }).click()
+    await key('Escape')
+    await expect(page.getByRole('tab', { name: /Priority/ })).toBeVisible()
+    await page.getByRole('tab', { name: /Other/ }).click()
+    assert((await rows.count()) > 0 && (await rows.count()) < count)
+    await page.getByRole('tab', { name: /Priority/ }).click()
+    await click('Filter notifications')
+    await page.getByRole('button', { name: /Notification type,/ }).click()
+    await page.getByRole('option', { name: 'Due today' }).click()
+    await expect(row).toHaveCount(1)
+    await shot('filters')
+    await key('Escape')
+    await click('Due today')
+    await key('Control+f')
+    await page.getByRole('searchbox', { name: 'Search inbox' }).fill('Review API proposal')
+    await expect(rows).toHaveCount(1)
+    await key('Enter')
+    await expect(current).toContainText('Review API proposal')
+    await click('Open full page')
+    await expect(page).toHaveURL(/#\/tasks\/review$/)
+    await page.goBack()
+    await expect(current).toContainText('Review API proposal')
+    await page.reload()
+    await expect(current).toContainText('Review API proposal')
+    await page.setViewportSize({ width: 375, height: 720 })
+    await shot('mobile-detail')
+    await click('Back to inbox')
+    await shot('mobile-list')
+    await row.click({ button: 'right' })
+    await expect(page.getByRole('menuitem', { name: 'Mark as unread' })).toBeVisible()
+    await page.getByRole('menuitem', { name: 'Mark as unread' }).click()
+    await expect(row).toHaveAttribute('data-unread', 'true')
+    await row.click()
+    await expect(button('Mark as unread')).toBeEnabled()
+    await click('Back to inbox')
+    await click('Notification actions')
+    await page.getByRole('menuitem', { name: 'Mark all read' }).click()
+    await expect(bell).toHaveAccessibleName('Notifications, 0 unread')
+    await expect(page).toHaveTitle('Inbox · Span')
+    await click('Show unread only')
+    await expect(page.getByText('No unread notifications')).toBeVisible()
+    await page.goto(url)
+    await expect(bell).toBeVisible()
+    await key('g')
+    await key('i')
+    await expect(rows).toHaveCount(count)
+    await page.setViewportSize({ width: 1280, height: 800 })
+    const brief = page.locator('.ib-row[data-reason="briefing"]')
+    await expect(brief).toHaveAttribute('data-unread', 'false')
+    await brief.click()
+    const detail = page.getByRole('region', { name: 'Daily briefing' })
+    await expect(detail).toBeVisible()
+    await expect(button('Edit record')).toHaveCount(0)
+    await expect(page.getByRole('textbox', { name: 'Title' })).toHaveCount(0)
+    await expect(button('Ask about daily briefing')).toBeVisible()
+    await shot('briefing')
+    await key('u')
+    await expect(brief).toHaveAttribute('data-unread', 'true')
+    await page.reload()
+    await expect(detail).toBeVisible()
+    await page.setViewportSize({ width: 375, height: 720 })
+    await shot('briefing-mobile')
+    assert.ok(await detail.evaluate((el) => el.scrollWidth <= el.clientWidth + 1))
+    await click('Dismiss notification')
+    await expect(brief).toHaveCount(0)
+    await page.getByText('Undo', { exact: true }).click()
+    await expect(brief).toHaveAttribute('data-unread', 'true')
+    await click('Notification actions')
+    await page.getByRole('menuitem', { name: 'Mark all read' }).click()
+    await expect(brief).toHaveAttribute('data-unread', 'false')
+    await page.setViewportSize({ width: 1280, height: 800 })
+    await bell.click()
+    await panel.locator('[data-reason="briefing"]').click()
+    await expect(page).toHaveURL(/#\/home$/)
+    await expect(detail).toBeVisible()
+    await key('g')
+    await key('i')
+    await expect(brief).toHaveAttribute('data-unread', 'false')
+    await checkSound(page, peaks)
+    await page.goto('http://127.0.0.1:5293/?role=ic#/inbox')
+    await expect(page.getByText('No notifications', { exact: true })).toBeVisible()
+    assert.deepEqual(errors, [])
+    console.log('Inbox Brave QA passed', count)
+  } finally {
+    await browser.close()
+    await server.close()
+  }
+})

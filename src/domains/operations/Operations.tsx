@@ -1,19 +1,13 @@
+import { useReadingView } from '../../readingView'
+import { isContributor } from '../workspace/identity'
 import { useMemo, useState } from 'react'
 import { motion } from 'motion/react'
 import { Activity, ChartNoAxesCombined, ChevronRight, Layers, Rocket, Server, Siren } from 'lucide-react'
-import {
-  Anchor,
-  Button,
-  Initials,
-  MotionButton,
-  Panel,
-  Pill,
-  Select,
-  EmptyState,
-  SearchField,
-} from '../../design-system/primitives'
+import { Anchor, Button, DatePicker, Select, EmptyState, SearchField } from '../../design-system/primitives'
 import { useControlMotion } from '../../design-system/motion'
-import type { RecordItem } from '../../workspace'
+import { Metrics } from '../../design-system/Metrics'
+import { Rows, type List } from './Rows'
+import { deploymentPeriod, operationsPath, releaseSummary } from './deployments'
 import type { SummaryProps } from '../contracts'
 import { example } from '../workspace/repository'
 import { catalog, state, type Catalog } from './catalog'
@@ -21,6 +15,7 @@ import { environments, eventTime, serviceId, timestamp } from './domain'
 import { options } from './Fields'
 import { AlertFeed } from './AlertFeed'
 import './operations.css'
+import './releases.css'
 
 export function Scope({
   c,
@@ -55,123 +50,54 @@ export function Scope({
     </>
   )
 }
-export function Status({ label }: { label: string }) {
-  const tone = [
-    'Open',
-    'Incident open',
-    'Pipeline failed',
-    'Needs attention',
-    'Intervention required',
-  ].includes(label)
-    ? 'negative'
-    : ['Rolled back', 'Linked failure'].includes(label)
-      ? 'warning'
-      : ['Deployed', 'Resolved', 'No open incidents'].includes(label)
-        ? 'positive'
-        : 'neutral'
-  return <Pill tone={tone}>{label}</Pill>
-}
-const headings = {
-  services: ['Service', 'Team', 'Owner', 'Tier', 'Last production deploy', 'Production incidents'],
-  deployments: ['Release', 'Service', 'Environment', 'Revision', 'Deployed / attempted', 'Outcome'],
-  incidents: ['Incident', 'Service', 'Environment', 'Severity', 'Started', 'Status'],
-}
-type List = keyof typeof headings
 const icons = { services: Server, deployments: Rocket, incidents: Siren }
-export function Rows({
-  rows,
-  page,
-  c,
+type Props = SummaryProps & { loadSamples: () => Promise<void>; now: number; deploymentQuery?: string }
+export function Operations({
+  items,
+  page: route,
   open,
-}: {
-  rows: RecordItem[]
-  page: List
-  c: Catalog
-  open: SummaryProps['open']
-}) {
-  const { interactive, update } = useControlMotion()
-  const Icon = icons[page]
-  const [limit, more] = useState(30)
-  if (!rows.length) return <EmptyState variant="card">No matching {page}</EmptyState>
-  return (
-    <Panel className="ops-list" aria-label={page}>
-      <div className="ops-row ops-head">
-        {headings[page].map((h) => (
-          <span key={h}>{h}</span>
-        ))}
-      </div>
-      <motion.div key={page + rows[0].id} {...update}>
-        {rows.slice(0, limit).map((r) => {
-          const { service: s, deployment: d, incident: i } = r
-          const latest = c.latest.get(r.id)
-          const owner = c.name(r.owner)
-          return (
-            <MotionButton {...interactive} className="ops-row" key={r.id} onClick={() => open(r)}>
-              <span className="line">
-                <Icon />
-                <strong className="clip">{r.title}</strong>
-              </span>
-              {s ? (
-                <>
-                  <span className="clip">{s.teamName}</span>
-                  <span className="line">
-                    {owner && <Initials name={owner} />}
-                    <span className="clip">{owner ?? 'Unassigned'}</span>
-                  </span>
-                  <span>{s.tier}</span>
-                  <span className="clip">{latest ? timestamp(eventTime(latest)) : '—'}</span>
-                </>
-              ) : (
-                <>
-                  <span className="clip">{c.name(serviceId(r))}</span>
-                  <span>{(d ?? i)?.environment}</span>
-                  <span>
-                    {i ? (
-                      <Pill
-                        tone={
-                          i.severity === 'SEV1' ? 'negative' : i.severity === 'SEV2' ? 'warning' : 'neutral'
-                        }
-                      >
-                        {i.severity}
-                      </Pill>
-                    ) : (
-                      <code>{d?.revision?.slice(0, 9) ?? '—'}</code>
-                    )}
-                  </span>
-                  <span>{timestamp(eventTime(r))}</span>
-                </>
-              )}
-              <span>
-                <Status label={state(r, c)} />
-              </span>
-              <ChevronRight />
-            </MotionButton>
-          )
-        })}
-      </motion.div>
-      {limit < rows.length && (
-        <Button variant="quiet" onClick={() => more(limit + 30)}>
-          Show more · {rows.length - limit} remaining
-        </Button>
-      )}
-    </Panel>
+  create,
+  loadSamples,
+  now,
+  today,
+  go,
+  deploymentQuery = '',
+}: Props) {
+  const c = useMemo(() => catalog(items, now), [items, now])
+  const page = route as List
+  const releases = page === 'deployments'
+  const params = new URLSearchParams(deploymentQuery)
+  const period = deploymentPeriod(deploymentQuery, today, c)
+  const change = (patch: Record<string, string>) => go(operationsPath('deployments', deploymentQuery, patch))
+  const metrics = operationsPath(
+    'metrics',
+    deploymentQuery,
+    period.all ? { days: '', from: period.from, to: period.to } : {},
   )
-}
-type Props = SummaryProps & { loadSamples: () => Promise<void> }
-export function Operations({ items, page: route, open, create, loadSamples }: Props) {
-  const c = useMemo(() => catalog(items), [items])
   const [query, search] = useState('')
-  const [team, setTeam] = useState('')
-  const [service, setService] = useState('')
-  const [filter, select] = useState('')
-  const [environment, scope] = useState('')
+  const [local, setLocal] = useState({ team: '', service: '', status: '', environment: '' })
+  const {
+    team,
+    service,
+    status: filter,
+    environment,
+  } = releases
+    ? {
+        team: params.get('team') ?? '',
+        service: params.get('service') ?? '',
+        status: params.get('status') ?? '',
+        environment: params.get('environment') ?? '',
+      }
+    : local
+  const apply = (patch: Partial<typeof local>) =>
+    releases ? change(patch) : setLocal({ ...local, ...patch })
   const [loading, wait] = useState(false)
   const [error, fail] = useState('')
-  const page = route as List
   const source = c[page]
   const states = Array.from(new Set(source.map((r) => state(r, c))))
   const rows = source.filter(
     (r) =>
+      (!releases || period.includes(eventTime(r))) &&
       (!team || team === c.team(r)) &&
       (!service || serviceId(r) === service) &&
       (!environment || (r.incident ?? r.deployment)?.environment === environment) &&
@@ -190,12 +116,25 @@ export function Operations({ items, page: route, open, create, loadSamples }: Pr
         .toLowerCase()
         .includes(query.trim().toLowerCase()),
   )
+  const summary = releases ? releaseSummary(rows, c, period.days, environment) : undefined
   const { reveal } = useControlMotion()
-  const active = c.incidents.filter((r) => !r.incident.resolvedAt)
-  const highlighted = rows.find((r) => r.incident && !r.incident.resolvedAt)
-  const production = c.deployments.filter(
-    (r) => r.deployment.environment === 'Production' && r.deployment.outcome !== 'Pipeline failed',
-  )
+  useReadingView({
+    page,
+    layout: 'List',
+    rows,
+    summary,
+    filters: [
+      releases ? period.from + ' – ' + period.to : '',
+      query && 'Search: ' + query,
+      team && 'Team: ' + team,
+      service && 'Service: ' + c.name(service),
+      environment,
+      filter,
+    ].filter(Boolean),
+  })
+  const active = c.incidents.filter((r) => state(r, c) === 'Open')
+  const highlighted = rows.find((r) => r.incident && state(r, c) === 'Open')
+  const services = new Set(rows.map(serviceId)).size
   const title = page === 'services' ? 'Service catalog' : page === 'deployments' ? 'Deployments' : 'Incidents'
   const subtitle =
     page === 'services'
@@ -204,23 +143,54 @@ export function Operations({ items, page: route, open, create, loadSamples }: Pr
         c.open.size +
         (c.open.size === 1 ? ' service' : ' services') +
         ' with open production incidents'
-      : page === 'deployments'
-        ? production.length +
-          (production.length === 1 ? ' production release · ' : ' production releases · ') +
-          c.services.length +
-          (c.services.length === 1 ? ' service' : ' services')
-        : active.length + ' open · ' + (c.incidents.length - active.length) + ' resolved'
+      : summary
+        ? summary.releases +
+          ' ' +
+          (environment || 'Production').toLowerCase() +
+          (summary.releases === 1 ? ' release · ' : ' releases · ') +
+          services +
+          (services === 1 ? ' service' : ' services')
+        : active.length +
+          ' open · ' +
+          c.incidents.filter((r) => state(r, c) === 'Resolved').length +
+          ' resolved'
   const Icon = icons[page]
   return (
     <motion.div className="ops" {...reveal}>
       <div className="line ops-line">
-        <div>
+        <div className={releases ? 'release-title' : undefined}>
           <h1>
-            {title} <small>{source.length}</small>
+            {title}{' '}
+            <small>
+              {releases && rows.length !== source.length
+                ? rows.length + ' of ' + source.length
+                : source.length}
+            </small>
           </h1>
           <p>{subtitle}</p>
         </div>
-        <Anchor className="pill end" href="#/metrics?view=dora">
+        {releases && c.services.length > 0 && (
+          <div className="line end release-period">
+            <Select<string>
+              label="Deployment period"
+              value={period.label}
+              options={options(['7 days', '30 days', '90 days', 'All dates', 'Custom'])}
+              onChange={(v) =>
+                change(
+                  v === 'Custom'
+                    ? { days: '', from: period.from, to: period.to }
+                    : { days: v === 'All dates' ? 'all' : v.split(' ')[0], from: '', to: '' },
+                )
+              }
+            />
+          </div>
+        )}
+        {releases && c.services.length > 0 && (
+          <Anchor className="pill" href="#/services">
+            <Server /> Service catalog
+          </Anchor>
+        )}
+        <Anchor className={releases && c.services.length ? 'pill' : 'pill end'} href={'#/' + metrics}>
           <ChartNoAxesCombined />
           DORA metrics
         </Anchor>
@@ -252,7 +222,10 @@ export function Operations({ items, page: route, open, create, loadSamples }: Pr
                 {loading ? 'Loading…' : 'Load example services'}
               </Button>
             ) : (
-              <Anchor className="pill" href="/?example#/services">
+              <Anchor
+                className="pill"
+                href={isContributor ? '/?example&role=ic#/services' : '/?example#/services'}
+              >
                 Explore example
               </Anchor>
             )}
@@ -261,6 +234,35 @@ export function Operations({ items, page: route, open, create, loadSamples }: Pr
         </EmptyState>
       ) : (
         <>
+          {releases && period.label === 'Custom' && (
+            <div className="line ops-line end">
+              <DatePicker
+                label="From"
+                value={period.from}
+                max={period.to}
+                required
+                onChange={(from) => change({ from })}
+              />
+              <DatePicker
+                label="Through"
+                value={period.to}
+                min={period.from}
+                max={today}
+                required
+                onChange={(to) => change({ to })}
+              />
+            </div>
+          )}
+          {summary && source.length > 0 && (
+            <Metrics
+              items={[
+                { id: 'frequency', label: 'Deployment frequency', value: summary.frequency, unit: ' / week' },
+                { id: 'failures', label: 'Failed changes', value: summary.failures },
+                { id: 'rollbacks', label: 'Rollbacks', value: summary.rollbacks },
+                { id: 'unresolved', label: 'Unresolved failures', value: summary.unresolved },
+              ]}
+            />
+          )}
           {page === 'incidents' && <AlertFeed items={items} create={create} />}
           {page === 'incidents' && highlighted?.incident && (
             <Button className="line ops-alert" onClick={() => open(highlighted)}>
@@ -282,7 +284,7 @@ export function Operations({ items, page: route, open, create, loadSamples }: Pr
                 label="Team"
                 value={team}
                 options={[{ label: 'All teams', value: '' }, ...options(c.teams)]}
-                onChange={setTeam}
+                onChange={(team) => apply({ team })}
               />
             ) : (
               <>
@@ -290,16 +292,13 @@ export function Operations({ items, page: route, open, create, loadSamples }: Pr
                   c={c}
                   team={team}
                   service={service}
-                  change={(t, s) => {
-                    setTeam(t)
-                    setService(s)
-                  }}
+                  change={(team, service) => apply({ team, service })}
                 />
                 <Select<string>
                   label="Environment"
                   value={environment}
                   options={[{ label: 'All environments', value: '' }, ...options(environments)]}
-                  onChange={scope}
+                  onChange={(environment) => apply({ environment })}
                 />
               </>
             )}
@@ -307,17 +306,14 @@ export function Operations({ items, page: route, open, create, loadSamples }: Pr
               label="Status"
               value={filter}
               options={[{ label: 'All statuses', value: '' }, ...options(states)]}
-              onChange={select}
+              onChange={(status) => apply({ status })}
             />
             {(filter || query || team || service || environment) && (
               <Button
                 variant="quiet"
                 onClick={() => {
                   search('')
-                  setTeam('')
-                  setService('')
-                  select('')
-                  scope('')
+                  apply({ team: '', service: '', status: '', environment: '' })
                 }}
               >
                 Clear

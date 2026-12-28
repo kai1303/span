@@ -1,23 +1,33 @@
+import type { ReactNode } from 'react'
 import { Button, Anchor, Dropdown, Tooltip, Switcher } from '../design-system/primitives'
 import { Menu, Plus, ChevronDown } from 'lucide-react'
 import { pagePath, type Page } from './navigation'
 import { navigationRange, insightsPath } from '../domains/insights/view'
 import type { SummaryProps } from '../domains/contracts'
 import { example } from '../domains/workspace/repository'
+import { workspaceLink, type WorkspaceRole } from './entry'
+import { contributorKinds } from './contributorNavigation'
 import { names, kinds } from '../workspace'
 export function Header({
+  role,
   page,
   show,
   create,
+  children,
 }: {
+  children: ReactNode
+  role: WorkspaceRole
   page: Page
   show: () => void
   create: SummaryProps['create']
 }) {
+  const query = page.deploymentQuery ?? page.insightQuery
   const dora = page.key === 'metrics' && new URLSearchParams(page.insightQuery).get('view') === 'dora'
   const home = page.key === 'home'
   const menu = home
-    ? kinds.filter((k) => k !== 'link')
+    ? kinds.filter(
+        (k) => !['candidate', 'position', 'link'].includes(k) && (role === 'em' || contributorKinds.has(k)),
+      )
     : page.key === 'strategy'
       ? (['strategy', 'objective', 'budget'] as const)
       : (['document', 'link'] as const)
@@ -27,13 +37,10 @@ export function Header({
         <Menu />
       </Button>
       <page.icon />
-      <Anchor
-        href={'#/' + pagePath(page) + (page.insightQuery ? '?' + page.insightQuery : '')}
-        className="clip"
-      >
-        {page.key === 'insights' ? 'Insights overview' : page.label}
+      <Anchor href={'#/' + pagePath(page) + (query ? '?' + query : '')} className="clip">
+        {page.key === 'insights' && role === 'em' ? 'Insights overview' : page.label}
       </Anchor>
-      {page.key === 'metrics' && (
+      {page.key === 'metrics' && role === 'em' && (
         <Switcher
           label="Metrics view"
           options={['Library', 'DORA'] as const}
@@ -51,17 +58,20 @@ export function Header({
       )}
       <div className="line end">
         {example ? (
-          <Anchor className="quiet em-example" href="/">
+          <Anchor className="quiet em-example" href={workspaceLink(false, role)}>
             Exit example
           </Anchor>
         ) : (
           home && (
-            <Anchor className="quiet" href="/?example">
+            <Anchor className="quiet" href={workspaceLink(true, role)}>
               Explore example
             </Anchor>
           )
         )}
-        {dora ? null : page.key === 'insights' ? (
+        {children}
+        {['hiring', 'onboarding', 'offboarding', 'knowledge'].includes(page.key) ||
+        dora ||
+        (role === 'ic' && page.key === 'insights') ? null : page.key === 'insights' ? (
           <Anchor
             className="pill"
             href={'#/' + insightsPath('reports', navigationRange(page.key, page.insightQuery))}

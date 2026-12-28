@@ -25,6 +25,7 @@ pub struct Session {
     input: Option<files::Files>,
     root: std::path::PathBuf,
     space: &'static str,
+    mcp: Option<crate::mcp::Chat>,
 }
 
 impl Session {
@@ -32,8 +33,17 @@ impl Session {
         mut prompt: Value,
         input: Option<files::Files>,
         space: &'static str,
+        enable_mcp: bool,
     ) -> Result<Self> {
         let tools = input.is_some();
+        if tools && enable_mcp {
+            return Err(UNSAFE_SESSION);
+        }
+        let mcp = if enable_mcp {
+            Some(crate::mcp::Chat::open(space).await?)
+        } else {
+            None
+        };
         let mut cli = Transport::spawn(input.as_ref())?;
         let root = cli
             .directory
@@ -65,6 +75,10 @@ impl Session {
             "config":{"skills":{"config":policy::disabled_skills(&skills)},"mcp_servers":servers,"instructions":"","developer_instructions":""},
             "selectedCapabilityRoots":[]
         });
+        if let Some(chat) = &mcp {
+            start["dynamicTools"] = json!(chat.tools);
+            start["baseInstructions"] = json!(crate::agent::span_instructions());
+        }
         policy::scope(&mut start, &root, tools);
         let thread = cli.request(5, "thread/start", start).await?;
         policy::verify(&thread, &root, tools)?;
@@ -95,12 +109,16 @@ impl Session {
             input,
             root,
             space,
+            mcp,
         })
     }
 
     pub async fn next_event(&mut self) -> Result<Option<Value>> {
         while !self.answer.done {
-            let event = self.cli.next().await?;
+            let event = match self.cli.next(self.mcp.as_mut()).await? {
+                running::Event::Protocol(event) => event,
+                running::Event::Tool(activity) => return Ok(Some(activity)),
+            };
             if self.input.is_some() {
                 if let Some(activity) = self.answer.tool_event(&event, &self.root) {
                     return Ok(Some(activity));

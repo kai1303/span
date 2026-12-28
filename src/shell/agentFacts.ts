@@ -109,25 +109,45 @@ function measures(row: RecordItem, { items, today, page, item }: AgentSource) {
   }
 }
 
+export const currentBodyLimit = 2800
+
 export function describe(source: AgentSource) {
   const titles = new Map(source.items.map((r) => [r.id, r.title.slice(0, 120)]))
   const title = (id?: string) => (id ? titles.get(id) : undefined)
   return (r: RecordItem, current = false) => {
     const memberTab = source.page.memberTab && source.page.memberTab !== 'overview'
-    const personal = r.kind === 'person' || r.kind === 'growth' || isOneOnOne(r)
+    const personal = ['person', 'growth', 'delegation'].includes(r.kind) || isOneOnOne(r)
     const reportPreview = source.page.key === 'reports' && !source.item && r.kind === 'report'
     const showBody = current
       ? !memberTab
       : !reportPreview && (!personal || (memberTab && r.kind !== 'person'))
-    const text = showBody && r.kind !== 'link' ? r.body.slice(0, current ? 2800 : 360) : undefined
+    const offset = current && r.kind === 'document' ? (source.readingOffset ?? 0) : 0
+    const text =
+      showBody && r.kind !== 'link'
+        ? r.body.slice(offset, offset + (current ? currentBodyLimit : 360))
+        : undefined
     const facts = {
       code: identifier(r),
       href: '#/' + routeFor(r, source.page),
       type: names[r.kind],
       title: r.title.slice(0, 240),
       description: text,
+      descriptionTruncated: text && (offset > 0 || text.length < r.body.length) ? true : undefined,
+      visibleExcerpt: text && current && source.readingOffset != null ? true : undefined,
+      service: title(r.deployment?.serviceId ?? r.incident?.serviceId),
+      team: r.service?.teamName?.slice(0, 120),
+      tier: r.service?.tier,
+      environment: r.deployment?.environment ?? r.incident?.environment,
+      severity: r.incident?.severity,
+      outcome: r.deployment?.outcome,
+      eventTime: r.incident?.at ?? r.deployment?.at,
+      resolvedAt: r.incident?.resolvedAt,
+      recoveredAt: r.deployment?.recoveredAt,
       status: hasWorkflow(r.kind) ? r.status : undefined,
       priority: r.priority,
+      execution: r.execution,
+      autonomy: r.autonomy,
+      nextStep: r.nextStep,
       role: r.role,
       project: title(r.projectId),
       objective: title(r.objectiveId),

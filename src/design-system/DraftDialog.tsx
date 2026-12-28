@@ -19,12 +19,13 @@ type Props = {
   action: string
   dirty: boolean
   disabled?: boolean
+  working?: boolean
   onSave: () => Promise<void> | void
   close: () => void
   removal?: Removal
   className?: string
   children: ReactNode
-  size?: 'regular' | 'compact' | 'project' | 'task'
+  size?: 'drawer' | 'regular' | 'compact' | 'project' | 'task'
   expanded?: boolean
   footerStart?: (busy: boolean) => ReactNode
   onContinue?: () => void
@@ -39,6 +40,7 @@ export function DraftDialog({
   action,
   dirty,
   disabled,
+  working,
   onSave,
   close,
   removal,
@@ -64,7 +66,7 @@ export function DraftDialog({
   }, [error])
   const [deleteError, failed] = useState('')
   const { interactive, reveal } = useControlMotion()
-  const busy = !!pending
+  const busy = !!pending || !!working
   const minimal = (size === 'project' || size === 'task') && !removal
   useEffect(() => {
     if (!dirty && !busy) return
@@ -76,13 +78,13 @@ export function DraftDialog({
     return () => window.removeEventListener('beforeunload', guard)
   }, [dirty, busy])
   const requestClose = () => {
-    if (locked.current || prompt) return
+    if (working || locked.current || prompt) return
     if (dirty) ask('discard')
     else close()
   }
   async function perform(operation: 'save' | 'delete') {
     const deleting = operation === 'delete'
-    if (locked.current || (deleting ? !removal || prompt !== 'delete' : disabled || prompt)) return
+    if (working || locked.current || (deleting ? !removal || prompt !== 'delete' : disabled || prompt)) return
     locked.current = true
     wait(operation)
     const feedback = deleting ? failed : report

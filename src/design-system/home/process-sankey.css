@@ -1,0 +1,99 @@
+.ds-process {
+  min-width: 0;
+  font-variant-numeric: tabular-nums;
+}
+.ds-process-scroll {
+  overflow-x: auto;
+  padding: 4px;
+  scrollbar-width: thin;
+}
+.ds-process-head {
+  display: flex;
+  gap: 0;
+  align-items: stretch;
+}
+.dm .ds-process-step {
+  display: grid;
+  flex: 1 1 0;
+  min-width: 0;
+  gap: 4px;
+  justify-items: center;
+  align-content: start;
+  padding: 10px 3px;
+  border-radius: 10px;
+  font-size: 13px;
+  font-weight: 510;
+  line-height: 1.4;
+}
+.dm .ds-process-step svg {
+  width: 19px;
+  height: 19px;
+  color: var(--secondary);
+  margin-bottom: 3px;
+}
+.dm .ds-process-step small {
+  font-size: 11px;
+  color: var(--muted);
+  font-weight: 430;
+}
+.ds-process-graph {
+  position: relative;
+}
+.dm .ds-process-svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+  overflow: visible;
+}
+.ds-process-svg [role='button'] {
+  cursor: pointer;
+  fill-opacity: 0.52;
+}
+.ds-process-svg [role='button']:is(:hover, :focus-visible, [aria-pressed='true']) {
+  fill-opacity: 0.98;
+}
+.ds-process-svg [role='button']:focus-visible {
+  stroke: var(--text);
+  outline: 0;
+}
+.dm .ds-process-end,
+.dm .ds-process-count {
+  position: absolute;
+  translate: 0 -50%;
+  color: var(--secondary);
+  border-radius: 6px;
+  padding: 5px 4px;
+  display: flex;
+  gap: 4px;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 12px;
+  text-align: left;
+}
+.dm .ds-process-count {
+  translate: -50% -50%;
+  font-size: 15px;
+  color: var(--ink);
+  font-weight: 580;
+  min-width: 32px;
+  justify-content: center;
+}
+.dm .ds-process-end strong {
+  color: var(--ink);
+  font-weight: 560;
+}
+.dm .ds-process button:is(:hover, [aria-pressed='true'], :focus-visible) {
+  background: color-mix(in srgb, var(--ink) 12%, transparent);
+  color: var(--text);
+}
+.ds-process [data-muted='true'] {
+  opacity: 0.23;
+}
+.ds-process button:focus-visible {
+  outline: 2px solid var(--accent);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .ds-process [data-muted] {
+    transition: opacity 0.16s ease;
+  }
+}

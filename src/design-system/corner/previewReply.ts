@@ -1,4 +1,7 @@
+import { Box, FileText, ListTodo, Users } from 'lucide-react'
+import type { AgentEntity } from '../replies/AgentEntityCard'
 import { previewCharts, previewResults, chartExamples, exampleResponse } from './resultExamples'
+import type { AgentTool } from '../replies/response'
 import type { AskAgent } from './agent'
 const sample = [
   '**Large exports time out** above 50,000 rows in this example.',
@@ -22,8 +25,99 @@ const sample = [
   '> [!CAROUSEL] Next steps\n>\n> - **Split the report** Export smaller batches now.\n> - **Queue exports** Process larger reports in the background.',
 ]
 
+export const previewRecords = 'What’s blocking the payment migration?'
+export const previewList = 'Show the records for the payment migration.'
+const records: AgentEntity[] = [
+  {
+    href: '#/projects/payment',
+    title: 'Payment migration',
+    label: 'Project · PAY-12',
+    icon: Box,
+    status: 'In Progress',
+    tone: 'accent',
+    fields: [
+      ['Owner', 'Maya Chen'],
+      ['Due', 'Dec 31'],
+    ],
+  },
+  {
+    href: '#/tasks/rollback',
+    title: 'Verify the rollback plan',
+    label: 'Task · ENG-42',
+    icon: ListTodo,
+    status: 'Blocked',
+    tone: 'warning',
+    fields: [
+      ['Owner', 'Maya Chen'],
+      ['Due', 'Dec 29'],
+    ],
+  },
+  {
+    href: '#/team/maya',
+    title: 'Maya Chen',
+    label: 'Team member',
+    avatar: true,
+    icon: Users,
+    fields: [['Role', 'Platform engineer']],
+  },
+  { href: '#/documents/platform', title: 'Platform roadmap', label: 'Document', icon: FileText },
+]
+export const previewActivity = 'Move ENG-5 to In Progress and set its priority to High.'
+const steps: AgentTool[] = [
+  { id: 'search', name: 'span_search', arguments: '', status: 'completed', result: '1 matching record' },
+  { id: 'read', name: 'span_get_record', arguments: '', status: 'completed', result: 'Record retrieved' },
+  {
+    id: 'proposal',
+    name: 'span_draft_task_update',
+    arguments: '',
+    status: 'completed',
+    result: 'Prepared for review',
+  },
+]
 export const previewFailure = 'Preview a failed response.'
-export const previewReply: AskAgent = async function* ({ signal, question, onResponse, toolFiles }) {
+export const previewReply: AskAgent = async function* ({
+  signal,
+  question,
+  onResponse,
+  onEntities,
+  toolFiles,
+}) {
+  if (question === previewRecords || question === previewList) {
+    onEntities?.(new Map(records.map((r) => [r.href, r])))
+    onResponse?.({
+      messages:
+        question === previewList
+          ? []
+          : [
+              {
+                id: 'summary',
+                text: '[Maya Chen](#/team/maya) is waiting for staging access to [verify the rollback plan](#/tasks/rollback). This blocks [Payment migration](#/projects/payment).',
+                status: 'complete',
+              },
+            ],
+      tools: [],
+      components:
+        question === previewList
+          ? [{ id: 'records', type: 'entities', hrefs: records.map((r) => r.href) }]
+          : [],
+    })
+    return
+  }
+  if (question === previewActivity) {
+    for (let i = 0; i < steps.length; i++) {
+      const { id, name } = steps[i]
+      onResponse?.({
+        messages: [],
+        components: [],
+        tools: [...steps.slice(0, i), { id, name, arguments: '', status: 'running' }],
+      })
+      await new Promise((resolve) => setTimeout(resolve, 600))
+      if (signal.aborted) return
+    }
+    onResponse?.({ messages: [], components: [], tools: steps })
+    yield 'Prepared two changes for **ENG-5**. This preview leaves the task unchanged.'
+    return
+  }
   if (question === previewResults || question === previewCharts) {
     onResponse?.(question === previewResults ? exampleResponse() : chartExamples())
     return

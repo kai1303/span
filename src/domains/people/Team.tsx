@@ -1,3 +1,4 @@
+import { useReadingView } from '../../readingView'
 import { useViewMotion } from '../../design-system/useViewMotion'
 import { useView } from '../../design-system/Views'
 import { useMemo, useState } from 'react'
@@ -8,13 +9,32 @@ import { matchesMember, teamRoster, type Member } from './roster'
 import type { RecordItem } from '../../workspace'
 import { DaysOffDialog } from './DaysOff'
 import { MemberRow } from './MemberRow'
+import { TeamIntelligence } from './intelligence/TeamIntelligence'
 import './team.css'
 
 const tabs = ['All members', 'No 1:1 scheduled', 'Off today'] as const
 type Tab = (typeof tabs)[number]
 type Props = SummaryProps & { now: Date; save: (person: RecordItem) => Promise<void> }
 
-export function Team({ items, now, today, open, go, create, save }: Props) {
+export function Team(props: Props) {
+  const [mode, set] = useState('Directory')
+  useReadingView(mode === 'Directory' ? undefined : { page: 'team', layout: mode })
+  return (
+    <>
+      <div className="line pi-mode">
+        <Switcher
+          label="Team view"
+          options={['Directory', 'People intelligence']}
+          value={mode}
+          onChange={set}
+        />
+      </div>
+      {mode === 'Directory' ? <Directory {...props} /> : <TeamIntelligence {...props} />}
+    </>
+  )
+}
+
+function Directory({ items, now, today, open, go, create, save }: Props) {
   const [query, search] = useState('')
   const [tab, filter] = useState<Tab>('All members')
   const [person, manage] = useState<RecordItem>()
@@ -41,6 +61,12 @@ export function Team({ items, now, today, open, go, create, save }: Props) {
     { choices: team },
   )
   const visible = view.rows
+  useReadingView({
+    page: 'team',
+    layout: 'Directory',
+    rows: visible.map((m) => m.person),
+    filters: [tab, query && 'Search: ' + query, ...view.viewFilters].filter(Boolean),
+  })
   const matching = view.match(team).filter((m) => matchesMember(m, query))
   if (!team.length)
     return (

@@ -2,37 +2,24 @@
   position: relative;
   width: min(100%, 776px);
   margin: 0 auto;
-  padding: 0 8px 8px;
+  padding: 0 8px 7.5px;
   flex: none;
 }
 .cp-attachments {
-  position: relative;
-  isolation: isolate;
   padding-bottom: 4px;
 }
 .cp-attachments:not(:has(.cp-attachment, .cp-file-wrap)) {
   display: none;
 }
-.cp-attachments::before {
-  position: absolute;
-  content: '';
-  inset: -4px -4px -8px;
-  background: var(--pane);
-  border-radius: 14px 14px 0 0;
-  z-index: -1;
-}
 .dm .cp-attachment {
-  height: 22.5px;
-  padding: 0 8px;
+  height: 24px;
+  padding: 0 10px;
   gap: 6px;
   color: var(--cp-muted);
   font:
-    500 12px/normal 'Inter Variable',
+    450 12px/normal 'Inter Variable',
     sans-serif;
   white-space: nowrap;
-}
-.cp-attachment > span:first-of-type {
-  letter-spacing: -0.24px;
 }
 .cp-attachment .clip {
   color: var(--cp-text);
@@ -54,66 +41,98 @@
   }
 }
 .cp-editor {
-  color: lch(91.201% 1.65 272);
+  color: var(--cp-text);
   position: relative;
-  border-radius: 7px;
-  background: lch(13.861% 1.043 272);
-  padding: 8px 10px 10px;
-  box-shadow: var(--shadow);
+  border-radius: 8px;
+  background: var(--cp-raised);
+  padding: 8px 10px;
+  box-shadow: var(--cp-shadow);
 }
-.cp-editor:focus-within {
-  box-shadow:
-    var(--shadow),
-    inset 0 0 0 var(--hairline) var(--edge);
+/* Keep the fine outer rim separate from the input surface and its shadow. */
+.cp-editor::before {
+  --rim-top: 43.25 45 49;
+  --rim-bottom: 35 36.75 41;
+  content: '';
+  position: absolute;
+  inset: -1px;
+  border-radius: inherit;
+  pointer-events: none;
+  border: var(--hairline) solid transparent;
+  background: linear-gradient(rgb(var(--rim-top)), rgb(var(--rim-bottom))) border-box;
+  mask:
+    linear-gradient(white, white) padding-box,
+    linear-gradient(white, white);
+  mask-composite: exclude;
+  opacity: 0.65;
 }
-.cp-actions {
+.cp-editor:focus-within::before {
+  opacity: 1;
+}
+@media (prefers-contrast: more), (forced-colors: active) {
+  .cp-editor:focus-within {
+    outline: 2px solid var(--cp-text);
+  }
+}
+.dm .cp-actions {
   justify-content: flex-end;
   gap: 8px;
-  margin-top: 10px;
+  margin-top: 8.5px;
+  flex-wrap: wrap;
 }
 .cp-actions .quiet {
   width: 24px;
   height: 24px;
   min-width: 24px;
   padding: 0;
-  color: inherit;
-}
-.cp-actions .quiet:is(:hover, [aria-pressed='true'], [aria-expanded='true']) {
-  background: lch(26.059% 1.975 272);
-  color: var(--text);
-}
-.cp-actions .quiet:last-child {
-  background: var(--text);
-  color: var(--pane);
-}
-.cp-actions .quiet:disabled {
-  background: lch(17.574% 1.589 272);
-  color: var(--muted);
-  opacity: 1;
-}
-.dm .cp-actions .quiet.cp-tool-mode {
-  margin-right: auto;
-  width: auto;
-  padding: 0 6px;
-  gap: 5px;
-  font-size: 12px;
   color: var(--cp-muted);
 }
-.dm .cp-actions .cp-tool-mode[aria-pressed='true'] {
-  color: var(--link);
-  background: color-mix(in srgb, var(--link) 12%, transparent);
+.cp-actions .quiet:is(:hover, [aria-pressed='true'], [aria-expanded='true']) {
+  background: var(--cp-control);
+  color: var(--text);
+}
+.cp-actions .quiet:enabled:has(.lucide-arrow-up) {
+  background: #5e6ad2;
+  color: var(--text);
+}
+.cp-actions .quiet:enabled:has(.lucide-arrow-up):hover {
+  background: var(--accent-hover);
+}
+.cp-actions .quiet:disabled,
+.cp-actions .quiet:has(.lucide-square) {
+  background: var(--cp-control);
+  box-shadow:
+    var(--cp-shadow),
+    inset 0 0 0 var(--hairline) #33343a;
+  color: var(--cp-muted);
+  opacity: 1;
+}
+.cp-actions .quiet .lucide-square {
+  width: 8.5px;
+  height: 8.5px;
+  stroke-width: 1.5;
+  transform: translateY(-0.625px);
+}
+.cp-actions .quiet .lucide-square rect {
+  rx: 4px;
+  ry: 4px;
 }
 .cp-attachments:has(.cp-file-note) {
   display: block;
 }
 
-.cp-actions:has(.wa-picker) {
-  gap: 5px;
-  flex-wrap: wrap;
+.dm .cp-actions .wa-picker {
+  height: 24px;
+  margin: 0 auto 0 -5px;
+  padding: 0 5px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--cp-text);
 }
-.cp-actions .wa-picker {
-  margin-right: auto;
+.dm .cp-actions .wa-picker:is(:hover, [aria-expanded='true']) {
+  background: var(--cp-control);
 }
-.dm .cp-actions:has(.wa-picker) .cp-tool-mode {
-  margin-right: 0;
+.dm .cp-actions .ds-popover {
+  background: var(--cp-raised);
+  border-color: var(--cp-control);
 }

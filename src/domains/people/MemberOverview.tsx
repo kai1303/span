@@ -1,5 +1,14 @@
 import { useState, type ReactNode } from 'react'
-import { Box, CalendarDays, ChevronRight, ClipboardCheck, ListChecks, Plus, Target } from 'lucide-react'
+import {
+  UserRoundCheck,
+  Box,
+  CalendarDays,
+  ChevronRight,
+  ClipboardCheck,
+  ListChecks,
+  Plus,
+  Target,
+} from 'lucide-react'
 import { Metrics } from '../../design-system/Metrics'
 import { Button, Collapse, Panel } from '../../design-system/primitives'
 import { useRecordRows } from '../../collections/useRecordRows'
@@ -32,7 +41,7 @@ export function MemberOverview({
   data,
   children,
 }: Props) {
-  const { metrics, owned, work, next, activeGoals } = memberSnapshot(item, items, now)
+  const { metrics, responsibilities, owned, work, next, activeGoals } = memberSnapshot(item, items, now)
   const review = data.reviews[0]
   const rowProps = useRecordRows()
   const [more, expand] = useState(false)
@@ -61,6 +70,7 @@ export function MemberOverview({
       </Panel>
       {(
         [
+          ['Responsibilities', UserRoundCheck, responsibilities, 'No delegated responsibilities'],
           ['Projects led', Box, owned, 'No active projects'],
           ['Active work', ListChecks, work, 'No open tasks or commitments'],
           ['Growth goals', Target, activeGoals, 'No active goals'],
@@ -72,6 +82,15 @@ export function MemberOverview({
               <Icon />
               {title}
             </h2>
+            {records === responsibilities && (
+              <Button
+                variant="quiet"
+                className="end"
+                onClick={() => create('delegation', { owner: item.id })}
+              >
+                <Plus /> Delegate
+              </Button>
+            )}
             {records === work && (
               <Button
                 variant="quiet"

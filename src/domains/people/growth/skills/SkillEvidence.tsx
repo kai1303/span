@@ -46,7 +46,20 @@ export function SkillEvidence({ items, open, review, earlier, focus, onEdit }: P
                   <small>
                     {levels[entry.target - 1]} target · {skill.expectations[entry.target - 1]}
                   </small>
-                  <p>{rating?.note || 'No assessment yet.'}</p>
+                  {rating?.selfNote && (
+                    <p>
+                      <strong>Self · </strong>
+                      {rating.selfNote}
+                    </p>
+                  )}
+                  {rating?.note ? (
+                    <p>
+                      {entry.submission && <strong>Manager · </strong>}
+                      {rating.note}
+                    </p>
+                  ) : (
+                    !rating?.selfNote && <p>No assessment yet.</p>
+                  )}
                   {source && (
                     <Button variant="quiet" onClick={() => open(source)}>
                       {source.title} <ChevronRight />

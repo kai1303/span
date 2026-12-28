@@ -1,12 +1,15 @@
 /* Local reconstruction of the measured dark variants. Add class dm to a container. */
+:root,
+.dm {
+  --canvas: #080808;
+}
 .dm {
   --positive: #68c2a5;
   --warning: #ddae68;
   --negative: #ea8886;
   --link: #a7adff;
   --accent-icon: #999df7;
-  --canvas: lch(2.595% 0.4 272);
-  --pane: lch(5.52% 0.4 272);
+  --pane: #101113;
   --surface: lch(7.32% 0.85 272);
   --raised: lch(12.72% 0.85 272);
   --hairline: 0.5px;
@@ -17,7 +20,7 @@
   --secondary: lch(90.451% 1.2 272);
   --muted: lch(61.803% 1.2 272);
   --dim: lch(36.975% 1.2 272);
-  --nav-text: lch(60.621% 1.2 272);
+  --nav-text: #e0e0e0;
   --nav-hover: lch(8.445% 1.3 272);
   --nav-selected: lch(13.845% 1.3 272);
   --accent: lch(47.918% 59.303 288.421);
@@ -101,9 +104,15 @@
   color: var(--nav-text);
   transition: color 0.15s;
 }
-.dm .navlink:hover {
+.dm .navlink > svg {
+  color: var(--muted);
+}
+.dm .navlink:is(:hover, :focus-visible) {
   background: var(--nav-hover);
-  color: var(--secondary);
+  color: var(--text);
+}
+.dm .navlink:is(:hover, :focus-visible, [aria-current='page']) > svg {
+  color: inherit;
 }
 .dm .navlink[aria-current='page'] {
   background: var(--nav-selected);

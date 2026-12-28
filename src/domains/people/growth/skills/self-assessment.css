@@ -1,0 +1,132 @@
+body.dm {
+  margin: 0;
+  overflow: auto;
+}
+.self-page {
+  width: min(932px, 100%);
+  margin: auto;
+  padding: 36px 24px 48px;
+}
+.self-brand {
+  font-size: 19px;
+  font-weight: 590;
+  letter-spacing: -0.7px;
+  margin-bottom: 38px;
+}
+.self-result svg {
+  width: 22px;
+  height: 22px;
+  color: var(--accent-icon);
+}
+.self-page header span,
+.self-page p {
+  color: var(--muted);
+}
+.self-page p {
+  margin-top: 6px;
+  line-height: 1.6;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.self-layout {
+  display: grid;
+  grid-template-columns: 216px minmax(0, 1fr);
+  gap: 32px;
+  margin: 28px 0 18px;
+}
+.self-layout nav {
+  padding: 10px 0;
+}
+.self-layout .ds-progress {
+  margin: 12px 0 20px;
+}
+.self-steps {
+  display: grid;
+  gap: 3px;
+}
+.self-steps .quiet {
+  justify-content: start;
+  gap: 10px;
+  height: 34px;
+  padding: 0 10px;
+  border-radius: 7px;
+}
+.self-steps .quiet[aria-pressed='true'] {
+  background: var(--raised);
+  color: var(--text);
+}
+.self-steps span {
+  width: 14px;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+.self-steps svg,
+.self-result svg {
+  color: var(--positive);
+}
+.self-content,
+.self-result {
+  padding: 24px 28px;
+}
+.self-page h2 {
+  font-size: 19px;
+  font-weight: 560;
+  letter-spacing: -0.3px;
+  margin: 4px 0 14px;
+}
+.self-page .skill-scale div {
+  padding: 8px;
+  font-size: 13px;
+}
+.self-page .skill-score {
+  border-top: 1px solid var(--stroke);
+  padding-top: 16px;
+}
+.self-page .em-field {
+  display: grid;
+  gap: 8px;
+}
+.self-page textarea {
+  border: 1px solid var(--edge);
+  background: var(--surface);
+  padding: 10px 12px;
+  min-height: 94px;
+  border-radius: 8px;
+}
+.self-content footer {
+  margin-top: 18px;
+}
+.self-summary {
+  margin-top: 10px;
+  border-top: 1px solid var(--stroke);
+  padding-top: 8px;
+}
+.self-page [role='alert'] {
+  color: var(--negative);
+}
+@media (max-width: 740px) {
+  .self-page {
+    padding: 20px 14px;
+  }
+  .self-brand {
+    margin-bottom: 18px;
+  }
+  .self-layout {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 6px;
+    margin-top: 10px;
+  }
+  .self-content {
+    padding: 18px 14px;
+  }
+  .self-steps {
+    display: none;
+  }
+  .self-layout .ds-progress {
+    margin-bottom: 0;
+  }
+  .self-page .skill-scale div {
+    font-size: 12px;
+    padding: 4px;
+  }
+}

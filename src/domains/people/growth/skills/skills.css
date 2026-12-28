@@ -138,3 +138,28 @@
 .skill-evidence strong {
   font-size: 12px;
 }
+.assessment-requests {
+  display: grid;
+  gap: 8px;
+  border-top: 1px solid var(--stroke);
+  padding-top: 8px;
+}
+.request-row {
+  border-radius: 8px;
+  background: var(--surface);
+  padding: 8px 12px;
+  flex-wrap: wrap;
+}
+.request-dialog p {
+  line-height: 1.55;
+}
+.request-dialog .em-field {
+  display: grid;
+  gap: 6px;
+}
+.request-dialog .request-local {
+  color: var(--warning);
+}
+.skill-evidence p {
+  white-space: pre-wrap;
+}

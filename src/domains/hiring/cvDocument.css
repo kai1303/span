@@ -1,0 +1,56 @@
+.hi-pdf {
+  height: 100%;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+}
+.hi-pdf-tools {
+  gap: 6px;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+.hi-pdf-tools small {
+  margin-right: auto;
+}
+.hi-pdf-tools > *:not(small) {
+  flex: none;
+}
+.hi-pdf-tools svg {
+  width: 15px;
+  height: 15px;
+}
+.hi-pdf-scroll {
+  min-height: 0;
+  display: flex;
+  overflow: auto;
+  overscroll-behavior: contain;
+  background: var(--subtle);
+  border-radius: 8px;
+}
+.hi-pdf-scroll canvas:not([hidden]) {
+  display: block;
+  margin: auto;
+  flex: none;
+  background: white;
+}
+.hire .hi-profile-cv,
+.hire .hi-open-document {
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
+  font-size: 12px;
+  white-space: nowrap;
+}
+.hire .hi-profile-cv svg {
+  width: 14px;
+  height: 14px;
+}
+@media (max-width: 540px) {
+  .hire .hi-pdf-tools small {
+    display: none;
+  }
+  .hi-pdf-tools {
+    justify-content: center;
+  }
+}

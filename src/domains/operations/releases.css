@@ -1,0 +1,194 @@
+.ops .ws-metrics {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+}
+.ops .ws-metric {
+  padding: 14px 16px;
+  border-radius: 10px;
+  box-shadow: none;
+}
+.ops .metric-values {
+  margin: 5px 0 0;
+}
+.ops .metric-values strong {
+  font-size: 24px;
+  line-height: 30px;
+}
+.ops .metric-values small {
+  font-size: 13px;
+}
+.ops [data-list='deployments'] .ops-row {
+  min-height: 58px;
+}
+.ops [data-list='deployments'] .ops-head {
+  min-height: 34px;
+}
+.ops .ops-row code,
+.release-links {
+  display: block;
+  margin-top: 3px;
+  font-size: 11px;
+  color: var(--muted);
+}
+.release-links span {
+  display: flex;
+  gap: 4px;
+  align-items: center;
+}
+.release-links svg {
+  height: 12px;
+  width: 12px;
+}
+.release-timeline ol {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.release-timeline li {
+  position: relative;
+  display: grid;
+  grid-template-columns: 18px minmax(0, 1fr) auto;
+  align-items: start;
+  gap: 10px;
+  line-height: 18px;
+}
+.release-timeline li:not(:last-child) {
+  padding-bottom: 18px;
+}
+.release-timeline li:not(:last-child)::before {
+  content: '';
+  position: absolute;
+  top: 22px;
+  left: 8px;
+  bottom: 4px;
+  width: 1px;
+  background: var(--edge);
+}
+.release-timeline li > svg {
+  width: 17px;
+  height: 18px;
+  color: var(--accent-icon);
+}
+.release-timeline li[data-kind='incident'] > svg {
+  color: var(--negative);
+}
+.release-timeline li[data-kind='restore'] > svg {
+  color: var(--positive);
+}
+.release-timeline li > div {
+  display: flex;
+  gap: 4px 12px;
+  flex-wrap: wrap;
+  overflow-wrap: anywhere;
+}
+.release-timeline li .quiet {
+  padding: 0;
+  min-height: 0;
+  text-align: left;
+  white-space: normal;
+  color: var(--accent-icon);
+}
+.release-timeline time {
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  color: var(--muted);
+}
+.release-short-lead {
+  display: none;
+}
+@container (max-width: 940px) {
+  .ops [data-list='deployments'] .ops-row {
+    grid-template-columns: 1fr 1.12fr 1fr 0.72fr 1.2fr 1.22fr;
+  }
+  .ops [data-list='deployments'] .ops-row > :nth-child(3) {
+    display: block;
+  }
+}
+@container (max-width: 740px) {
+  .release-short-lead {
+    display: inline;
+    font-size: inherit;
+  }
+  .ops .ws-metrics {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 7px;
+  }
+  .ops .ws-metric {
+    padding: 10px 12px;
+  }
+  .ops .metric-values strong {
+    font-size: 20px;
+    line-height: 24px;
+  }
+  .ops [data-list='deployments'] .ops-row {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 3px 8px;
+    padding: 12px;
+  }
+  .ops [data-list='deployments'] .ops-head {
+    display: none;
+  }
+  .ops [data-list='deployments'] .ops-row > :nth-child(2) {
+    grid-area: 2/1;
+  }
+  .ops [data-list='deployments'] .ops-row > :nth-child(3) {
+    grid-area: 3/1;
+    font-size: 12px;
+  }
+  .ops [data-list='deployments'] .ops-row > :nth-child(5) {
+    display: block;
+    grid-area: 3/2;
+    color: var(--muted);
+    text-align: right;
+    font-size: 12px;
+  }
+  .ops [data-list='deployments'] .ops-row > :nth-child(6) {
+    grid-area: 1/2/3/3;
+    justify-self: end;
+  }
+  .ops .ops-row code {
+    display: inline;
+    margin-left: 8px;
+  }
+  .ops .ops-filters .ds-search {
+    flex: 1 0 100%;
+    width: 100%;
+  }
+}
+@container (max-width: 570px) {
+  .ops .release-meta {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 14px;
+  }
+  .ops .release-title {
+    width: 100%;
+  }
+  .ops .release-period {
+    margin-left: 0;
+    margin-right: auto;
+  }
+  .release-timeline li {
+    grid-template-columns: 18px minmax(0, 1fr);
+    row-gap: 3px;
+  }
+  .release-timeline time {
+    grid-column: 2;
+  }
+}
+.release-timeline li a {
+  color: var(--accent-icon);
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
+.release-timeline li a svg {
+  height: 12px;
+  width: 12px;
+  vertical-align: middle;
+}
+.release-timeline .release-tasks .pill {
+  height: auto;
+  max-width: 100%;
+  text-align: left;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}

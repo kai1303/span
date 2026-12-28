@@ -1,3 +1,4 @@
+import { memberPath } from './memberRoutes'
 import { useState } from 'react'
 import { CalendarDays, CalendarPlus, ChevronRight, History, Sprout } from 'lucide-react'
 import { Button, Panel, Select } from '../../design-system/primitives'
@@ -15,11 +16,17 @@ import { FollowUps } from './FollowUps'
 
 type Props = SummaryProps & { row: ConversationRow; now: Date; drafts: Drafts }
 
-export function Conversation({ row, items, now, today, open, create, drafts, edit }: Props) {
+export function Conversation({ row, items, now, today, open, create, drafts, edit, go }: Props) {
   const { person, upcoming, history, next } = row
   const [chosen, choose] = useState('')
   const meeting = upcoming.find((m) => m.id === chosen) ?? next
-  const { followUps: actions, growth, previous } = prepareConversation(items, person.id, now)
+  const {
+    followUps: actions,
+    growth: goals,
+    responsibilities,
+    previous,
+  } = prepareConversation(items, person.id, now)
+  const growth = [...responsibilities, ...goals]
   const rowProps = useRecordRows()
   const when = (m: RecordItem) => shortDate(m.start, today) + ' · ' + m.time + ' – ' + clock(endTime(m))
   const sourceId = meeting?.id ?? previous?.id
@@ -36,6 +43,11 @@ export function Conversation({ row, items, now, today, open, create, drafts, edi
       <div className="line mp-session">
         {person.kind === 'stakeholder' && <h2>1:1s</h2>}
         <div className="line end">
+          {person.kind === 'person' && (
+            <Button variant="quiet" onClick={() => go(memberPath(person.id, 'Insights'))}>
+              Prepare with evidence
+            </Button>
+          )}
           {person.kind === 'person' && (
             <Button
               variant="quiet"

@@ -159,6 +159,21 @@ function Preview() {
             icon={(name) => <LayoutIcon name={name} />}
           />
         </div>
+        <div className="fe-row">
+          <span>
+            Vertical icon cards<small>Project layout</small>
+          </span>
+          <Switcher
+            cards
+            compact
+            label="Project layout cards"
+            options={layouts}
+            value={layout}
+            onChange={switchTo}
+            panelId={id}
+            icon={(name) => <LayoutIcon name={name} />}
+          />
+        </div>
       </motion.div>
       <div className="line fe-heading">
         <h2>Preview</h2>

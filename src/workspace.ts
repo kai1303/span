@@ -7,8 +7,11 @@ export const kinds = [
   'document',
   'link',
   'person',
+  'position',
+  'candidate',
   'meeting',
   'growth',
+  'delegation',
   'risk',
   'stakeholder',
   'decision',
@@ -30,8 +33,11 @@ export const names: Record<Kind, string> = {
   document: 'document',
   link: 'link',
   person: 'team member',
+  position: 'position',
+  candidate: 'candidate',
   meeting: 'meeting',
   growth: 'growth note',
+  delegation: 'delegation',
   risk: 'risk or dependency',
   stakeholder: 'stakeholder',
   decision: 'decision',
@@ -58,10 +64,20 @@ export type KeyResult = {
 }
 
 import type { Service, Deployment, Incident } from './domains/operations/domain.ts'
+import type { executions, levels, signals } from './domains/people/delegation/model.ts'
 export type RecordItem = {
+  systemAccess?: import('./domains/people/onboarding/model.ts').Task[]
+  offboarding?: import('./domains/people/offboarding/model.ts').Departure
+  onboarding?: import('./domains/people/onboarding/model.ts').Plan
+  candidate?: import('./domains/hiring/model.ts').CandidateData
+  position?: import('./domains/hiring/model.ts').PositionData
+  execution?: (typeof executions)[number]
+  autonomy?: 'Retained' | (typeof levels)[number]
+  nextStep?: (typeof signals)[number]
   service?: Service
   deployment?: Deployment
   incident?: Incident
+  capacityPlan?: import('./domains/delivery/capacity/model.ts').CapacityPlan
   effortDays?: number
   actualCost?: number
   actualBenefit?: number
@@ -98,6 +114,7 @@ export type RecordItem = {
   objectiveId?: string
   sourceId?: string
   role?: string
+  githubId?: string
   cadence?: string
   daysOff?: { start: string; end: string }[]
   skillReviews?: import('./domains/people/growth/skills/assessment.ts').Review[]
@@ -121,7 +138,27 @@ export type RecordItem = {
   history?: { date: string; value: number }[]
   completedAt?: number
 }
+export type NotificationReason = 'prep' | 'risk' | 'overdue' | 'decision' | 'today' | 'soon'
+export type NotificationState = 'unread' | 'dismissed' | { snoozedUntil: number }
+export type NotificationReads = Record<
+  string,
+  { updated: number; reason: NotificationReason | 'briefing'; state?: NotificationState }
+>
+export type ActionReceipt = {
+  label?: string | null
+  id: number
+  key: string
+  at: number
+  field: 'rejected' | 'scenario' | 'created' | 'owner' | 'status' | 'target' | 'claim' | 'comparison'
+  record: string | null
+  before: string | { id: string; updated: number; patch?: Partial<RecordItem> }[] | null
+  after: string | null
+  updated?: number
+  undone: number | null
+}
 export type Workspace = {
+  actions?: ActionReceipt[]
+  notificationReads?: NotificationReads
   items: RecordItem[]
   descriptions: Record<string, string>
   readAt: number
@@ -205,7 +242,13 @@ export function removeItem(data: Workspace, id: string) {
         const r = { ...detachEvidence(i, id) }
         if (r.projectId === id) r.projectId = ''
         if (r.people?.includes(id)) r.people = r.people.filter((p) => p !== id)
-        if (r.owner === id) delete r.owner
+        if (r.owner === id) {
+          delete r.owner
+          if (r.kind === 'delegation') {
+            r.autonomy = 'Retained'
+            delete r.nextStep
+          }
+        }
         if (r.sourceId === id) delete r.sourceId
         if (r.objectiveId === id) delete r.objectiveId
         return r

@@ -1,0 +1,227 @@
+.dm.role-entry {
+  margin: 0;
+  box-sizing: border-box;
+  height: 100dvh;
+  display: grid;
+  overflow: auto;
+  padding: 32px 20px;
+}
+
+.role-picker {
+  width: min(100%, 636px);
+  margin: auto;
+  text-align: center;
+}
+
+.role-brand {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  margin-bottom: 30px;
+  font-size: 19px;
+  font-weight: 590;
+  letter-spacing: -0.7px;
+}
+
+.role-picker h1 {
+  font-size: 30px;
+  line-height: 1.25;
+  letter-spacing: -1px;
+}
+
+.role-picker p {
+  margin-top: 8px;
+  font-size: 14px;
+  color: var(--muted);
+}
+
+.role-options {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  margin: 32px 0 22px;
+  gap: 16px;
+}
+
+.dm .role-option {
+  display: block;
+  text-align: left;
+  padding: 0 24px 24px;
+  border-color: var(--edge);
+  border-radius: 16px;
+}
+
+.role-art {
+  position: relative;
+  display: grid;
+  place-items: center;
+  height: 140px;
+  margin: 0 -24px 10px;
+}
+
+.role-art::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background-image:
+    repeating-linear-gradient(30deg, #ffffff0a 0 1px, transparent 1px 18px),
+    repeating-linear-gradient(-30deg, #ffffff0a 0 1px, transparent 1px 18px);
+  mask-image: radial-gradient(ellipse, black, transparent 75%);
+}
+
+.role-icon {
+  --side: 35px;
+  display: grid;
+  place-items: center;
+}
+
+.role-option[data-role='em'] .role-icon {
+  --side: 20px;
+  grid-template-columns: repeat(2, var(--side));
+  gap: 10px 16px;
+}
+
+.role-cube {
+  --delay: 0ms;
+  --lift: -8px;
+  position: relative;
+  width: var(--side);
+  height: var(--side);
+  transform-style: preserve-3d;
+  /* Isometric projection. Only the top and these three sides enter view during the turn. */
+  transform: rotateX(-35.264deg) rotateY(-45deg);
+}
+
+.role-cube:first-child {
+  grid-column: 1 / -1;
+}
+
+.role-cube:nth-child(2) {
+  --delay: 70ms;
+  --lift: -3px;
+}
+
+.role-cube:nth-child(3) {
+  --delay: 140ms;
+  --lift: -3px;
+}
+
+.role-cube > span {
+  position: absolute;
+  inset: 0;
+  backface-visibility: hidden;
+  transform: rotateX(var(--x, 0deg)) rotateY(var(--y, 0deg)) translateZ(calc(var(--side) / 2));
+}
+
+.cube-top {
+  --x: 90deg;
+  background: linear-gradient(135deg, #fff, #ddd);
+}
+
+.cube-left {
+  --y: -90deg;
+}
+
+.cube-left,
+.cube-front {
+  background: linear-gradient(#ccc, #999);
+}
+
+.cube-right {
+  --y: 90deg;
+  background: linear-gradient(#777, #444);
+}
+
+.role-label {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 17px;
+  font-weight: 550;
+  letter-spacing: -0.45px;
+}
+
+.role-label svg {
+  width: 17px;
+  height: 17px;
+  color: var(--muted);
+}
+
+.role-description {
+  display: block;
+  margin-top: 6px;
+  color: var(--muted);
+  line-height: 1.55;
+}
+
+.dm .role-option:is(:hover, :focus-visible) {
+  border-color: var(--muted);
+  background-color: var(--surface);
+}
+
+.role-option:is(:hover, :focus-visible) .role-label svg {
+  color: var(--text);
+}
+
+.dm .role-option:focus-visible {
+  outline-color: var(--text);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .role-option,
+  .role-label svg {
+    transition:
+      border-color 160ms,
+      background-color 160ms,
+      translate 160ms,
+      color 160ms;
+  }
+  .role-cube {
+    transition: transform 540ms cubic-bezier(0.22, 0.8, 0.25, 1);
+  }
+  .cube-front {
+    transition: filter 540ms cubic-bezier(0.22, 0.8, 0.25, 1);
+  }
+  .role-option:is(:hover, :focus-visible) .role-cube {
+    transform: translateY(var(--lift)) rotateX(-35.264deg) rotateY(45deg);
+    transition-delay: var(--delay);
+  }
+  .role-option:is(:hover, :focus-visible) .cube-front {
+    filter: brightness(0.53);
+    transition-delay: var(--delay);
+  }
+  .role-option:is(:hover, :focus-visible) .role-label svg {
+    translate: 3px;
+  }
+}
+
+@media (max-width: 620px) {
+  .role-picker {
+    max-width: 360px;
+  }
+  .role-options {
+    grid-template-columns: 1fr;
+    margin-block: 22px 16px;
+    gap: 12px;
+  }
+  .role-brand {
+    margin-bottom: 16px;
+  }
+  .role-art {
+    height: 105px;
+    margin-bottom: 0;
+  }
+  .role-icon {
+    scale: 0.83;
+  }
+  .role-picker h1 {
+    font-size: 26px;
+  }
+  .role-picker p {
+    font-size: 13px;
+  }
+  .dm .role-option {
+    padding-bottom: 18px;
+  }
+}

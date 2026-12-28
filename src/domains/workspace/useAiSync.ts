@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { endpoint } from './repository'
+import type { KnowledgeChange } from './knowledge'
 import type { SyncState, planFor } from './syncReview'
 const base = endpoint + '/ai-sync'
 async function request(path = '', options?: RequestInit) {
@@ -9,7 +10,7 @@ async function request(path = '', options?: RequestInit) {
   if (!response.ok) throw Error(data.title ?? 'Could not load AI sync.')
   return { data, tag: response.headers.get('etag') ?? '' }
 }
-export function useAiSync(open: boolean) {
+export function useAiSync(open: boolean, clock = Date.now) {
   const [snapshot, set] = useState<{ data: SyncState; tag: string }>()
   const [pending, wait] = useState(false)
   const [error, fail] = useState('')
@@ -42,6 +43,15 @@ export function useAiSync(open: boolean) {
     const timer = window.setInterval(() => void reload(), 1200)
     return () => window.clearInterval(timer)
   }, [data?.stage, reload])
+  // The scheduler wakes every 25 seconds. Wait until the due time, then let
+  // the existing stage poller take over while extraction is in progress.
+  useEffect(() => {
+    const next = data?.knowledge?.next
+    if (!open || pending || data?.stage || !next) return
+    const timer = window.setTimeout(() => void reload(), Math.max(0, next * 1000 - clock()) + 25000)
+    return () => window.clearTimeout(timer)
+  }, [open, pending, data, clock, reload])
+
   async function run(action: () => Promise<void>) {
     if (pending || data?.stage || !snapshot?.tag) return false
     wait(true)
@@ -92,7 +102,21 @@ export function useAiSync(open: boolean) {
       })
     })
   }
+  async function knowledge(change: KnowledgeChange) {
+    return run(async () => {
+      await request('/knowledge' + change.path, {
+        method: change.method,
+        headers: {
+          'If-Match': snapshot!.tag,
+          'X-Sync-Version': String(snapshot!.data.version),
+          'Content-Type': 'application/json',
+        },
+        body: 'body' in change ? JSON.stringify(change.body) : undefined,
+      })
+    })
+  }
   return {
+    knowledge,
     data,
     pending,
     error: readError || error,

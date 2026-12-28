@@ -1,0 +1,149 @@
+.hi-comparison {
+  min-width: 0;
+  overflow-x: auto;
+  margin-inline: -4px;
+}
+.hi-comparison .ds-table :is(th, td) {
+  padding: 6px;
+  border-color: var(--overlay-edge);
+  font-size: 13px;
+  line-height: 19px;
+}
+.hi-comparison .ds-table tbody :is(th, td):not(.hi-evidence) {
+  padding-block: 3px;
+}
+.hi-comparison .ds-table thead th {
+  border-top: 0;
+  color: var(--secondary);
+  background: transparent;
+  font-size: 12px;
+}
+.hi-comparison .ds-table thead th:first-child {
+  width: 35%;
+}
+.hi-comparison .ds-table button {
+  display: inline-flex;
+  text-align: left;
+  align-items: center;
+  gap: 5px;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  font: inherit;
+  vertical-align: middle;
+  min-height: 0;
+}
+.hi-comparison button svg {
+  width: 14px;
+  height: 14px;
+  color: var(--muted);
+  flex-shrink: 0;
+}
+.hi-criterion {
+  position: relative;
+  cursor: pointer;
+}
+.hi-comparison .hi-criterion[data-open='true'] {
+  background: color-mix(in srgb, var(--overlay-edge) 65%, var(--raised));
+}
+.hi-comparison .hi-criterion[data-open='true'] > :first-child {
+  border-radius: 6px 0 0 6px;
+}
+.hi-comparison .hi-criterion[data-open='true'] > :last-child {
+  border-radius: 0 6px 6px 0;
+}
+.hi-criterion button svg {
+  position: absolute;
+  right: 6px;
+  top: calc(50% - 7px);
+}
+.hi-criterion:not(:is(:hover, :focus-within, [data-open='true'])) button svg {
+  opacity: 0;
+}
+.hi-comparison .hi-criterion td:last-child {
+  padding-right: 24px;
+}
+.hi-comparison .hi-rating {
+  min-height: 0;
+  line-height: 19px;
+  font-size: 12px;
+  color: var(--secondary);
+  gap: 10px;
+  white-space: nowrap;
+}
+.hi-rating .ds-progress {
+  flex: 1;
+  min-width: 0;
+  max-width: 80px;
+}
+.hi-comparison .ds-table td.hi-evidence {
+  padding: 0;
+  border: 0;
+}
+.hi-observations {
+  padding: 6px;
+}
+.hi-comparison .hi-evidence p {
+  padding-left: 11px;
+  border-left: 1px solid var(--overlay-edge);
+  margin: 0;
+  color: var(--secondary);
+  font-size: 12px;
+  line-height: 20px;
+  white-space: pre-wrap;
+}
+.hi-evidence strong {
+  color: var(--text);
+  font-weight: 500;
+}
+@container (max-width:415px) {
+  .hi-observations {
+    padding-inline: 3px;
+  }
+  .hi-comparison .ds-table :is(th, td) {
+    font-size: 12px;
+    padding-inline: 3px;
+  }
+  .hi-comparison .ds-table thead th:first-child {
+    width: 41%;
+  }
+  .hi-rating .ds-progress {
+    display: none;
+  }
+  .hi-comparison .ds-table button {
+    gap: 1px;
+  }
+}
+.hi-session-wrap {
+  padding-block: 10px;
+  border-top: var(--hairline) solid var(--overlay-edge);
+}
+.dm .hi-journey .hi-reviewer {
+  display: grid;
+  grid-template-columns: 28px minmax(0, 1fr) auto 14px;
+  width: 100%;
+  align-items: center;
+  gap: 2px 8px;
+  font-size: 13px;
+  text-align: left;
+  white-space: normal;
+}
+.hi-reviewer strong {
+  font-weight: 540;
+}
+.hi-reviewer .ds-initials {
+  height: 26px;
+  width: 26px;
+  font-size: 11px;
+}
+.hi-feedback-text {
+  grid-column: 2/-1;
+  white-space: pre-wrap;
+  color: var(--secondary);
+  line-height: 1.5;
+}
+.hi-reviewer:hover .hi-feedback-text {
+  color: var(--text);
+}
+.hi-reviewer + div .hi-session {
+  margin-top: 8px;
+}

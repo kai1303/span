@@ -13,6 +13,7 @@ fn post(title: &str, overwrite: bool) -> Publish {
     Publish {
         provider: Provider::Github,
         confirm_send: None,
+        departure: None,
         target: "demo/tools".into(),
         version: 0,
         overwrite,

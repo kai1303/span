@@ -1,3 +1,4 @@
+import { isContributor, personalIntegrations } from './identity.ts'
 import { statusTone } from './appConnections'
 import { useState } from 'react'
 import { motion } from 'motion/react'
@@ -44,14 +45,21 @@ function Settings({ data, pending, run, disconnect }: Props) {
     return (
       <>
         <p>
-          Use the GitHub CLI account on this computer to find repositories. You’ll choose which ones to sync.
-          Span imports pull request data. Publishing an issue requires a separate confirmation in Outbox.
+          {isContributor
+            ? 'Sign in with the GitHub account you want to use for IC, then verify it here.'
+            : 'Use the GitHub CLI account on this computer to find repositories.'}{' '}
+          You’ll choose which ones to sync. Span imports pull request data. Publishing an issue requires a
+          separate confirmation in Outbox.
         </p>
         <MotionButton {...press} variant="primary" disabled={pending} onClick={() => run('verify')}>
           {data.busy ? 'Verifying…' : 'Verify GitHub account'}
         </MotionButton>
         <p>
-          Need to sign in? Run <code>gh auth login --hostname github.com</code> in Terminal.
+          Need to sign in? Run{' '}
+          <code>
+            {isContributor && 'GH_CONFIG_DIR="$HOME/.config/span-ic/gh" '}gh auth login --hostname github.com
+          </code>{' '}
+          in Terminal.
         </p>
       </>
     )
@@ -133,6 +141,11 @@ function Settings({ data, pending, run, disconnect }: Props) {
               </div>
             ))}
             <div className="line em-sync-actions">
+              {data.selection?.people && !isContributor && (
+                <Anchor className="pill gh-link" href="#/team">
+                  View People <ArrowUpRight aria-hidden />
+                </Anchor>
+              )}
               {data.selection?.delivery && (
                 <Anchor className="pill gh-link" href="#/projects">
                   View Delivery <ArrowUpRight aria-hidden />
@@ -184,7 +197,7 @@ export function useGitHubIntegration() {
   const details = example ? (
     <div className="em-integrations">
       <p>Connections are disabled in the example workspace.</p>
-      <Anchor className="pill" href="/#/integrations">
+      <Anchor className="pill" href={personalIntegrations}>
         Open personal workspace
       </Anchor>
     </div>

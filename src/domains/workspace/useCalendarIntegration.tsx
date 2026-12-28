@@ -1,3 +1,4 @@
+import { personalIntegrations } from './identity'
 import { useEffect, useState, useRef } from 'react'
 import { motion } from 'motion/react'
 import { RefreshCw, ArrowUpRight, Check, Unplug } from 'lucide-react'
@@ -105,7 +106,7 @@ export function useCalendarIntegration() {
   const details = example ? (
     <div className="em-integrations">
       <p>Connections are disabled in the example workspace.</p>
-      <Anchor className="pill" href="/#/integrations">
+      <Anchor className="pill" href={personalIntegrations}>
         Open personal workspace
       </Anchor>
     </div>

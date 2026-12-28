@@ -1,6 +1,16 @@
 mod analysis;
 mod automations;
+mod claims;
+mod enrichment;
+mod graph_schema;
+pub mod knowledge;
+mod knowledge_input;
+pub mod ontology;
+mod resolution;
+#[cfg(test)]
+mod resolution_tests;
 mod schedule;
+mod temporal;
 pub use automations::Action;
 use schedule::{Job, Report, Rule};
 mod calendar;
@@ -45,6 +55,8 @@ pub struct Plan {
 #[derive(Default, Serialize, Deserialize)]
 struct Ledger {
     #[serde(default)]
+    knowledge: knowledge::Knowledge,
+    #[serde(default)]
     rules: Vec<Rule>,
     pending: Vec<Suggestion>,
     seen: Vec<String>,
@@ -84,25 +96,36 @@ fn busy() -> Problem {
     Problem(409, "AI sync is running. Wait for it to finish.".into())
 }
 impl Service {
+    fn acquire(&self, store: &Store) -> Outcome<super::job::Job> {
+        super::job::Job::acquire(store, "knowledge", &self.gate, busy)
+    }
     pub async fn read(&self, store: &Store) -> Outcome<Value> {
         // Read progress before storage so an idle result always includes the finished run.
         let (stage, error) = *self.status.lock().await;
-        let ((v, l), apps) = tokio::try_join!(ledger(store), async {
+        let ((v, mut l), apps) = tokio::try_join!(ledger(store), async {
             sources::available(store)
                 .await
                 .map_err(|_| Problem(503, "Storage unavailable.".into()))
         })?;
 
+        let mut knowledge = l.knowledge.view(store).await?;
+        knowledge["available"] = json!(["slack", "googlemeet"]
+            .iter()
+            .filter_map(|id| apps
+                .get(*id)
+                .filter(|a| a.knowledge_ready())
+                .map(|a| &a.source))
+            .collect::<Vec<_>>());
         let options = sources::APPS
             .iter()
             .filter_map(|name| apps.get(*name).map(|a| &a.source))
             .collect::<Vec<_>>();
         Ok(
-            json!({"version":v,"available":options,"stage":stage,"error":error,"pending":l.pending,"history":l.history}),
+            json!({"knowledge":knowledge,"version":v,"available":options,"stage":stage,"error":error,"pending":l.pending,"history":l.history}),
         )
     }
     pub async fn dismiss(&self, store: &Store, id: &str, version: u64) -> Outcome<()> {
-        let _guard = self.gate.try_lock().map_err(|_| busy())?;
+        let _guard = self.acquire(store)?;
         let (v, mut l) = ledger(store).await?;
         if v != version {
             return Err(Problem(
@@ -126,7 +149,7 @@ impl Service {
                 "AI sync requires your personal workspace.".into(),
             ));
         }
-        let guard = self.gate.clone().try_lock_owned().map_err(|_| busy())?;
+        let guard = self.acquire(&store)?;
         if !(1..=sources::APPS.len()).contains(&plan.sources.len())
             || plan.calendar_details && !plan.sources.iter().any(|s| s.id == "googlecalendar")
             || plan.gmail_text && !plan.sources.iter().any(|s| s.id == "gmail")

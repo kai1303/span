@@ -2,13 +2,13 @@
 
 # Integrations and publishing
 
-Use the [personal workspace](http://localhost:5186/#/integrations) for connections. Review [security](../SECURITY.md) before granting access. The example workspace runs without connected accounts.
+Choose [IC integrations](http://localhost:5186/?role=ic#/integrations) or [EM integrations](http://localhost:5186/?role=em#/integrations). Each workspace manages its own connections, sync settings and Outbox. Both use the Google desktop OAuth application installed on this Mac. Sign in to Google separately for each workspace. Local AI tools use the existing CLI sign-ins on this Mac. Review [security](../SECURITY.md) before granting access. The example workspace runs without connected accounts.
 
 [App connections](#app-connections) · [GitHub](#github) · [Google Calendar](#google-calendar) · [Publishing from Span](#publishing-from-span)
 
 ## App connections
 
-Open [Integrations](http://localhost:5186/#/integrations) in the personal workspace. The map, cards and setup dialogs use bundled [Iconify SVG Logos](https://www.npmjs.com/package/@iconify-icons/logos). Click an app to choose data and destinations. A connection becomes active after its first successful read. The moving signals illustrate enabled routes. They do not trigger network requests.
+Open **Integrations** from the sidebar. The map, cards and setup dialogs use bundled [Iconify SVG Logos](https://www.npmjs.com/package/@iconify-icons/logos). Click an app to choose data and destinations. A connection becomes active after its first successful read. The moving signals illustrate enabled routes. They do not trigger network requests.
 
 | App | Setup | Recent data |
 | --- | --- | --- |
@@ -28,23 +28,72 @@ Gmail, Drive and Meet use the same desktop client file as Calendar with separate
 
 Scheduled Calendar, app and AI syncs request saved credentials from macOS Keychain silently. If macOS requires approval, the API keeps the last synced data. Choose **Sync now** in Integrations to retry interactively. A locally rebuilt API can require fresh approval. The app leaves your Keychain permissions unchanged.
 
-These eleven apps check for updates every 15 minutes while the local API runs. Sync now also works while paused. The API retains the last successful read when a provider fails. ClickHouse stores options, site and account details, references to Keychain entries, sync state and selected snapshots including any selected message or transcript text. Disconnect removes the local credential and hides results. Earlier versions remain in ClickHouse. Revoke grants separately at the provider.
+These eleven apps check for updates every 15 minutes while the local API runs. With [background checks on macOS](agents.md#background-checks-on-macos), Slack mentions and Google Meet transcripts selected in an enabled knowledge schedule can also refresh while the API is closed. Sync now also works while paused. The API retains the last successful read when a provider fails. ClickHouse stores options, site and account details, references to Keychain entries, sync state and selected snapshots including any selected message or transcript text. Disconnect removes the local credential and hides results. Earlier versions remain in ClickHouse. Revoke grants separately at the provider.
 
 Expand an app on the chosen page to inspect results. Delivery opens Roadmap for Jira. Task and document buttons create drafts for review, with no automatic changes to personal records. Example mode disables external reads and setup. The eleven apps share `GET /api/v1/workspaces/personal/integrations/apps`, per-page `/feeds/{page}`, and `PUT`, `PATCH`, `DELETE` or `POST /runs` under each app ID. Commands use the current ETag and connection version. With local ClickHouse running, `cargo test --manifest-path backend/Cargo.toml apps_lifecycle -- --ignored --nocapture` measures the REST handlers using isolated storage and synthetic providers.
 
+## Access grants
+
+In the personal EM workspace, open an onboarding plan and expand **Access setup**, or open **People → Team → a person → Access**. Choose a system, its owner and its integration. Each grant targets one existing provider account. You can set the integration, destination and level on an onboarding template. Link the individual account in the system row.
+
+| Integration | Destination and identity | Grant |
+| --- | --- | --- |
+| [GitHub](https://docs.github.com/en/rest/teams/members) | Organization/team slug and username | Team member. GitHub may email an organization invitation. Use the identity provider for synchronized teams. |
+| [GitLab.com](https://docs.gitlab.com/api/project_members/) | Numeric project and user IDs | Guest, Reporter or Developer. Span checks effective membership, including inherited roles. |
+| [Slack](https://docs.slack.dev/reference/methods/conversations.invite/) | Channel ID and Slack member ID | Channel membership for an existing workspace user. The token holder must be in that channel. |
+
+**Set up a dedicated credential.** In macOS Keychain Access, add a password in the login keychain. The item name is `local.workspace-em.google-calendar`, the shared service name used by Span's vault. Set the account to exactly one of the following names and put the corresponding token in the password field. Keep credentials out of person records and notes.
+
+- `span-access-github` uses a token for the intended organization with Members write permission.
+- `span-access-gitlab` uses an API token authorized to manage membership on the selected project.
+- `span-access-slack` uses a token authorized to [list channel members](https://docs.slack.dev/reference/methods/conversations.members/) and invite them. For public channels use `channels:read` and `channels:write.invites`. For private channels use `groups:read` and `groups:write.invites`.
+
+**Check and approve.** Choose **Save access**. The onboarding row stays open. In Team, reopen the system. Select **Check membership**. Confirm the recipient and destination, then choose **Approve and grant** within five minutes of an absent result. This is a local operator action. The owner field tracks responsibility and does not authenticate the approver. Saving a template or accepting an offer does not issue a grant. The API checks membership again before sending. A different existing role requires review. Pending invitations stay Requested. After a confirmed grant, the employee should test access before you mark it Verified.
+
+The worker saves the last 100 check and grant results per person in a separate ClickHouse stream. Keep the drawer open to copy the result into the profile. If the drawer closes early or a request times out, reopen the system and check membership again. Span never retries a grant automatically. Saving a record does not revoke permissions. To disable future requests, remove the dedicated password and revoke the token at the provider.
+
+The personal EM API exposes `GET` and `POST /api/v1/workspaces/personal/integrations/access/{personId}`. A request must include the current workspace ETag, the access history version, the saved recipient and the exact system details. External calls are disabled in example and isolated test workspaces.
+
+## Access removal
+
+The offboarding letter is the only email on a saved departure plan. It omits system details. Review Gmail delivery on the plan or in Outbox. Access removal does not send email to IT or system owners.
+
+During offboarding open **Team → Access**, choose a system and click **Check membership**. Span checks the linked account, destination and level. If membership exists, review the account and choose **Approve and remove** within five minutes. Approval is a local operator action scoped to one membership. The owner field is for tracking responsibility. Removal runs immediately, even before the last working day. There is no bulk approval.
+
+Span rechecks membership before removal, then checks again afterward. An absent membership can be recorded as **No access** without a write. A failed check, a different role or an unconfirmed removal stays open for review. If an invitation is pending, cancel it at the provider and check again. After interruption, reopen the drawer and record a recent confirmation or run another check.
+
+- [GitHub team membership](https://docs.github.com/en/rest/teams/members) removes the linked team membership only. Use an organization owner or team administrator. Synchronized teams require action in the identity provider.
+- [GitLab.com project membership](https://docs.gitlab.com/api/project_members/) targets a direct project membership. Span skips subresources, leaves assignments intact and checks effective membership again, including inherited access.
+- [Slack channel membership](https://docs.slack.dev/reference/methods/conversations.kick/) requires permission to remove members as well as list them. For public channels use the appropriate bot or user scope, `channels:manage` or `channels:write`. Private channels require `groups:write`.
+
+The same personal EM endpoint accepts `ReviewRemoval` and `Revoke`. Example workspaces do not contact providers. Stored history contains the account identifiers, destination, action, result and time.
+
 ## GitHub
 
-Install [GitHub CLI](https://cli.github.com/) on the machine running the API, sign in with `gh auth login --hostname github.com` and make sure `gh` is on the API’s PATH. Open [Integrations](http://localhost:5186/#/integrations) in the personal workspace, choose GitHub and verify the account. Search the 100 most recently pushed repositories available through your affiliations or paste an exact `owner/repository` name or GitHub URL. Select 1–10 repositories, choose the data and destinations, then click **Connect GitHub**. Nothing is preselected for sync. The first successful read activates the connection.
+Install [GitHub CLI](https://cli.github.com/) on the machine running the API and make sure `gh` is on the API’s PATH.
+
+- For IC, run `GH_CONFIG_DIR="$HOME/.config/span-ic/gh" gh auth login --hostname github.com`. Span uses this profile for IC reads and publishing and ignores inherited `GH_TOKEN` and `GITHUB_TOKEN` values for IC.
+- For EM, keep your usual login or run `gh auth login --hostname github.com`.
+
+Open **Integrations**, choose GitHub and verify the account. Search the 100 most recently pushed repositories available through your affiliations or paste an exact `owner/repository` name or GitHub URL. Select 1–10 repositories, choose the data and destinations, then click **Connect GitHub**. Nothing is preselected for sync. The first successful read activates the connection.
+
+**Flow intelligence** is optional for either role. Select **Insights** as its destination. Each sync reads the 50 most recently updated open PRs and 50 most recently updated merges per repository. Span keeps the latest open sample and up to 250 observed merges per repository for 180 days in the current snapshot. It saves PR numbers, titles, merge commit IDs, status flags, change-request counts and timing summaries. The connector reads reviewer identities to exclude the author and bots. Flow does not retain reviewer identities or review text. The separate People setting controls contribution history.
+
+Flow uses the first 40 relevant timeline events per PR. Missing requests have no pickup duration. Draft transitions and canceled requests reset pending time. A truncated timeline cannot provide final approval, rework rate or a live wait duration. Multiple requests are measured at PR level. See [Flow intelligence](workspace.md#flow-intelligence) for task and production links.
+
+For the EM workspace, **Contribution history for People** is off by default. Enabling it adds GitHub user IDs, logins, PR numbers, titles, merge dates and submitted review dates to the local snapshot. Each sync samples the 50 most recently updated merged PRs per repository and up to 30 reviews per PR. The current view keeps up to 250 observed human-authored merges per repository from the past 180 days. The first sync can miss older work. Repeat reviews from one account count once per PR per period, on review dates, excluding self-reviews, bot accounts and reviews outside the PR lifetime.
+
+Link accounts manually under **Team → member → Insights**. Each GitHub user ID can belong to one team member. Disabling history or disconnecting removes it from the current view. Earlier sync log entries, member links and references already saved in notes remain. Unlink an account on its member profile. [Try the example](http://localhost:5186/?example&role=em#/team/maya?tab=insights) with synthetic contributions.
 
 The background pull request importer uses read-only queries through [gh api](https://cli.github.com/manual/gh_api) with the same GitHub user ID on each fetch. GitHub CLI manages credentials. Discovery stays in process memory. ClickHouse keeps the connected account login and ID, selection, snapshot timestamps, PR counts, selected timing samples and details of outstanding requests (number, title, opened time and request count). Disconnect hides the data and stops syncing. Earlier snapshots remain in the sync log and the CLI stays signed in. Example mode cannot connect.
 
-[Delivery → Projects](http://localhost:5186/#/projects) and [Insights → Overview](http://localhost:5186/#/insights) show the last complete snapshot. Sync checks about every 15 minutes while the API runs. You can edit, pause, resume or sync manually even while paused. Each repository contributes up to 50 recently updated open PRs and 50 recently updated merged PRs, depending on the selected fields. The queue includes non-draft PRs with outstanding review requests for anyone. Timing medians pool merged PRs across the selection, measured from creation to merge or to the first review from another GitHub User before merge, scanning up to 30 submitted reviews per PR. PRs without a qualifying review are excluded from the review median. These samples are independent of the Insights date range.
+[Delivery → Projects](http://localhost:5186/#/projects) and [Insights → Overview](http://localhost:5186/#/insights) show the last complete snapshot. Sync checks about every 15 minutes while the API runs. You can edit, pause, resume or sync manually even while paused. Each repository contributes up to 50 recently updated open PRs and 50 recently updated merged PRs, depending on the selected fields. The queue includes non-draft PRs with outstanding review requests for anyone. Timing medians pool merged PRs across the selection, measured from creation to merge or to the first review from another GitHub User before merge, scanning up to 30 submitted reviews per PR. PRs without a qualifying review are excluded from the review median. These summary samples are independent of the Insights date range. Flow intelligence uses the selected date range for merges.
 
 With ClickHouse running, `WORKSPACE_GITHUB_SMOKE=1 cargo test --manifest-path backend/Cargo.toml live_public_read -- --ignored` checks a live public repository and reloads the snapshot from an isolated test database.
 
 ## Google Calendar
 
-Open [Integrations](http://localhost:5186/#/integrations) in your personal workspace. The Rust service on macOS reads a Google Desktop OAuth client from `~/Library/Application Support/Workspace-EM/google-calendar.json`. Enable Calendar API and register your Google account as a test user in your Google Cloud project. Keep the file private and outside the repository. Google test-mode refresh tokens normally [expire after seven days](https://developers.google.com/identity/protocols/oauth2#expiration).
+Open **Integrations** in the workspace you want to connect. The Rust service on macOS reads a Google Desktop OAuth client from `~/Library/Application Support/Workspace-EM/google-calendar.json`. Enable Calendar API and register your Google account as a test user in your Google Cloud project. Keep the file private and outside the repository. Google test-mode refresh tokens normally [expire after seven days](https://developers.google.com/identity/protocols/oauth2#expiration).
 
 Connect, grant the two read-only permissions, then select calendars and choose Save and sync. Calendar list access is used for discovery. Only selected calendars supply events. Example mode cannot connect. The API keeps the refresh credential in macOS Keychain. A separate ClickHouse sync log stores calendar metadata, checkpoints, event IDs, titles, times, availability, organizer, guest names and email addresses, RSVP status, location, description, video links, original Google event links and recurring series information. The log retains older versions when calendars are deselected or disconnected. Disconnect removes the local refresh credential and hides events. To revoke the provider grant too, use [Google Account connections](https://myaccount.google.com/connections).
 
@@ -75,4 +124,4 @@ Open **Integrations → Outbox** and choose a saved task, local meeting, documen
 
 The map shows outbound activity from right to left. Outbox shows active jobs and the latest 100 results. ClickHouse keeps versioned delivery metadata, including destination names, record and provider IDs, links, status, field fingerprints and timestamps. It retains that history after disconnect. The queue does not copy descriptions or write credentials into its log.
 
-Use `GET /api/v1/workspaces/personal/outbound` for history, append `/{recordId}` for preview and use `POST` on that record with the current ETag in `If-Match`, the queue version, provider, target, preview and overwrite flag. For Gmail, use `draft:sender:recipient` or `send:sender:recipient` with lowercase email addresses as the target. Sending also requires `confirmSend` to match the recipient. A 202 means queued. Check the job for the final outcome. Run `cargo test --manifest-path backend/Cargo.toml outbound -- --include-ignored --nocapture` with local ClickHouse for synthetic delivery tests and handler timings.
+Use `GET /api/v1/workspaces/ic/outbound` for IC history or `GET /api/v1/workspaces/personal/outbound` for EM history, append `/{recordId}` for preview and use `POST` on that record with the current ETag in `If-Match`, the queue version, provider, target, preview and overwrite flag. For Gmail, use `draft:sender:recipient` or `send:sender:recipient` with lowercase email addresses as the target. Sending also requires `confirmSend` to match the recipient. A 202 means queued. Check the job for the final outcome. Run `cargo test --manifest-path backend/Cargo.toml outbound -- --include-ignored --nocapture` with local ClickHouse for synthetic delivery tests and handler timings.

@@ -1,4 +1,4 @@
-# ![Span — A personal dashboard for engineering managers](docs/span.png)
+# ![Span — A personal workspace for engineers and engineering managers](docs/span.png)
 
 <p align="center">
   <a href="#try-it-locally"><strong>Quick start</strong></a> &nbsp; · &nbsp;
@@ -28,6 +28,8 @@ Open the [interactive component gallery](http://localhost:5186/components.html).
 
 The full setup has been tested on macOS. Some integrations use macOS Keychain. Install [rustup](https://rustup.rs/) for the [pinned Rust toolchain](rust-toolchain.toml) and put the `clickhouse` executable on your `PATH`.
 
+For workspace Search, install Meilisearch with `brew install meilisearch`. The Rust API starts its own private process on demand. For optional semantic search, run Ollama on localhost and install the model with `ollama pull all-minilm:22m`. See [Search](docs/workspace.md#search).
+
 Run `npm ci` if you skipped the gallery. Start each service in its own terminal, in order. Wait for each one to be ready before starting the next.
 
 | Command | Service | Port |
@@ -36,10 +38,12 @@ Run `npm ci` if you skipped the gallery. Start each service in its own terminal,
 | `npm run api` | Rust API and table initialization | 5187 |
 | `npm run dev` | Vite and the API proxy. Reuse the gallery server if running. | 5186 |
 
-Open the **[example workspace](http://localhost:5186/?example)** to follow the tour. It saves changes separately from your [personal workspace](http://localhost:5186/). All screenshots use sample records.
+Open the **[example workspace](http://localhost:5186/?example)** and choose **Engineering manager** to follow the tour. Choose **Individual contributor** to plan focus time, review your projects and draft a standup. Each role has its own records, example data and connections. Switch workspaces with **IC** or **EM** in the sidebar. In your [IC workspace](http://localhost:5186/?role=ic#/home), use **Connect apps** to set up your accounts.
 
 > [!IMPORTANT]
 > Keep all three services on loopback. Review [local storage](docs/workspace.md#local-data) and [security](SECURITY.md) before adding private records. Optional integrations and AI agents can send data to external services.
+
+For independent quarterly reviews, see [Self-assessment links](docs/assessment-links.md).
 
 ## A Monday in Span
 

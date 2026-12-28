@@ -1,3 +1,4 @@
+import { personalIntegrations } from './identity'
 import { useEffect, useState, type ReactNode } from 'react'
 import { motion } from 'motion/react'
 import { ArrowUpRight, Clock3, Eye, Pause, Play, RefreshCw, SlidersHorizontal, Unplug } from 'lucide-react'
@@ -71,7 +72,7 @@ function AppDetails({ app, data, state, pending, offline, load, run }: Props) {
       {example ? (
         <>
           <p>Connections are disabled in the example workspace.</p>
-          <Anchor className="pill gh-link" href="/#/integrations">
+          <Anchor className="pill gh-link" href={personalIntegrations}>
             Open personal workspace
           </Anchor>
         </>

@@ -12,3 +12,11 @@
   pointer-events: none;
   overflow-wrap: anywhere;
 }
+
+.dm .ds-tooltip-preview {
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+.ds-tooltip-preview > span {
+  display: block;
+}

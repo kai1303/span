@@ -1,3 +1,4 @@
+import { validateHiring } from './hiring/model.ts'
 import type { RecordItem } from '../workspace.ts'
 import { validate as operations } from './operations/domain.ts'
 import { validate as people } from './people/domain.ts'
@@ -6,6 +7,7 @@ import { validate as stakeholders } from './stakeholders/domain.ts'
 import { validate as strategy } from './strategy/domain.ts'
 import { validate as insights } from './insights/domain.ts'
 export function validate(item: RecordItem, items: RecordItem[]) {
+  validateHiring(item)
   const has = (id: string, kinds?: string[]) =>
     items.some((r) => r.id === id && (!kinds || kinds.includes(r.kind)))
   if (item.owner && !has(item.owner, ['person', 'stakeholder'])) throw Error('Select an existing owner.')

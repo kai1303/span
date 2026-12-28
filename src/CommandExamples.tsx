@@ -44,7 +44,7 @@ export function CommandExamples() {
           shortcutBlocked(e) ||
           (e.target instanceof Element && !!e.target.closest('#overlays')),
       )
-      if (!action) return
+      if (!action || action === 'inbox' || action === 'workspaceSearch' || action === 'quickTask') return
       e.preventDefault()
       if (action === 'search') show(true)
       else if (action === 'projects') go(action)

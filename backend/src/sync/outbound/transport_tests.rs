@@ -104,10 +104,10 @@ async fn run(
  let confirm_send=if provider==Provider::Gmail && target.starts_with("send:"){
     preview.description=Some("Approved".into());Some("team@example.org".into())
  }else{None};
- let mut job=Ledger::default().enqueue("r",Publish{confirm_send,provider,target:target.into(),preview:preview.clone(),version:0,overwrite:false},"binding".into()).unwrap();
+ let mut job=Ledger::default().enqueue("r",Publish{departure:None,confirm_send,provider,target:target.into(),preview:preview.clone(),version:0,overwrite:false},"binding".into()).unwrap();
  job.link=old;
- let ready=prepare(&http,&job,Choices{jira_email:"demo@example.org".into(),..Default::default()},Some("synthetic".into())).await?;
- let result=deliver(&http,&job,preview,ready).await;
+ let ready=prepare(Role::Manager,&http,&job,Choices{jira_email:"demo@example.org".into(),..Default::default()},Some("synthetic".into())).await?;
+ let result=deliver(Role::Manager,&http,&job,preview,ready).await;
  RESPONSES.with(|q|assert!(q.borrow().is_empty()));
  result
  }).await

@@ -1,0 +1,115 @@
+.kq .kg-row {
+  white-space: normal;
+}
+.kq .kg-row > span {
+  min-width: 0;
+}
+.kq .ko-samples > p {
+  margin: 0 0 6px;
+}
+.kq .kg-evidence {
+  margin: 6px 0 0;
+}
+.kq .kg-evidence p {
+  margin: 0 0 6px;
+  color: var(--text);
+  font-size: 13px;
+}
+.kq .kg-evidence .line {
+  flex-wrap: wrap;
+}
+.kq .kg-evidence .line small {
+  flex: 1 1 140px;
+}
+.kq .kg-neighbor svg {
+  flex-shrink: 0;
+}
+@container (max-width: 540px) {
+  .kq .kg-row {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+  }
+  .kq .kg-row .ko-detail {
+    grid-column: 2 / 3;
+    margin-left: 0;
+  }
+  .kq .kg-row svg:last-child {
+    grid-row: 1 / 3;
+    grid-column: 3;
+  }
+  .kq .kg-row svg:first-child {
+    grid-row: 1 / 3;
+  }
+}
+.kq-coverage {
+  padding: 10px 12px;
+  margin: 12px 0;
+  border-radius: 10px;
+  background: var(--surface);
+}
+.kq-coverage .kq-heading,
+.kq-coverage .kq-gap {
+  width: 100%;
+  text-align: left;
+  white-space: normal;
+  height: auto;
+  gap: 9px;
+  padding: 6px;
+}
+.kq-coverage .kq-heading[aria-expanded='true'] svg:last-child {
+  transform: rotate(180deg);
+}
+.kq-coverage svg {
+  flex-shrink: 0;
+  color: var(--muted);
+}
+.kq-coverage > small {
+  display: block;
+  padding: 0 6px 4px;
+}
+.kq-coverage-body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 4px;
+  padding: 6px 0 2px;
+}
+.kq-coverage-body > small {
+  padding: 4px 6px;
+}
+.kq-coverage-body > .line {
+  flex-wrap: wrap;
+}
+.kq-coverage-body > .line:first-of-type {
+  padding: 4px 6px;
+}
+.kq-gap span {
+  overflow-wrap: anywhere;
+  flex: 1;
+}
+.kq-coverage .kq-gap {
+  flex-wrap: nowrap;
+}
+@container (max-width:540px) {
+  .kq-coverage .kq-heading,
+  .kq-coverage .kq-gap {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 2px 6px;
+  }
+  .kq-coverage .kq-heading {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+  }
+  .kq-coverage .end {
+    margin-left: 0;
+  }
+  .kq-heading small {
+    grid-column: 2;
+    grid-row: 2;
+  }
+  .kq-gap small {
+    grid-column: 1;
+    grid-row: 2;
+  }
+  .kq-coverage-body > .line:first-of-type {
+    row-gap: 8px;
+  }
+}

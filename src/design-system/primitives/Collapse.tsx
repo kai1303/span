@@ -9,10 +9,11 @@ type Props = {
   className?: string
   resize?: boolean
   duration?: number
+  preserve?: boolean
 }
 
-function Body({ id, className, children, resize, duration }: Omit<Props, 'open'>) {
-  const present = useIsPresent()
+function Body({ id, className, children, resize, duration, open, preserve }: Props) {
+  const present = useIsPresent() && open
   const { reduced, transition } = useControlMotion()
   const content = useRef<HTMLDivElement>(null)
   const [height, measure] = useState<number | 'auto'>('auto')
@@ -32,11 +33,16 @@ function Body({ id, className, children, resize, duration }: Omit<Props, 'open'>
     <motion.div
       id={id}
       className={className}
+      aria-hidden={present ? undefined : true}
       inert={!present}
       initial={reduced ? false : { height: 0, opacity: 0 }}
-      animate={{ height: reduced ? 'auto' : height, opacity: 1 }}
+      animate={open ? { height: reduced ? 'auto' : height, opacity: 1 } : { height: 0, opacity: 0 }}
       exit={{ height: 0, opacity: 0 }}
-      transition={{ ...transition, duration: reduced ? 0 : (duration ?? transition.duration) }}
+      transition={{
+        ...transition,
+        ...(preserve ? { ease: [0.2, 0, 0, 1] as const } : {}),
+        duration: reduced ? 0 : (duration ?? transition.duration),
+      }}
       style={{ overflow: 'clip', overflowClipMargin: '3px', minWidth: 0 }}
     >
       <div ref={content} style={{ display: 'flow-root' }}>
@@ -48,6 +54,12 @@ function Body({ id, className, children, resize, duration }: Omit<Props, 'open'>
 
 export function Collapse({ open, ...props }: Props) {
   const { reduced } = useControlMotion()
-  const body = open ? <Body {...props} /> : null
+  // Once opened, nested disclosures can retain their choices while hidden and inert.
+  const [visited, visit] = useState(false)
+  useLayoutEffect(() => {
+    if (props.preserve && open) visit(true)
+  }, [open, props.preserve])
+  if (props.preserve) return open || visited ? <Body open={open} {...props} /> : null
+  const body = open ? <Body open {...props} /> : null
   return reduced ? body : <AnimatePresence initial={false}>{body}</AnimatePresence>
 }

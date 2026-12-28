@@ -2,8 +2,13 @@ import type { RecordItem } from '../../../../workspace.ts'
 import { evidenceFor } from '../queries.ts'
 import { skills, type SkillId } from './rubric.ts'
 
-export type Rating = { self?: number; manager?: number; note: string; record?: string }
-export type Review = { quarter: string; target: number; ratings: Partial<Record<SkillId, Rating>> }
+export type Rating = { self?: number; selfNote?: string; manager?: number; note: string; record?: string }
+export type Review = {
+  submission?: string
+  quarter: string
+  target: number
+  ratings: Partial<Record<SkillId, Rating>>
+}
 
 export function quarterKey(day: string, offset = 0) {
   const n = Number(day.slice(0, 4)) * 4 + Math.floor((Number(day.slice(5, 7)) - 1) / 3) + offset
@@ -32,7 +37,7 @@ export function assessmentError({ ratings, target }: Review) {
     const row = ratings[id]
     if (!row) continue
     if (!row.self && !row.manager) return 'Choose a rating or clear the evidence for ' + name + '.'
-    if (!row.note.trim()) return 'Add an example for ' + name + '.'
+    if (!row.note.trim() && (!row.selfNote || row.manager)) return 'Add an example for ' + name + '.'
     count++
   }
   return count ? '' : 'Add a self or manager rating to start.'

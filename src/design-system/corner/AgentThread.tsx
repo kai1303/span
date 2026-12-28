@@ -1,4 +1,6 @@
+import { EntityContext } from '../replies/AgentEntityCard'
 import { AgentReply } from '../replies/AgentReply'
+import type { ReactNode } from 'react'
 import { motion } from 'motion/react'
 import { Attachments } from './AttachmentList'
 import { mentionText } from './mentions'
@@ -9,20 +11,21 @@ import type { AgentDraft, AgentMessage } from './agent'
 export function AgentThread({
   messages,
   notice,
+  replyActions,
   restore,
 }: {
   messages: AgentMessage[]
-  notice: string
+  notice?: string
+  replyActions?: (message: AgentMessage) => ReactNode
   restore: (draft: Pick<AgentDraft, 'text' | 'parts' | 'files'>) => void
 }) {
   const { reveal } = useControlMotion()
   return (
     <div role="log" className="cp-log">
-      {messages.map(({ text, parts, context, files, error, tools }, i) => (
+      {messages.map(({ text, parts, context, files, error }, i) => (
         <motion.div {...reveal} key={i}>
           <div className="cp-message">
             {messages[i].agentLabel && <small>{messages[i].agentLabel}</small>}
-            {tools && <small>Tools enabled</small>}
             {context && (
               <small>
                 {context.href ? (
@@ -53,7 +56,15 @@ export function AgentThread({
               </p>
             )}
           </div>
-          <AgentReply message={messages[i]} suggest={(text) => restore({ text, parts: undefined })} />
+          <EntityContext.Provider value={messages[i].entities}>
+            {messages[i].localContent ?? (
+              <AgentReply
+                message={messages[i]}
+                actions={replyActions?.(messages[i])}
+                suggest={(text) => restore({ text, parts: undefined })}
+              />
+            )}
+          </EntityContext.Provider>
           {error && (
             <div role="status" className="cp-error">
               {error}{' '}
@@ -64,7 +75,7 @@ export function AgentThread({
           )}
         </motion.div>
       ))}
-      <small>{notice}</small>
+      {notice && <small>{notice}</small>}
     </div>
   )
 }

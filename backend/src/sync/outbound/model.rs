@@ -1,3 +1,4 @@
+use super::departure::Departure;
 use crate::{
     model::{Outcome, Problem},
     store::Store,
@@ -103,6 +104,8 @@ impl Preview {
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Publish {
+    #[serde(default)]
+    pub departure: Option<Departure>,
     pub provider: Provider,
     pub target: String,
     pub preview: Preview,
@@ -257,7 +260,10 @@ impl Choices {
 
     pub async fn load(store: &Store, row: &Value) -> Outcome<Self> {
         let mut choices = Self::default();
-        if row["kind"] == "document" {
+        if row["kind"] == "person" {
+            let (_, mail, _) = store.stream::<App>("apps/gmail").await?;
+            choices.add_gmail(mail);
+        } else if row["kind"] == "document" {
             let ((_, drive, _), (_, notion, _), (_, mail, _)) = tokio::try_join!(
                 store.stream::<App>("apps/googledrive"),
                 store.stream::<App>("apps/notion"),
@@ -430,6 +436,8 @@ impl Phase {
 
 #[derive(Clone, Serialize, Deserialize)]
 pub struct Job {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub departure: Option<Departure>,
     pub id: String,
     pub record: String,
     pub provider: Provider,
@@ -445,7 +453,7 @@ pub struct Job {
 }
 impl Job {
     pub fn public(&self) -> Value {
-        json!({"id":self.id,"record":self.record,"provider":self.provider,"target":self.target,"phase":self.phase,
+        json!({"departure":self.departure,"id":self.id,"record":self.record,"provider":self.provider,"target":self.target,"phase":self.phase,
             "at":self.at,"message":self.message,"url":self.link.as_ref().map(|l|&l.url),"description":self.description,"overwrite":self.conflict.is_some()})
     }
     pub fn expected(&self) -> Option<&str> {
@@ -475,7 +483,10 @@ impl Ledger {
             return Err(Problem::invalid("Unexpected email confirmation."));
         }
         let index = self.jobs.iter().position(|j| {
-            j.record == record && j.provider == request.provider && j.target == request.target
+            j.record == record
+                && j.provider == request.provider
+                && j.target == request.target
+                && j.departure == request.departure
         });
         let previous = index.map(|i| &self.jobs[i]);
         let fingerprint = request.preview.fingerprint();
@@ -509,6 +520,7 @@ impl Ledger {
             ));
         }
         let job = Job {
+            departure: request.departure,
             id: uuid::Uuid::new_v4().to_string(),
             record: record.into(),
             provider: request.provider,

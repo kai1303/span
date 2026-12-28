@@ -6,7 +6,7 @@
 }
 :root {
   color-scheme: dark;
-  background: #09090a;
+  background: var(--canvas);
 }
 body {
   overflow: hidden;

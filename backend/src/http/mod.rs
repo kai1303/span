@@ -1,14 +1,19 @@
 mod ai;
 mod answers;
 mod apps;
+mod assessments;
 #[cfg(test)]
 mod automation_tests;
 mod github;
+mod grants;
 mod integrations;
+#[cfg(test)]
+mod knowledge_tests;
 mod list;
 mod outbound;
 mod request;
 mod resource;
+mod search;
 #[cfg(test)]
 mod tests;
 mod write;
@@ -40,8 +45,21 @@ struct Api {
     outbound: crate::sync::outbound::Service,
 }
 
-pub fn router(store: Store) -> Router {
-    Router::new().fallback(handle).with_state(Api {
+pub fn router(store: Store, contributor: Store) -> Router {
+    use axum::routing::any;
+    let ic = any(handle).with_state(services(contributor));
+    Router::new()
+        .route("/api/v1/workspaces/ic", ic.clone())
+        .route("/api/v1/workspaces/ic/{*resource}", ic.clone())
+        .route("/api/v1/workspaces/ic-example", ic.clone())
+        .route("/api/v1/workspaces/ic-example/{*resource}", ic)
+        .fallback(handle)
+        .with_state(services(store))
+        .layer(axum::Extension(crate::search::Search::default()))
+}
+
+fn services(store: Store) -> Api {
+    Api {
         ai: crate::sync::ai::Service::scheduled(store.clone()),
         calendar: crate::sync::Service::start(store.clone()),
         github: crate::sync::github::Service::start(store.clone()),
@@ -50,12 +68,12 @@ pub fn router(store: Store) -> Router {
         store,
         snapshots: Arc::default(),
         writer: Arc::default(),
-    })
+    }
 }
 
 async fn handle(State(api): State<Api>, request: Request) -> Response {
     let uri = request.uri().clone();
-    let mut response = dispatch(api, request, &uri)
+    let mut response = dispatch(&api, request, &uri)
         .await
         .unwrap_or_else(|error| problem(error, uri.path()));
     let headers = response.headers_mut();
@@ -67,45 +85,69 @@ async fn handle(State(api): State<Api>, request: Request) -> Response {
     response
 }
 
-async fn dispatch(api: Api, request: Request, uri: &axum::http::Uri) -> Outcome<Response> {
+async fn dispatch(api: &Api, request: Request, uri: &axum::http::Uri) -> Outcome<Response> {
     request::authorize(request.headers())?;
-    if uri.path() == "/api/v1/workspaces/personal/agents" {
-        if request.method() != "GET" || uri.query().is_some() {
-            return Err(Problem::invalid("Expected a GET for local agents."));
+    let tail = uri
+        .path()
+        .strip_prefix("/api/v1/workspaces/")
+        .ok_or_else(|| Problem(404, "Unknown workspace.".into()))?;
+    let (name, path) = tail.split_at(tail.find('/').unwrap_or(tail.len()));
+    use crate::store::Role;
+    let space = match (api.store.role, name) {
+        (Role::Manager, "personal") | (Role::Contributor, "ic") => Space::Personal,
+        (Role::Manager, "example") | (Role::Contributor, "ic-example") => Space::Example,
+        _ => return Err(Problem(404, "Unknown workspace.".into())),
+    };
+    if path == "/search" {
+        return search::execute(api, space, name, request).await;
+    }
+    if space == Space::Personal {
+        if let Some(path) = path
+            .strip_prefix("/assessment-requests/")
+            .filter(|_| name == "personal")
+        {
+            return assessments::execute(api, path, request).await;
         }
-        return Ok(Json(crate::agents::Agent::catalog()).into_response());
+        if let Some(id) = path
+            .strip_prefix("/integrations/access/")
+            .filter(|_| name == "personal")
+        {
+            return grants::execute(api, id, request).await;
+        }
+        if path == "/action-outcomes" {
+            if request.method() != "GET" {
+                return Ok(
+                    (StatusCode::METHOD_NOT_ALLOWED, [(header::ALLOW, "GET")]).into_response()
+                );
+            }
+            if uri.query().is_some() {
+                return Err(Problem::invalid("Outcome checks do not accept filters."));
+            }
+            return Ok(Json(crate::outcomes::status(&api.store).await?).into_response());
+        }
+        if path == "/agents" {
+            if request.method() != "GET" || uri.query().is_some() {
+                return Err(Problem::invalid("Expected a GET for local agents."));
+            }
+            return Ok(Json(crate::agents::Agent::catalog()).into_response());
+        }
+        if let Some(path) = path.strip_prefix("/ai-sync") {
+            return ai::execute(api, path, request).await;
+        }
+        if let Some(path) = path.strip_prefix("/integrations/google-calendar") {
+            return integrations::execute(api, path, request).await;
+        }
+        if let Some(path) = path.strip_prefix("/integrations/github") {
+            return github::execute(api, path, request).await;
+        }
+        if let Some(path) = path.strip_prefix("/integrations/apps") {
+            return apps::execute(api, path, request).await;
+        }
+        if let Some(path) = path.strip_prefix("/outbound") {
+            return outbound::execute(api, path, request).await;
+        }
     }
-    if let Some(path) = uri
-        .path()
-        .strip_prefix("/api/v1/workspaces/personal/ai-sync")
-    {
-        return ai::execute(&api, path, request).await;
-    }
-    if let Some(path) = uri
-        .path()
-        .strip_prefix("/api/v1/workspaces/personal/integrations/google-calendar")
-    {
-        return integrations::execute(&api, path, request).await;
-    }
-    if let Some(path) = uri
-        .path()
-        .strip_prefix("/api/v1/workspaces/personal/integrations/github")
-    {
-        return github::execute(&api, path, request).await;
-    }
-    if let Some(path) = uri
-        .path()
-        .strip_prefix("/api/v1/workspaces/personal/integrations/apps")
-    {
-        return apps::execute(&api, path, request).await;
-    }
-    if let Some(path) = uri
-        .path()
-        .strip_prefix("/api/v1/workspaces/personal/outbound")
-    {
-        return outbound::execute(&api, path, request).await;
-    }
-    let (space, resource) = Resource::parse(uri.path())?;
+    let resource = Resource::parse(path)?;
     let allow = resource.allowed();
     if !allow.split(", ").any(|method| request.method() == method) {
         let mut response = problem(Problem(405, "Unsupported method.".into()), uri.path());
@@ -115,12 +157,12 @@ async fn dispatch(api: Api, request: Request, uri: &axum::http::Uri) -> Outcome<
         return Ok(response);
     }
     if matches!(resource, Resource::Answers) {
-        return answers::create(request, space).await;
+        return answers::create(request, api.store.role, space).await;
     }
     if request.method() == "GET" {
-        read(&api, space, resource, request).await
+        read(api, space, resource, request).await
     } else {
-        write::execute(&api, space, resource, request).await
+        write::execute(api, space, resource, request).await
     }
 }
 
@@ -134,6 +176,22 @@ async fn read(
     let rows = &snapshot.data.items;
     let tag = format!("\"{}\"", snapshot.revision);
     let mut response = match resource {
+        Resource::OwnershipChanges => {
+            if request.uri().query().is_some() {
+                return Err(Problem::invalid("Ownership changes do not accept filters."));
+            }
+            let history = api
+                .store
+                .ownership_changes(space, snapshot.revision)
+                .await?;
+            Json(crate::domain::ownership::visible(rows, history)).into_response()
+        }
+        Resource::TaskTransitions => {
+            let mut transitions = api.store.task_transitions(space, snapshot.revision).await?;
+            let visible = crate::domain::activity::reportable_tasks(rows);
+            transitions.retain(|id, _| visible.contains(id.as_str()));
+            Json(transitions).into_response()
+        }
         Resource::Workspace => Json(&*snapshot).into_response(),
         Resource::Records { kind, id: None } => list::list(request.uri(), rows, kind)?,
         Resource::Records { kind, id: Some(id) } | Resource::Activity { kind, id } => {
@@ -147,7 +205,15 @@ async fn read(
                 Json(record).into_response()
             }
         }
-        Resource::Imports | Resource::Answers => unreachable!("POST only"),
+        Resource::Rejections
+        | Resource::Scenarios
+        | Resource::Comparisons
+        | Resource::Reversals
+        | Resource::Imports
+        | Resource::Answers
+        | Resource::NotificationReads => {
+            unreachable!("Write only")
+        }
     };
     if request
         .headers()

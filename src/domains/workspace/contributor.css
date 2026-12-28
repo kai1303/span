@@ -1,0 +1,15 @@
+.contributor-actions {
+  flex-wrap: wrap;
+  justify-content: space-between;
+  margin-bottom: 14px;
+}
+.ic-project-progress {
+  width: 68px;
+  flex: none;
+}
+.ic-project-progress small {
+  display: block;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  margin-bottom: 4px;
+}

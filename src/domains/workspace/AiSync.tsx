@@ -14,6 +14,7 @@ import {
 import type { RecordItem } from '../../workspace'
 import { AgentPicker } from './AgentPicker'
 import { agentNames, defaultAgent } from './agents'
+import { KnowledgeReview } from './KnowledgeReview'
 import { AiSources } from './AiSources'
 import { AiReview } from './AiReview'
 import { AiHistory } from './AiHistory'
@@ -30,18 +31,20 @@ import {
 import { useAiSync } from './useAiSync'
 import './ai-sync.css'
 
-const tabs = ['Sources', 'Review', 'History'] as const
+const tabs = ['Sources', 'Review', 'Knowledge', 'History'] as const
 type Tab = (typeof tabs)[number]
 type Props = { items: RecordItem[]; save: (item: RecordItem) => Promise<void>; setup: (id: SourceId) => void }
 export function AiSync({ open, show, ...props }: Props & { open: boolean; show: (open: boolean) => void }) {
   const sync = useAiSync(open)
   const { data } = sync
+  const pending =
+    (data?.pending.length ?? 0) + (data?.knowledge?.claims.filter((c) => !c.approved).length ?? 0)
   return (
     <>
       <Button variant="action" onClick={() => show(true)}>
         <Sparkles />
         {data?.stage ? 'Syncing…' : 'AI sync'}
-        {!!data?.pending.length && <Pill tone="accent">{data.pending.length}</Pill>}
+        {!!pending && <Pill tone="accent">{pending}</Pill>}
       </Button>
       {open && <SyncDialog {...props} sync={sync} close={() => show(false)} />}
     </>
@@ -65,13 +68,21 @@ function SyncDialog({
   const [drafts, setDrafts] = useState<Record<string, Preview>>({})
   const root = useRef<HTMLDivElement>(null)
   const [running, markRunning] = useState(false)
+  const [knowledgeFooter, setKnowledgeFooter] = useState<HTMLDivElement | null>(null)
   const panelId = useId()
   const { interactive, update, reduced } = useControlMotion()
   const busy = pending || !!data?.stage
-  const tab = view ?? (data?.pending.length && !data.stage ? 'Review' : 'Sources')
   const plan = data && planFor(data, selected, text, calendarDetails, agent)
   const count = selected.length
   const queue = data?.pending.length ?? 0
+  const claims = data?.knowledge?.claims.filter((c) => !c.approved).length ?? 0
+  const tab =
+    view ??
+    (data?.stage === 'Extracting knowledge' || (!data?.stage && claims && !queue)
+      ? 'Knowledge'
+      : queue && !data?.stage
+        ? 'Review'
+        : 'Sources')
   const last = data?.history[0]
   const focusTab = () =>
     root.current?.querySelector<HTMLElement>('[role=tab][aria-selected=true]')?.focus({ preventScroll: true })
@@ -79,6 +90,7 @@ function SyncDialog({
     if (data) focusTab()
   }, [tab, !!data])
   useEffect(() => {
+    if (data?.stage === 'Extracting knowledge') return
     if (data?.stage) markRunning(true)
     else if (running && data && !pending && !error) {
       markRunning(false)
@@ -159,47 +171,54 @@ function SyncDialog({
       busy={pending}
       onClose={close}
       footer={
-        <>
-          <span className="ai-total" role="status">
-            {tab === 'Sources'
-              ? data?.stage && !count
-                ? 'Sync in progress'
-                : count + ' ' + (count === 1 ? 'source' : 'sources') + ' selected'
-              : tab === 'Review'
-                ? queue + ' to review'
-                : (data?.history.length ?? 0) + ' recent ' + (data?.history.length === 1 ? 'run' : 'runs')}
-          </span>
-          {tab === 'Sources' ? (
-            <MotionButton
-              {...interactive}
-              variant="primary"
-              disabled={!plan || busy || !!error}
-              onClick={run}
-            >
-              <Sparkles />
-              {data?.stage
-                ? 'Syncing…'
-                : pending
-                  ? 'Starting…'
-                  : text
-                    ? 'Continue with Google'
-                    : 'Run AI sync'}
-            </MotionButton>
-          ) : (
-            <Button variant="action" disabled={pending} onClick={() => navigate('Sources')}>
-              Choose sources
-            </Button>
-          )}
-        </>
+        tab === 'Knowledge' && data?.knowledge ? (
+          <div className="knowledge-footer" ref={setKnowledgeFooter} />
+        ) : (
+          <>
+            <span className="ai-total" role="status">
+              {tab === 'Sources'
+                ? data?.stage && !count
+                  ? 'Sync in progress'
+                  : count + ' ' + (count === 1 ? 'source' : 'sources') + ' selected'
+                : tab === 'Review'
+                  ? queue + ' to review'
+                  : (data?.history.length ?? 0) + ' recent ' + (data?.history.length === 1 ? 'run' : 'runs')}
+            </span>
+            {tab === 'Sources' ? (
+              <MotionButton
+                {...interactive}
+                variant="primary"
+                disabled={!plan || busy || !!error}
+                onClick={run}
+              >
+                <Sparkles />
+                {data?.stage
+                  ? 'Syncing…'
+                  : pending
+                    ? 'Starting…'
+                    : text
+                      ? 'Continue with Google'
+                      : 'Run AI sync'}
+              </MotionButton>
+            ) : (
+              <Button variant="action" disabled={pending} onClick={() => navigate('Sources')}>
+                Choose sources
+              </Button>
+            )}
+          </>
+        )
       }
     >
       <div ref={root} className="pub-body ai-sync">
         <Switcher
           label="AI sync views"
+          fit
           options={tabs}
           panelId={panelId}
           value={tab}
-          count={(t) => (t === 'Review' && queue ? queue : undefined)}
+          count={(t) =>
+            t === 'Review' ? queue || undefined : t === 'Knowledge' ? claims || undefined : undefined
+          }
           onChange={navigate}
         />
         {error && (
@@ -290,6 +309,24 @@ function SyncDialog({
               }}
             />
           )}
+          {data &&
+            tab === 'Knowledge' &&
+            (data.knowledge ? (
+              <KnowledgeReview
+                items={items}
+                state={data.knowledge}
+                footer={knowledgeFooter}
+                refresh={sync.refresh}
+                busy={busy}
+                change={async (request) => {
+                  change('Knowledge')
+                  return sync.knowledge(request)
+                }}
+                extracting={data.stage === 'Extracting knowledge'}
+              />
+            ) : (
+              <div role="alert">Restart the Span API to enable knowledge extraction.</div>
+            ))}
           {data && tab === 'History' && <AiHistory runs={data.history} busy={busy} retry={retry} />}
         </motion.div>
       </div>

@@ -1,0 +1,55 @@
+.ob-plan-info {
+  justify-content: space-between;
+  font-size: 13px;
+}
+.ob-plan-info .em-field {
+  display: flex;
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+}
+.ob-stage-body .ob-tasks {
+  gap: 8px;
+}
+.ob-stage-body .ob-task-tools button {
+  background: var(--subtle);
+}
+.ob-task-preview {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  padding: 12px 14px;
+  font-size: 14px;
+}
+.ob-task-preview small {
+  display: block;
+  font-size: 12px;
+  color: var(--muted);
+  margin-top: 3px;
+}
+.ob-task-preview svg {
+  flex: none;
+  width: 14px;
+  height: 14px;
+  color: var(--secondary);
+}
+@container (max-width:400px) {
+  .ob-stage-body .ob-pair {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .ob-stage-body .ob-task {
+    padding-inline: 9px;
+  }
+}
+@container (max-width:335px) {
+  .ob-stage-body .ob-edit {
+    padding-inline: 8px;
+  }
+  .dm .ob-stage-body div.ob-system {
+    grid-template-columns: 32px minmax(0, 1fr);
+  }
+  .ob-stage-body .ob-system-state {
+    grid-column: 2;
+  }
+}

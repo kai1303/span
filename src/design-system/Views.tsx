@@ -339,7 +339,30 @@ export function useView<T>(
           </GroupHeader>
         ))
       : render(sorted)
+  const describeFilters = (node: FilterGroup): string =>
+    node.children
+      .flatMap((child) => {
+        if ('children' in child) {
+          const label = describeFilters(child)
+          return label ? ['(' + label + ')'] : []
+        }
+        const field = fields.find((f) => f.label === child.field)
+        if (!field || !child.values.length) return []
+        return [
+          field.label +
+            (child.exclude ? ' excludes ' : ' is ') +
+            child.values.map((v) => valueName(field, v)).join(', '),
+        ]
+      })
+      .join(' ' + node.mode + ' ')
+  const viewFilters = [
+    describeFilters(group),
+    selected && activeField ? selected.field + ' is ' + valueName(activeField, selected.value) : '',
+    grouping && 'Grouped by ' + grouping.label,
+    order && 'Sorted by ' + order.label + (display.reverse ? ' descending' : ' ascending'),
+  ].filter((label): label is string => !!label)
   return {
+    viewFilters,
     tools,
     wrap,
     grouped,

@@ -1,0 +1,126 @@
+.hi-card {
+  display: grid;
+  gap: 12px;
+  grid-template-columns: minmax(0, 1fr);
+}
+.hi-card .line {
+  gap: 7px;
+  text-align: left;
+  min-width: 0;
+}
+.hi-card-title {
+  align-items: flex-start;
+}
+.hi-card-title button:first-child {
+  font-size: 13px;
+  line-height: 18px;
+  font-weight: 540;
+  overflow-wrap: anywhere;
+  gap: 9px;
+}
+.hi-card-title small {
+  display: block;
+  margin-top: 2px;
+  font-weight: 400;
+  line-height: 16px;
+}
+.hi-card-title .hi-move {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 6px;
+  color: var(--secondary);
+}
+.hi-card-title .hi-move:hover {
+  background: var(--subtle-hover);
+}
+.hi-card-title .hi-move svg,
+.ds-lane-head button svg {
+  width: 15px;
+  height: 15px;
+}
+.hi-card-meta,
+.hi-card-next {
+  font-size: 12px;
+  color: var(--muted);
+}
+.hi-card-meta svg {
+  width: 12px;
+  height: 12px;
+}
+.hi-card-action {
+  border-top: var(--hairline) solid var(--stroke);
+  padding-top: 11px;
+  font-size: 12px;
+  color: var(--secondary);
+  overflow-wrap: anywhere;
+}
+.hi-card-action svg {
+  width: 14px;
+  height: 14px;
+  flex: none;
+}
+.hi-card-next span {
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  overflow: hidden;
+}
+.hi-card small {
+  font-size: 11px;
+}
+.hi-card-next small {
+  white-space: nowrap;
+}
+.hi-card button:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.hire .hi-stage-action {
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  flex: none;
+  color: var(--secondary);
+  border-radius: 7px;
+}
+.hire .hi-stage-action:hover,
+.hire .hi-stage-action:focus-visible {
+  color: var(--text);
+  background: var(--raised);
+}
+.hire .hi-stage-action:focus-visible {
+  outline: 2px solid var(--accent);
+}
+.hi-stage-settings {
+  grid-template-columns: minmax(0, 1fr);
+}
+.hi-stage-settings .hi-tools .ds-trigger {
+  max-width: min(100%, 225px);
+}
+.hi-stage-settings h3 {
+  margin: 0;
+}
+.hi-stage-settings .hi-rule-line .hi-rule-name {
+  flex-basis: 100%;
+}
+.hi-stage-settings .hi-rule-footer .end {
+  margin-left: 0;
+}
+
+.hi-round-list .hi-rule-row small {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.hi-round-list .hi-rule-row[aria-expanded='true'] small {
+  display: none;
+}
+.hi-round-list .hi-cv-finding {
+  display: grid;
+  gap: 14px;
+  grid-template-columns: minmax(0, 1fr);
+}

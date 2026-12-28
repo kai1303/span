@@ -1,4 +1,4 @@
-export const memberTabs = ['Overview', '1:1s', 'Growth', 'Feedback', 'Reviews'] as const
+export const memberTabs = ['Overview', 'Insights', '1:1s', 'Growth', 'Feedback', 'Reviews', 'Access'] as const
 export type MemberTab = (typeof memberTabs)[number]
 
 const key = (tab: MemberTab) => (tab === '1:1s' ? 'one-on-ones' : tab.toLowerCase())
