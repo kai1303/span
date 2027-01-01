@@ -1,3 +1,4 @@
+import { LabeledBubbles } from './LabeledBubbles'
 import { motion } from 'motion/react'
 import './markers.css'
 import {
@@ -13,6 +14,7 @@ import {
   ZAxis,
   ReferenceLine,
 } from 'recharts'
+import { useControlMotion } from '../motion'
 import { useChartReveal } from '../ChartMotion'
 import { blank, color, number, type Props } from './chartTheme'
 
@@ -70,16 +72,30 @@ export function GroupedBars({ label, data, series, unit = '', onSelect }: Compar
     </motion.div>
   )
 }
-type Bubbles = Props & {
+export type Bubbles = Props & {
+  directLabels?: boolean
+  percent?: boolean
   data: { label: string; x: number; y: number; size: number }[]
   xLabel: string
   yLabel: string
   sizeLabel: string
-  markers?: { text: string; selected?: boolean; choose: () => void }[]
+  markers?: {
+    text: string
+    selected?: boolean
+    choose: () => void
+    color?: string
+    detail?: string
+    preview?: (active: boolean, source?: 'keyboard') => void
+    description?: string
+    lit?: boolean
+  }[]
 }
-export function BubbleChart({ label, data, xLabel, yLabel, sizeLabel, markers }: Bubbles) {
+export function BubbleChart(props: Bubbles) {
+  const { label, data, xLabel, yLabel, sizeLabel, markers } = props
   const reveal = useChartReveal()
+  const { transition } = useControlMotion()
   if (!data.length) return blank
+  if (props.directLabels && markers) return <LabeledBubbles {...props} />
   return (
     <motion.div className="hm-chart" role="group" aria-label={label} {...reveal}>
       <ResponsiveContainer height={markers ? 212 : 138} width="100%" minWidth={0}>
@@ -168,6 +184,7 @@ export function BubbleChart({ label, data, xLabel, yLabel, sizeLabel, markers }:
                     const marker = markers[index]
                     const point = data[index]
                     if (!marker || !point) return <g />
+                    const radius = marker.preview ? 11 : 16
                     return (
                       <g
                         role="button"
@@ -175,9 +192,14 @@ export function BubbleChart({ label, data, xLabel, yLabel, sizeLabel, markers }:
                         className="hm-chart-marker"
                         style={{ cursor: 'pointer' }}
                         aria-label={
+                          marker.description ??
                           point.label + ', ' + xLabel + ' ' + point.x + ', ' + yLabel + ' ' + point.y
                         }
                         aria-pressed={!!marker.selected}
+                        onPointerEnter={() => marker.preview?.(true)}
+                        onPointerLeave={() => marker.preview?.(false)}
+                        onFocus={() => marker.preview?.(true)}
+                        onBlur={() => marker.preview?.(false)}
                         onClick={marker.choose}
                         onKeyDown={(e) => {
                           if (e.key === 'Enter' || e.key === ' ') {
@@ -186,14 +208,18 @@ export function BubbleChart({ label, data, xLabel, yLabel, sizeLabel, markers }:
                           }
                         }}
                       >
-                        <circle cx={cx} cy={cy} r={16} fill="var(--surface)" />
-                        <circle
+                        <circle cx={cx} cy={cy} r={radius} fill="var(--surface)" />
+                        <motion.circle
                           cx={cx}
                           cy={cy}
-                          r={16}
-                          stroke="var(--accent-icon)"
-                          fill="var(--accent-icon)"
-                          fillOpacity={marker.selected ? 0.7 : 0.19}
+                          initial={false}
+                          animate={{
+                            r: marker.lit ? radius + 3 : radius,
+                            fillOpacity: marker.selected ? 0.7 : marker.lit ? 0.42 : 0.19,
+                          }}
+                          transition={transition}
+                          stroke={marker.color ?? 'var(--accent-icon)'}
+                          fill={marker.color ?? 'var(--accent-icon)'}
                         />
                         <text x={cx} y={cy} dy="0.35em" textAnchor="middle" fontSize={11} fill="var(--text)">
                           {marker.text}

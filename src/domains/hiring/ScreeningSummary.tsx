@@ -1,5 +1,7 @@
+import { TwoToneIcon } from '../../design-system/TwoToneIcon'
+import { workspaceGlyphs } from '../../design-system/workspaceGlyphs'
 import { useState } from 'react'
-import { ArrowRight, Ellipsis, Sparkles, Trash2 } from 'lucide-react'
+import { ArrowRight, Ellipsis, Trash2 } from 'lucide-react'
 import { Button, Dropdown, Field, Panel, TextArea } from '../../design-system/primitives'
 import { agentNames } from '../workspace/agents'
 import { screeningHighlights, type Screening } from './screening'
@@ -24,7 +26,7 @@ export function ScreeningSummary({ report, again, remove }: Props) {
     <Panel className="hi-summary" aria-label="Screening summary">
       <div className="line hi-tools">
         <h3>
-          {!local && <Sparkles aria-hidden />}
+          {!local && <TwoToneIcon {...workspaceGlyphs.briefing} size="auto" />}
           {local ? 'CV summary' : 'AI summary'}
         </h3>
         <small>

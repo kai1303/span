@@ -12,8 +12,25 @@ const provenance = new Set([
   'hasParticipant',
   'sourcedFrom',
 ])
-const dependency = new Set(['calls', 'dependsOn', 'blockedBy', 'usesDatabase', 'runsOn', 'implementedIn'])
-const ownership = new Set(['maintains', 'responsibleFor', 'ownedBy'])
+const dependency = new Set([
+  'calls',
+  'dependsOn',
+  'blockedBy',
+  'usesDatabase',
+  'usesCloudResource',
+  'runsOn',
+  'implementedIn',
+  'usesCache',
+  'requiresExternal',
+  'consumesFrom',
+  'publishesTo',
+  'scheduledOn',
+  'inVpc',
+  'dnsTarget',
+  'forwardsTraffic',
+  'comprisesMicroservice',
+])
+const ownership = new Set(['maintains', 'maintainsResource', 'responsibleFor', 'ownedBy'])
 const stop = new Set(
   'the and for this that are from what which where when how who why was were have has can would could will with does did about into our any all across show give tell find list explain related connected known using use need more their these those before after team teams member owns own owner owners responsible maintain maintains work service services api apis details documents document messages slack meeting meetings transcripts knowledge graph workspace project projects risk risks topics overview recent issues decisions dependencies impact recurring themes common main summarize highlights sources incidents outages failures repositories decisions blockers summary major key trends most important discussed span'.split(
     ' ',
@@ -70,6 +87,20 @@ function rank(model: Model, edges: Connection[], question: string): Hit[] {
       return [{ edge, score: weight([...matches]) + weight(labels) * 0.5, proof: best?.proof }]
     })
     .sort((a, b) => b.score - a.score)
+}
+
+// A named lifecycle has its own traversal. Rank competing citations only along
+// that path instead of scoring unrelated changes and discarding the traversal.
+export function lifecycleEvidence(
+  model: Model,
+  question: string,
+  root: string,
+  links: Set<Connection>,
+): Retrieval {
+  const preferred = new Map<Connection, Claim>()
+  const competing = [...links].filter((edge) => edge.evidence.length > 1)
+  for (const hit of rank(model, competing, question)) if (hit.proof) preferred.set(hit.edge, hit.proof)
+  return { mode: 'Related', root, links, preferred, partial: links.size >= 24 }
 }
 
 // Preserve unbound quotes as text evidence without inventing endpoint identities.
@@ -140,7 +171,29 @@ const intents: [RegExp, string[]][] = [
   [/\b(repo\w*|codebase)\b/i, ['repository']],
   [/\b(projects?|initiatives?)\b/i, ['project', 'strategy']],
   [/\b(services?|component\w*)\b/i, ['service', 'component']],
+  [/\bmicroservices?\b/i, ['microservice']],
+  [/\bqueues?\b/i, ['queue']],
+  [/\bcaches?\b/i, ['cache']],
+  [/\bdata flows?\b/i, ['data flow']],
+  [/\bexternal dependenc(?:y|ies)\b/i, ['external dependency']],
+  [/\bpods?\b/i, ['pod']],
+  [/\bcontainers?\b/i, ['container']],
+  [/\bnodes?\b/i, ['node']],
+  [/\bvpcs?\b/i, ['vpc']],
+  [/\bdns\b/i, ['dns']],
+  [/\bload balancers?\b/i, ['load balancer']],
+  [/\bslos?\b/i, ['slo']],
+  [/\bslas?\b/i, ['sla']],
+  [/\berror budgets?\b/i, ['error budget']],
+  [/\broot causes?\b/i, ['root cause']],
+  [/\bpostmortems?\b/i, ['postmortem']],
+  [/\bon[- ]call\b/i, ['on-call rotation']],
   [/\b(database\w*|environment\w*)\b/i, ['database', 'environment']],
+  [/\b(deploy\w*|production|ship\w*|releases?)\b/i, ['deployment', 'release', 'artifact']],
+  [/\b(prs?|pull requests?|commits?|reviews?)\b/i, ['pull request', 'commit', 'code review']],
+  [/\b(tests?|testing|qa|defects?|regressions?)\b/i, ['test run', 'test case', 'defect', 'regression']],
+  [/\b(builds?|pipelines?)\b/i, ['build', 'pipeline']],
+  [/\b(requirements?|features?|stories)\b/i, ['requirement', 'feature', 'user story']],
   [/\b(objectives?|goals?)\b/i, ['objective']],
 ]
 const broad =
@@ -164,7 +217,7 @@ export function retrieveGraph(model: Model, question: string, anchor?: string): 
   if (
     anchor &&
     entry(anchor)?.row &&
-    !/\b(teams?|who|own\w*|maintain\w*|impact\w*|related|relat\w*|connected|risk\w*|responsible|depend\w*|affect\w*|block\w*|upstream|downstream|call\w*|use\w*|implement\w*|services?|repositories|components?|decisions?|objectives?)\b/i.test(
+    !/\b(teams?|who|own\w*|maintain\w*|impact\w*|related|relat\w*|connected|risk\w*|responsible|depend\w*|affect\w*|block\w*|upstream|downstream|call\w*|use\w*|implement\w*|services?|repositories|production|lifecycle|deploy\w*|ship\w*|releases?|tests?|commits?|pull requests?|builds?|requirements?|components?|decisions?|objectives?|microservices?|queues?|caches?|data flows?|pods?|containers?|nodes?|vpcs?|dns|load balancers?|sl[oa]s?|error budgets?|root causes?|postmortems?|on[- ]call)\b/i.test(
       question,
     )
   )
@@ -188,12 +241,15 @@ export function retrieveGraph(model: Model, question: string, anchor?: string): 
     if (candidates.length) return overview(candidates, preferred)
     return
   }
-  const seed = anchor ? undefined : hits.find((h) => h.edge.evidence.length)
+  const seed = anchor ? undefined : hits.find((h) => h.edge.evidence.length || h.edge.observation)
   const root = anchor ?? seed?.edge.from
   if (!root || !model.entries.has(root) || entry(root).source || entry(root).claim) return
-  const reverse = impact.test(question) && !upstream.test(question)
-  const directed = reverse || upstream.test(question)
+  // “On-call” asks about rotation coverage, not the callers of a service.
+  const direction = question.replace(/\bon[- ]call\b/gi, '').replace(/\bexternal dependenc(?:y|ies)\b/gi, '')
+  const reverse = impact.test(direction) && !upstream.test(direction)
+  const directed = reverse || upstream.test(direction)
   const owners = /\b(who|owners?|owns?|teams?|responsible|maintain\w*)\b/i.test(question)
+  const department = /\bdepartments?\b/i.test(question)
   const scores = new Map(hits.map((h) => [h.edge, h.score]))
   const index = new Map<string, Connection[]>()
   for (const edge of edges)
@@ -202,27 +258,43 @@ export function retrieveGraph(model: Model, question: string, anchor?: string): 
       index.get(id)!.push(edge)
     }
   const candidates: { path: Connection[]; score: number }[] = []
-  const queue = [{ id: root, path: [] as Connection[] }]
+  const queue: { id: string; path: Connection[]; ownerOnly?: boolean }[] = [{ id: root, path: [] }]
   const seen = new Set([root])
   if (seed) {
     candidates.push({ path: [seed.edge], score: 100 })
     queue.push({ id: seed.edge.to, path: [seed.edge] })
     seen.add(seed.edge.to)
   }
-  for (const { id, path } of queue) {
+  // A direct infrastructure lookup should not pull in every workload on the
+  // same node, or the caches and on-call rotations of neighboring services.
+  const publishes = /\bpublish\w*\b/i.test(question)
+  const consumes = /\bconsum\w*\b/i.test(question)
+  const direct =
+    !!anchor &&
+    !/\b(impact\w*|upstream|downstream|blast radius|depend\w*|indirect\w*|chain|path)\b/i.test(direction) &&
+    (index.get(root) ?? []).some(
+      (edge) => edge.observation && edge.predicate && relevant(edge.from === root ? edge.to : edge.from),
+    )
+  for (const { id, path, ownerOnly } of queue) {
     if (path.length >= 3 || (path.length && terminal.has(type(entry(id))))) continue
     for (const edge of index.get(id) ?? []) {
       const incoming = edge.to === id
       const next = incoming ? edge.from : edge.to
       const predicate = relation(edge)
+      // Follow a maintainer to its department without traversing its other services.
+      if (ownerOnly && (incoming || predicate !== 'partOf')) continue
       if (seen.has(next)) continue
+      if (direct && !relevant(next)) continue
+      if (direct && publishes !== consumes && predicate === (publishes ? 'consumesFrom' : 'publishesTo'))
+        continue
       const owner = ownership.has(predicate) && (predicate === 'ownedBy' ? !incoming : incoming)
-      if (directed) {
+      if (directed && !direct && !ownerOnly) {
         const chain = dependency.has(predicate) && reverse === incoming
         if (!chain && !(owners && owner && path.length)) continue
       }
       const steps = [...path, edge]
       const score =
+        (department && type(entry(next)) === 'department' ? 20 : 0) +
         (relevant(next) ? 12 : 0) +
         (owners && owner ? 8 : 0) +
         (scores.get(edge) ?? 0) +
@@ -230,7 +302,15 @@ export function retrieveGraph(model: Model, question: string, anchor?: string): 
         steps.length
       if (score > 0 || steps.length === 1) candidates.push({ path: steps, score })
       seen.add(next)
-      if (!owner && predicate !== 'memberOf' && (predicate !== 'partOf' || relevant(next)))
+      if (owner && department && type(entry(next)) === 'team')
+        queue.push({ id: next, path: steps, ownerOnly: true })
+      if (
+        !ownerOnly &&
+        !direct &&
+        !owner &&
+        predicate !== 'memberOf' &&
+        (predicate !== 'partOf' || relevant(next))
+      )
         queue.push({ id: next, path: steps })
     }
   }
@@ -248,4 +328,49 @@ export function retrieveGraph(model: Model, question: string, anchor?: string): 
     for (const edge of path) links.add(edge)
   }
   return { mode: 'Related', root, links, partial, preferred }
+}
+
+// Re-resolve a domain or branch on send, across the complete approved projection. Give
+// different members a turn before filling the trace with a single hub's edges.
+export function groupEvidence(
+  model: Model,
+  group: { domain: string; branch?: string },
+  scope?: ReadonlySet<string>,
+) {
+  const members = model.all.filter(
+    (e) =>
+      e.group === group.domain && (!group.branch || e.branch === group.branch) && (!scope || scope.has(e.id)),
+  )
+  if (!members.length) {
+    const kind = group.branch ? 'branch' : 'domain'
+    throw Error(
+      'This ' + kind + ' is no longer available. Choose another ' + kind + ' on the graph and try again.',
+    )
+  }
+  const ids = new Set(members.map((e) => e.id))
+  // The model is sorted by branch. Reserve a place for each before filling the sample.
+  const representatives = new Map<string, Entry>()
+  if (!group.branch) {
+    for (const member of members) {
+      if (!representatives.has(member.branch)) representatives.set(member.branch, member)
+      if (representatives.size === 8) break
+    }
+  }
+  const sample = [...new Set([...representatives.values(), ...members.slice(0, 8)])].slice(0, 8)
+  const pending = new Set(sample.map((e) => e.id))
+  const links = new Set<Connection>()
+  const extra: Connection[] = []
+  let total = 0
+  for (const edge of model.links) {
+    if (!ids.has(edge.from) && !ids.has(edge.to)) continue
+    if (!edge.relation && !(ids.has(edge.from) && model.entries.get(edge.from)?.claim)) continue
+    total++
+    if (pending.has(edge.from) || pending.has(edge.to)) {
+      links.add(edge)
+      pending.delete(edge.from)
+      pending.delete(edge.to)
+    } else if (extra.length < 8) extra.push(edge)
+  }
+  for (const edge of extra) if (links.size < 8) links.add(edge)
+  return { members, sample, links, total }
 }

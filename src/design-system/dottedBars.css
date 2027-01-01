@@ -1,0 +1,138 @@
+.ds-dotbars {
+  container-type: inline-size;
+  min-width: 0;
+  font-variant-numeric: tabular-nums;
+}
+.ds-dot-readout {
+  display: block;
+  color: var(--secondary);
+  min-height: 22px;
+}
+.ds-dotbars b {
+  color: var(--text);
+  font-weight: 540;
+}
+.ds-dotplot {
+  display: flex;
+  position: relative;
+  margin: 12px 0 30px 52px;
+  height: clamp(125px, 25cqw, 178px);
+  gap: clamp(3px, 1cqw, 10px);
+  border-block: 1px solid var(--edge);
+}
+.ds-dot-scale {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.ds-dot-scale span {
+  position: absolute;
+  left: -52px;
+  width: 46px;
+  text-align: right;
+  font-size: 11px;
+  color: var(--muted);
+  transform: translateY(50%);
+}
+.ds-dot-scale span:first-child {
+  bottom: 100%;
+}
+.ds-dot-scale span:last-child {
+  bottom: 0;
+}
+.ds-dot-col {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column-reverse;
+  position: relative;
+}
+.ds-dot-col > small {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 50%;
+  transform: translateX(-50%);
+  font-size: 11px;
+  white-space: nowrap;
+  color: var(--muted);
+}
+.ds-dotplot:has(.ds-dot-col:nth-child(8)) .ds-dot-col:nth-child(2) > small {
+  left: 0;
+  transform: none;
+}
+.ds-dotplot:has(.ds-dot-col:nth-child(8)) .ds-dot-col:last-child > small {
+  left: auto;
+  right: 0;
+  transform: none;
+}
+.ds-dot-col > small[data-lit='true'] {
+  color: var(--text);
+}
+.ds-dotbars .ds-dot-col button.quiet.ds-dot-segment {
+  width: 100%;
+  min-width: 0;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+  border-radius: 1px;
+  display: block;
+  flex: none;
+}
+.ds-dotbars .ds-dot-col button.quiet.ds-dot-segment:enabled {
+  min-height: 2px;
+  flex-shrink: 1;
+}
+.ds-dot-segment span {
+  display: block;
+  width: 100%;
+  height: 100%;
+  mask: radial-gradient(circle, black 1.55px, transparent 1.9px) center bottom / 5px 5px;
+}
+.ds-dot-segment:focus-visible,
+.ds-dot-key button:focus-visible {
+  outline: 2px solid var(--text);
+  outline-offset: 1px;
+}
+.ds-dot-key {
+  display: flex;
+  align-items: center;
+  gap: 0 16px;
+  flex-wrap: wrap;
+}
+.ds-dot-key button.quiet {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  background: none;
+  box-shadow: none;
+  padding: 5px 0;
+  height: auto;
+  min-height: 30px;
+  font-size: 12px;
+}
+.ds-dot-key:not([data-pin='true']) button[aria-pressed='false'] {
+  text-decoration: line-through;
+}
+.ds-dot-key i {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+}
+
+@container (max-width: 660px) {
+  .ds-dotplot:has(.ds-dot-col:nth-child(9)) .ds-dot-col:nth-child(odd):not(:last-child) > small,
+  .ds-dotplot:has(.ds-dot-col:nth-child(9)) .ds-dot-col:nth-last-child(2) > small {
+    display: none;
+  }
+}
+@container (max-width: 420px) {
+  .ds-dotplot:has(.ds-dot-col:nth-child(8)) .ds-dot-col:nth-child(odd):not(:last-child) > small,
+  .ds-dotplot:has(.ds-dot-col:nth-child(9)) .ds-dot-col:not(:nth-child(4n + 2)):not(:last-child) > small {
+    display: none;
+  }
+  .ds-dot-col > small {
+    font-size: 10px;
+  }
+}

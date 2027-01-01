@@ -21,14 +21,64 @@
 .ar-alert p + p {
   margin-top: 6px;
 }
-.ar-mermaid,
 .ar-result {
   padding: 10px 12px;
   background: var(--pane);
   border: 1px solid var(--edge);
   border-radius: 10px;
 }
-.ar-mermaid img {
+.ar-diagram-preview {
+  display: block;
+  position: relative;
+  width: 100%;
+  padding: 16px 26px;
+  border: 1px solid var(--edge);
+  border-radius: 10px;
+  background: var(--pane);
+  color: var(--muted);
+  cursor: zoom-in;
+}
+.ar-diagram-preview:is(:hover, :focus-visible) {
+  color: var(--text);
+  border-color: var(--overlay-edge);
+}
+.ar-diagram-preview > svg {
+  position: absolute;
+  right: 9px;
+  top: 9px;
+}
+.ar-diagram-tools {
+  gap: 2px;
+}
+.ar-diagram-tools output {
+  width: 5ch;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+.ar-diagram-viewport {
+  container-type: size;
+  display: flex;
+  height: 100%;
+  overflow: auto;
+  overscroll-behavior: contain;
+  user-select: none;
+  background: var(--pane);
+  border-radius: 12px;
+}
+.ar-diagram-viewport[data-zoomed] {
+  cursor: grab;
+}
+.ar-diagram-viewport[data-zoomed]:active {
+  cursor: grabbing;
+}
+.ar-diagram-viewport img {
+  flex: none;
+  max-width: none;
+  height: auto;
+  margin: auto;
+  pointer-events: none;
+}
+.ar-diagram-preview img {
   display: block;
   width: 100%;
   max-height: 380px;

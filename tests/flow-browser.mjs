@@ -123,7 +123,7 @@ await isolatedWorkspace(async (restart) => {
     await click('Run investigation')
     await expect(page.getByRole('dialog')).toContainText('Rotate review duty')
     await click('Draft follow-up')
-    await expect(page.getByRole('dialog', { name: 'Create issue' })).toContainText('Rotate review duty')
+    await expect(page.getByRole('dialog', { name: 'New task' })).toContainText('Rotate review duty')
     await page.keyboard.press('Escape')
     await page.emulateMedia({ reducedMotion: 'reduce' })
     await page.setViewportSize({ width: 390, height: 844 })

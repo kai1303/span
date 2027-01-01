@@ -10,8 +10,8 @@ import {
   setupValid,
 } from '../src/domains/workspace/appConnections.ts'
 
-test('all thirteen apps bundle independent SVG logos and every remote app has a setup contract', () => {
-  assert.equal(Object.keys(setupInfo).length, 11)
+test('all apps bundle independent SVG logos and every remote app has a setup contract', () => {
+  assert.equal(Object.keys(setupInfo).length, catalog.length - 2)
   for (const app of catalog) {
     const svg = decodeURIComponent(integrationIcons[app.id])
     assert.match(svg, /^data:image\/svg\+xml,<svg/)
@@ -29,6 +29,50 @@ test('all thirteen apps bundle independent SVG logos and every remote app has a 
     )
     assert.equal(setupValid(app.id, { token: 'ok', options: { ...options, targets: [] } }, null), false)
   }
+})
+test('[documents] Notion Page text is separate from legacy metadata and rejects other providers', () => {
+  const options = optionsFor(catalog.find((app) => app.id === 'notion'))
+  assert.deepEqual(options.fields, [true, true, true])
+  assert.equal(options.notionPageText, false)
+  const { notionPageText, ...legacy } = options
+  const valid = (id, options) => setupValid(id, { token: 'demo', options }, null)
+  assert.ok(valid('notion', legacy))
+  assert.ok(valid('notion', { ...legacy, notionPageText: true, fields: [false, false, false] }))
+  assert.equal(valid('notion', { ...legacy, notionPageText: 'true' }), false)
+  assert.equal(valid('notion', { ...options, project: '12' }), false)
+  assert.equal(valid('notion', { ...options, fields: [true, true, true, true] }), false)
+  const cloud = {
+    ...optionsFor(catalog.find((app) => app.id === 'confluence')),
+    site: 'https://demo.atlassian.net',
+    email: 'demo@example.org',
+    project: '42',
+  }
+  assert.deepEqual(cloud.fields, [true, true, false])
+  assert.ok(valid('confluence', cloud))
+  for (const notionPageText of [true, false]) {
+    assert.equal(valid('confluence', { ...cloud, notionPageText }), false)
+    assert.equal(valid('linear', { ...legacy, notionPageText }), false)
+  }
+})
+
+test('[connectors] Sentry and Datadog require bounded credentials and Insights-only setup', () => {
+  const sentry = optionsFor(catalog.find((a) => a.id === 'sentry'))
+  assert.ok(
+    setupValid('sentry', { options: { ...sentry, project: 'acme-prod' }, token: 'bearer-token' }, null),
+  )
+  assert.equal(
+    setupValid('sentry', { options: { ...sentry, project: 'evil/example' }, token: 'token' }, null),
+    false,
+  )
+  const datadog = optionsFor(catalog.find((a) => a.id === 'datadog'))
+  assert.ok(
+    setupValid('datadog', { options: datadog, token: '', apiKey: 'api', applicationKey: 'app' }, null),
+  )
+  assert.equal(
+    setupValid('datadog', { options: datadog, token: '', apiKey: 'api', applicationKey: '' }, null),
+    false,
+  )
+  assert.ok(setupValid('datadog', { options: datadog, token: '' }, datadog))
 })
 test('Jira requires project details and never reuses the same token for a different site', () => {
   const options = {
@@ -87,5 +131,55 @@ test('GitLab and Confluence require explicit project or space scope', () => {
         setupValid(id, { options: { ...options, site: 'https://other.atlassian.net' }, token: '' }, options),
         false,
       )
+  }
+})
+
+test('personal Slack can read just a thread without granting access to a channel feed or task imports', async () => {
+  const { slackSelection, historyError } = await import('../src/domains/workspace/slackHistory.ts')
+  const root = 'https://example.slack.com/archives/C12345/p1700000000000001'
+  const reply =
+    'https://example.slack.com/archives/C12345/p1700000020000001?thread_ts=1700000000.000001&cid=C12345'
+  const slackHistory = slackSelection('', reply + ', ' + root)
+  assert.deepEqual(slackHistory, { channels: [], threads: [root] })
+  const options = {
+    ...optionsFor(catalog.find((a) => a.id === 'slack')),
+    fields: [false, false, false],
+    targets: [],
+    slackHistory,
+  }
+  assert.equal(setupValid('slack', { options, token: 'sample' }, null), true)
+  assert.equal(setupValid('linear', { options, token: 'sample' }, null), false)
+  assert.deepEqual(slackSelection('G123 C123, c123', '').channels, ['C123', 'G123'])
+  for (const input of [
+    slackSelection('', ''),
+    slackSelection('D123', ''),
+    slackSelection('C1 C2 C3 C4 C5 C6', ''),
+    slackSelection('', root.replace('slack.com', 'slack.com.example.net')),
+    slackSelection('', reply.replace('1700000000.000001', 'bad')),
+  ])
+    assert.ok(historyError(input))
+})
+
+test('task apps accept only their own scope, credentials and destinations', () => {
+  for (const id of ['asana', 'clickup', 'todoist']) {
+    const app = catalog.find((item) => item.id === id)
+    assert.equal(app.category, 'Planning')
+    const options = { ...optionsFor(app), project: '42' }
+    const valid = (patch, token = 'fixture', current = null) =>
+      setupValid(id, { options: { ...options, ...patch }, token }, current)
+    assert.ok(valid({}))
+    assert.ok(valid({}, '', options))
+    assert.equal(valid({}, ''), false)
+    assert.equal(valid({}, 'bad token'), false)
+    assert.equal(valid({}, 'x'.repeat(4097)), false)
+    for (const project of ['12/34', 'a?b', 'bad id', 'a'.repeat(65)]) assert.equal(valid({ project }), false)
+    for (const project of ['', '6XGgm6PHrGgMpCFX']) assert.equal(valid({ project }), id === 'todoist')
+    assert.equal(valid({ site: 'https://example.org' }), false)
+    assert.equal(valid({ targets: ['Projects'] }), id !== 'todoist')
+    assert.equal(valid({ targets: ['My tasks', 'My tasks'] }), false)
+    assert.equal(valid({ targets: ['Team'] }), false)
+    if (id !== 'todoist') {
+      for (const project of ['0', '001', '9223372036854775808']) assert.equal(valid({ project }), false)
+    }
   }
 })

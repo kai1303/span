@@ -44,17 +44,20 @@ export function DecisionRows({
     const stamp = item.completedAt || item.updated
     const date = log ? (stamp ? dateKey(new Date(stamp)) : '') : item.target
     return (
-      <Button
+      <div
         key={item.id}
         {...rowProps(item, (button) => inspect(item, button))}
         className="dc-row"
-        aria-expanded={selected === item.id}
-        disabled={busy}
-        onClick={() => open(item)}
+        inert={busy}
         draggable={board && !busy}
         onDragStart={(e) => e.dataTransfer.setData('application/x-workspace-decision', item.id)}
       >
-        <span className="dc-identity">
+        <Button
+          data-row-title
+          className="dc-identity"
+          aria-expanded={selected === item.id}
+          onClick={() => open(item)}
+        >
           <span className="line">
             {item.pinned && <Pin />}
             <span className="clip" title={item.title}>
@@ -66,14 +69,14 @@ export function DecisionRows({
               {project.title}
             </small>
           )}
-        </span>
+        </Button>
         <span className="line dc-owner">
           {owner && <Initials name={owner.title} />}
           <span className="clip" title={owner?.title}>
             {owner?.title ?? 'Unassigned'}
           </span>
         </span>
-        {!board && !log && <Status stage={item.status} />}
+        {!board && !log && <Status item={item} change={change} busy={busy} />}
         <small
           className="dc-date"
           data-late={(!log && active && !!date && date < today) || undefined}
@@ -83,7 +86,7 @@ export function DecisionRows({
           {shortDate(date, today) || (log ? 'Unknown' : '—')}
         </small>
         {log && <span className="dc-rationale">{item.rationale || item.body || 'No outcome recorded'}</span>}
-      </Button>
+      </div>
     )
   }
   if (board) {

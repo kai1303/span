@@ -1,0 +1,168 @@
+.infra {
+  min-width: 0;
+  gap: 16px;
+}
+.em .em-content:has(> .infra[data-topology]) {
+  height: 100%;
+  max-width: none;
+  padding: 0;
+}
+.infra[data-topology] {
+  height: 100%;
+  min-height: 460px;
+  gap: 0;
+}
+.infra[data-topology] .infra-tabs {
+  flex: none;
+  margin: 18px 24px 0;
+}
+.infra[data-topology] .kg-tools {
+  display: flex;
+  padding: 14px 24px 0;
+}
+.infra[data-topology] .kg-legend {
+  padding: 0;
+  min-width: 0;
+}
+@media (max-width: 840px) {
+  .infra[data-topology] .infra-tabs {
+    margin: 14px 14px 0;
+  }
+  .infra[data-topology] .kg-tools {
+    padding: 10px 14px 0;
+  }
+}
+.infra[data-topology] .infra-body {
+  flex: 1;
+  min-height: 0;
+  grid-template-rows: minmax(0, 1fr);
+}
+.infra-tabs {
+  max-width: 100%;
+  overflow: auto;
+  padding: 2px 0;
+}
+.infra-tabs > * {
+  min-width: max-content;
+}
+.infra-body,
+.infra-settings {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+}
+.infra-bar,
+.infra-summary {
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.infra-bar > div {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  max-width: 100%;
+}
+.infra-bar small,
+.infra-row small {
+  display: block;
+  font-size: 12px;
+  margin-top: 3px;
+}
+.infra-summary {
+  gap: 6px 20px;
+  color: var(--muted);
+  font-size: 12px;
+}
+.infra [data-warning='true'] {
+  color: var(--negative);
+}
+.infra .infra-row {
+  display: flex;
+  width: 100%;
+  max-width: 100%;
+  height: auto;
+  min-height: 42px;
+  text-align: left;
+  justify-content: flex-start;
+  gap: 10px;
+  padding: 10px 6px;
+  border-top: 1px solid var(--edge);
+  border-radius: 0;
+  white-space: normal;
+  font-size: 13px;
+  color: var(--secondary);
+  overflow-wrap: anywhere;
+}
+.infra .infra-row > div {
+  min-width: 0;
+}
+.infra .infra-row svg {
+  width: 15px;
+  height: 15px;
+  flex-shrink: 0;
+  color: var(--muted);
+}
+.infra .infra-row svg[data-warning='true'] {
+  color: var(--negative);
+}
+.infra button.infra-row:is(:hover, [aria-pressed='true']),
+.infra a.infra-row:hover {
+  background: var(--hover);
+  color: var(--text);
+}
+.infra-start {
+  display: grid;
+  justify-items: start;
+  gap: 10px;
+  padding-block: 24px;
+  max-width: 460px;
+}
+.infra-start p {
+  margin-bottom: 10px;
+}
+.infra-settings > .infra-bar {
+  padding: 10px 0;
+}
+.infra-map {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  height: clamp(440px, 66vh, 850px);
+  border: 1px solid var(--edge);
+  border-radius: 12px;
+  overflow: hidden;
+}
+.infra-graph {
+  position: relative;
+  min-width: 0;
+  min-height: 0;
+  overflow: auto;
+  padding: 14px;
+  overflow-wrap: anywhere;
+}
+.infra-find {
+  gap: 8px;
+  margin-bottom: 10px;
+}
+.infra-find .ds-search {
+  flex: 1;
+  min-width: 0;
+}
+.infra-find button[aria-pressed='true'] {
+  background: var(--hover);
+  color: var(--text);
+}
+@container (max-width: 600px) {
+  .infra-map {
+    height: clamp(340px, 60vh, 680px);
+  }
+  .infra-summary {
+    column-gap: 12px;
+  }
+  .infra-bar > * {
+    max-width: 100%;
+  }
+}
+
+.infra-bar h2 small {
+  display: inline;
+}

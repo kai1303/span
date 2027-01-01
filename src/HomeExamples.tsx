@@ -13,6 +13,8 @@ import {
 } from 'lucide-react'
 import {
   SankeyChart,
+  TrafficFlow,
+  type TrafficPins,
   sankeyLayout,
   AgendaRow,
   VerticalBarChart,
@@ -157,6 +159,7 @@ function Example({
   )
 }
 export function HomeExamples() {
+  const [trafficPins, pinRoute] = useState<TrafficPins>({})
   const [stages, setStages] = useState(3)
   const [branch, chooseBranch] = useState('')
   const [workload, setWorkload] = useState('Hours')
@@ -254,6 +257,21 @@ export function HomeExamples() {
             layout={stages === 4 ? extendedFlow : flow}
             selected={branch}
             onSelect={chooseBranch}
+          />
+        </Example>
+        <Example id="traffic-preview" title="Traffic flow" icon={<ChartColumn />} wide>
+          <TrafficFlow
+            label="Request flow"
+            routes={[
+              { steps: ['Web', 'Search', 'Cache', 'Success'], weight: 75 },
+              { steps: ['App', 'Search', 'Index', 'Success'], weight: 22 },
+              { steps: ['Web', 'Files', 'Store', 'Error'], weight: 3 },
+            ]}
+            headings={['Client', 'Service', 'Source', 'Result']}
+            order={[[], [], [], []]}
+            format={(n) => n + ' requests'}
+            pins={trafficPins}
+            onChange={pinRoute}
           />
         </Example>
         <Example

@@ -44,6 +44,27 @@
   width: 24px;
   height: 24px;
 }
-.ds-empty[data-empty='card'] > svg {
-  color: var(--accent-icon);
+.ds-empty > .ds-two-tone {
+  color: var(--nav-text);
+}
+
+.ds-loading {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  vertical-align: middle;
+}
+.ds-loading > span {
+  display: flex;
+}
+.ds-loading[data-block] {
+  display: flex;
+  grid-column: 1 / -1;
+  min-height: 32px;
+  color: var(--muted);
+}
+.ds-loading[data-block] svg {
+  width: 18px;
+  height: 18px;
 }

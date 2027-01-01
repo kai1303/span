@@ -1,3 +1,4 @@
+import { LoadingIndicator } from '../../design-system/primitives'
 import { useState } from 'react'
 import { motion } from 'motion/react'
 import { ArrowUpRight, Send, Copy } from 'lucide-react'
@@ -219,7 +220,7 @@ export function PublishDialog({ id, initial, close }: { id: string; initial?: Jo
     >
       <div className="pub-body">
         {(error || problem) && <div role="alert">{error || problem}</div>}
-        {!data && !error && <span role="status">Loading saved record…</span>}
+        {!data && !error && <LoadingIndicator block label="Loading saved record" />}
         {data && preview && (
           <motion.div {...reveal} className="pub-body">
             {options.length > 0 && (

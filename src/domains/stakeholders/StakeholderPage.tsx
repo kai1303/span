@@ -1,6 +1,6 @@
 import { useId, useMemo, useState } from 'react'
-import { Grid2X2, List, Plus, X } from 'lucide-react'
-import { Button, Select, Switcher, useViewMotion, EmptyState, SearchField } from '../../design-system'
+import { Plus, X } from 'lucide-react'
+import { Button, LayoutIcon, Select, Switcher, useViewMotion, EmptyState, SearchField } from '../../design-system'
 import type { SummaryProps } from '../contracts'
 import { ReviewTabs } from '../delivery/ReviewControls'
 import { engagementMap } from './domain'
@@ -71,7 +71,7 @@ export function StakeholderPage({ items, today, now, open, create }: SummaryProp
           value={layout}
           onChange={show}
           panelId={panelId}
-          icon={(name) => (name === 'Map' ? <Grid2X2 /> : <List />)}
+          icon={(name) => <LayoutIcon name={name} />}
         />
       </div>
       <div ref={surface} id={panelId} role="tabpanel" aria-label={layout}>

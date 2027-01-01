@@ -85,3 +85,51 @@ export function sampleFlow(items: RecordItem[], now: number, stored: Transitions
   }
   return { pulls, history }
 }
+
+export function sampleDevelopment(
+  items: RecordItem[],
+  now: number,
+): import('./developmentGraph').Development {
+  const { pulls } = sampleFlow(items, now, {})
+  const pull = pulls.find((p) => p.number === 101)
+  const release = items.find((r) => r.id === 'ops-release-1')
+  const result: import('./developmentGraph').Development = { pulls, now }
+  if (
+    !pull?.sha ||
+    !release?.deployment ||
+    release.deployment.outcome !== 'Deployed' ||
+    release.deployment.at > now
+  )
+    return result
+  const requirement = 'Trace payment captures'
+  const pr = 'span-example/payments#101'
+  const build = 'Payments build 101'
+  const run = 'Payments QA 101'
+  const artifact = 'payments-image-101'
+  result.examples = [
+    ['repository', 'span-example/payments', 'contains', 'component', 'Payment capture'],
+    ['component', 'Payment capture', 'exposes', 'api', 'Capture API'],
+    ['component', 'Payment capture', 'usesDatabase', 'database', 'Payments ledger'],
+    ['api', 'Capture API', 'runsOn', 'environment', 'Production'],
+    ['service', release.deployment.serviceId, 'comprisesMicroservice', 'microservice', 'Capture worker'],
+    ['microservice', 'Capture worker', 'publishesTo', 'queue', 'Capture events'],
+    ['microservice', 'Capture worker', 'usesCache', 'cache', 'Capture deduplication'],
+    ['container', 'payments/capture', 'runsService', 'microservice', 'Capture worker'],
+    ['pod', 'payments/capture-101', 'containsContainer', 'container', 'payments/capture'],
+    ['pod', 'payments/capture-101', 'scheduledOn', 'node', 'prod/worker-2'],
+    ['node', 'prod/worker-2', 'inVpc', 'vpc', 'Payments network'],
+    ['service', release.deployment.serviceId, 'serviceTarget', 'slo', 'Capture availability'],
+    ['slo', 'Capture availability', 'errorBudget', 'error budget', 'Capture monthly allowance'],
+    ['feature', 'Capture logging', 'satisfies', 'requirement', requirement],
+    ['pull request', pr, 'implements', 'requirement', requirement],
+    ['test case', 'Capture audit check', 'verifies', 'requirement', requirement],
+    ['test run', run, 'passedTest', 'test case', 'Capture audit check'],
+    ['test run', run, 'testsBuild', 'build', build],
+    ['pipeline', 'Payments CI', 'triggersBuild', 'build', build],
+    ['build', build, 'builtFrom', 'commit', pull.sha],
+    ['build', build, 'producesArtifact', 'artifact', artifact],
+    ['release', 'Payments ' + release.title, 'packagesArtifact', 'artifact', artifact],
+    ['deployment', release.id, 'rollsOut', 'release', 'Payments ' + release.title],
+  ]
+  return result
+}

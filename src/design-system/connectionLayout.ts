@@ -96,3 +96,13 @@ export function highlightedSteps(sources: readonly Input[], steps: readonly Step
       .map((step) => step.id),
   )
 }
+
+// Persist positions in canvas units so resizing the viewport never edits the layout.
+export type Coordinates = readonly [number, number]
+export function placedNode([x, y]: Coordinates) {
+  return { x: ((x + 71) * width) / 812, y: ((y + 31) * viewHeight) / 302, size: (142 * width) / 812 }
+}
+export function moveNode([x, y]: Coordinates, dx: number, dy: number): [number, number] {
+  const move = (v: number, d: number, max: number) => Math.max(0, Math.min(max, v + Math.round(d)))
+  return [move(x, dx, 670), move(y, dy, 240)]
+}

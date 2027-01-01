@@ -55,7 +55,7 @@
   text-decoration: none;
 }
 @media (prefers-reduced-motion: no-preference) {
-  .cp-mention {
+  .cp-mention:not(.cp-reference) {
     animation: cp-mention-in 140ms ease-out;
     transition:
       background-color 120ms,
@@ -85,11 +85,24 @@
   border-radius: 12px;
   font-size: 13px;
 }
+.dm .cp-mention-menu:has(.cp-mention-heading) {
+  max-height: clamp(90px, 100cqh - 165px, 288px);
+  overflow-y: auto;
+}
+.cp-mention-heading {
+  padding: 6px 9px 3px;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--overlay-muted);
+}
 .cp-mention-menu .ds-menu-row small {
   color: var(--overlay-muted);
   max-width: 38%;
   flex-shrink: 0;
 }
-.cp-mention-menu .ds-menu-row svg {
+.cp-mention-menu .ds-menu-row > svg {
   color: var(--overlay-muted);
+}
+.cp-mention-menu .ds-menu-row > .ds-two-tone {
+  color: var(--nav-text);
 }

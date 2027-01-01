@@ -1,20 +1,30 @@
-import { useId, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
+import {
+  useEffectEvent,
+  useId,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type CSSProperties,
+  type ReactNode,
+} from 'react'
 import { AnimatePresence, motion } from 'motion/react'
 import { Maximize2, Minimize2, Minus, Upload, X } from 'lucide-react'
 import { Tooltip } from '../primitives'
 import { useControlMotion } from '../motion'
 import { ResizeHandles } from './ResizeHandles'
 import { fileDropHandlers } from './attachments'
-import { initialSize } from './size'
+import { initialSize, minimum } from './size'
 import './corner.css'
 
 export type CornerMode = 'closed' | 'minimized' | 'open' | 'full'
 export type CornerPopoverProps = {
   title: string
+  heading?: ReactNode
   noun?: string
   trigger: ReactNode
   triggerStatus?: string
   mode: CornerMode
+  dismissOnOutsideClick?: boolean
   onChange: (mode: CornerMode) => void
   onFiles?: (files: FileList) => void
   trailing?: ReactNode
@@ -23,10 +33,12 @@ export type CornerPopoverProps = {
 
 export function CornerPopover({
   title,
+  heading,
   noun = 'panel',
   trigger,
   triggerStatus,
   mode,
+  dismissOnOutsideClick,
   onChange,
   onFiles,
   trailing,
@@ -37,6 +49,7 @@ export function CornerPopover({
   const ref = useRef<HTMLDivElement>(null)
   const [dragging, setDragging] = useState(false)
   const [size, setSize] = useState(initialSize)
+  const [autoHeight, setAutoHeight] = useState(true)
   const { interactive, transition, reduced } = useControlMotion()
   const full = mode === 'full'
   const open = mode === 'open' || full
@@ -45,10 +58,24 @@ export function CornerPopover({
   const dimensions = {
     '--cp-width': size.width + 'px',
     '--cp-height': size.height + 'px',
+    '--cp-min-height': minimum.height + 'px',
   } as CSSProperties
 
   const lift = reduced ? {} : { y: -1, scale: 1.04 }
   const collapsed = { opacity: 0, y: full ? 0 : 10, scale: full ? 0.985 : 0.94 }
+
+  const dismiss = useEffectEvent((event: MouseEvent) => {
+    const target = event.target
+    if (!(target instanceof Element) || ref.current?.contains(target)) return
+    if (target.closest('.cp-dock, .cp-quote-action, dialog[open]')) return
+    onChange('minimized')
+  })
+  useLayoutEffect(() => {
+    if (!dismissOnOutsideClick || mode !== 'open') return
+    // Capture before graph controls handle the same click, including a switch to another session.
+    document.addEventListener('click', dismiss, true)
+    return () => document.removeEventListener('click', dismiss, true)
+  }, [dismissOnOutsideClick, mode])
 
   // Let AnimatePresence remove the native popover after the exit finishes.
   // Return focus immediately and ignore input while the panel is leaving.
@@ -63,10 +90,11 @@ export function CornerPopover({
     const first = panel.querySelector<HTMLElement>('[data-initial]') ?? panel
     first.focus({ preventScroll: true })
     return () => {
+      const restore = !dismissOnOutsideClick || panel.contains(document.activeElement)
       panel.inert = true
-      launcher.current?.focus({ preventScroll: true })
+      if (restore) launcher.current?.focus({ preventScroll: true })
     }
-  }, [open])
+  }, [open, dismissOnOutsideClick])
 
   return (
     <>
@@ -105,6 +133,7 @@ export function CornerPopover({
             tabIndex={-1}
             aria-label={title}
             data-full={full}
+            data-auto-height={autoHeight || undefined}
             style={dimensions}
             initial={reduced ? false : collapsed}
             animate={{ opacity: 1, y: 0, scale: 1, '--cp-expand': full ? 1 : 0 }}
@@ -126,9 +155,18 @@ export function CornerPopover({
               onChange(full ? 'open' : 'minimized')
             }}
           >
-            {!full && <ResizeHandles size={size} change={setSize} />}
+            {!full && (
+              <ResizeHandles
+                panel={ref}
+                size={size}
+                change={(value, edge) => {
+                  if (edge !== 'left') setAutoHeight(!edge)
+                  setSize(value)
+                }}
+              />
+            )}
             <div className="line cp-head">
-              <span className="clip">{title}</span>
+              {heading ?? <span className="clip">{title}</span>}
               <Tooltip
                 variant="quiet"
                 {...interactive}

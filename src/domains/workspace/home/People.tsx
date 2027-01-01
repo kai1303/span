@@ -1,5 +1,4 @@
 import { useRecordRows } from '../../../collections/useRecordRows'
-import { Users } from 'lucide-react'
 import { Button } from '../../../design-system/primitives'
 import type { SummaryProps } from '../../contracts'
 import { prepareConversation } from '../../people/domain'
@@ -16,7 +15,7 @@ export function People({ items, open, go, create, today, now }: SummaryProps & {
   return (
     <Panel
       title="Team & 1:1s"
-      icon={Users}
+      icon="team"
       count={team.length}
       action="Add team member"
       empty="No team members yet."

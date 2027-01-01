@@ -5,6 +5,7 @@ import {
   messageState,
   readMessage,
   insertMention,
+  removeReference,
   mentionQuery,
   matchingMentions,
 } from '../src/design-system/corner/mentions.ts'
@@ -23,6 +24,19 @@ test('mentions use the caret and ignore literal emails', () => {
   assert.equal(changed.selection.from, 6)
   assert.equal(mentionQuery(changed), undefined)
   assert.equal(changed.doc.child(1).nodeSize, 1)
+})
+test('ticket pills keep the @ reference and delete with their separator in either direction', () => {
+  const state = messageState({ text: 'Fix @eng' })
+  const chosen = state.apply(insertMention(state, { ...task, reference: 'ticket' }, mentionQuery(state)))
+  const draft = readMessage(chosen.doc)
+  assert.equal(draft.text, 'Fix @ENG-5 ')
+  assert.equal(draft.parts[1].reference, 'ticket')
+  assert.ok(messageState(draft).doc.eq(chosen.doc))
+  assert.equal(chosen.apply(removeReference(chosen, true)).doc.textContent, 'Fix ')
+  const before = chosen.apply(chosen.tr.setSelection(TextSelection.create(chosen.doc, 4)))
+  assert.equal(before.apply(removeReference(before, false)).doc.textContent, 'Fix ')
+  assert.equal(removeReference(state, true), undefined)
+  assert.equal(removeReference(state.apply(insertMention(state, person)), true), undefined)
 })
 test('filter by label, title and ID', () => {
   assert.deepEqual(matchingMentions([task, person], 'che Ma'), [person])

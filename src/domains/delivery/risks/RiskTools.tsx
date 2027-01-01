@@ -1,4 +1,4 @@
-import { Network, X } from 'lucide-react'
+import { X } from 'lucide-react'
 import { Button, LayoutIcon, type MenuOption, Select, Switcher, SearchField } from '../../../design-system'
 import { stages, type RecordItem } from '../../../workspace'
 import { exposure } from '../policy'
@@ -91,7 +91,7 @@ export function RiskTools({ filters, update, layout, show, panelId, result, rows
           value={layout}
           onChange={show}
           panelId={panelId}
-          icon={(name) => (name === 'Dependency map' ? <Network /> : <LayoutIcon name={name} />)}
+          icon={(name) => <LayoutIcon name={name} />}
         />
       </div>
     </>

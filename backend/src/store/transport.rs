@@ -10,6 +10,18 @@ use std::{fs, time::Duration};
 #[derive(Clone)]
 pub(super) struct ClickHouse(Client);
 
+#[cfg(test)]
+impl super::Store {
+    // Request validation tests do not need credentials or a database connection.
+    pub(crate) fn disconnected(role: super::Role) -> Self {
+        Self {
+            role,
+            client: ClickHouse(Client::new()),
+            database: "workspace_test_dispatch".into(),
+        }
+    }
+}
+
 impl ClickHouse {
     pub(super) fn local() -> Outcome<Self> {
         let path = std::env::home_dir()

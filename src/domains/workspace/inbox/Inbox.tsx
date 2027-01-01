@@ -1,6 +1,8 @@
 import { useReadingView } from '../../../readingView'
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
-import { ArrowLeft, Clock3, Inbox as Tray, Mail, MailOpen, Maximize2, Pencil, Trash2, X } from 'lucide-react'
+import { TwoToneIcon } from '../../../design-system/TwoToneIcon'
+import { workspaceGlyphs } from '../../../design-system/workspaceGlyphs'
+import { ArrowLeft, Clock3, Mail, MailOpen, Maximize2, Pencil, Trash2, X } from 'lucide-react'
 import { motion } from 'motion/react'
 import { Button, Dropdown, Panel, SearchField, Switcher, Tooltip } from '../../../design-system/primitives'
 import { useControlMotion } from '../../../design-system/motion'
@@ -174,6 +176,7 @@ export function Inbox({
         {searching && (
           <div className="line ib-search">
             <SearchField
+              icon={<TwoToneIcon {...workspaceGlyphs.search} size={16} />}
               ref={searchBox}
               autoFocus
               label="Search inbox"
@@ -294,12 +297,12 @@ export function Inbox({
           </motion.div>
         ) : (
           <div className="ib-blank">
-            <Tray strokeWidth={1} />
+            <TwoToneIcon {...workspaceGlyphs.inbox} size={64} />
             <span>No notification selected</span>
           </div>
         )}
       </div>
-      <div className="ib-bell">{bell}</div>
+      <div className="topbar ib-bell">{bell}</div>
     </div>
   )
 }

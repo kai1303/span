@@ -1,18 +1,9 @@
 import { JourneyList } from './JourneyList'
 import { useContext, useMemo, useState } from 'react'
-import {
-  ArrowUpRight,
-  CalendarClock,
-  ChevronDown,
-  ChevronRight,
-  CircleAlert,
-  MapPinned,
-  Tag,
-  Timer,
-  Bug,
-  Sparkles,
-} from 'lucide-react'
+import { ArrowUpRight, ChevronDown, ChevronRight, Sparkles } from 'lucide-react'
 import { Button, Panel } from '../../design-system/primitives'
+import { TwoToneIcon } from '../../design-system/TwoToneIcon'
+import { workspaceGlyphs } from '../../design-system/workspaceGlyphs'
 import type { SummaryProps } from '../contracts'
 import { Drilldown, useDrilldown } from './Drilldown'
 import { MoveSession, moveKey } from './moveSession'
@@ -24,19 +15,19 @@ import { insightView } from './view'
 import './moves.css'
 
 const icons = {
-  blocked: CircleAlert,
-  pickup: Timer,
-  aging: CalendarClock,
-  slowReview: Timer,
-  rework: Bug,
-  release: CalendarClock,
-  alignment: MapPinned,
-  risks: CircleAlert,
-  overdue: CalendarClock,
-  deadlines: CalendarClock,
-  timing: Timer,
-  fixes: Bug,
-  labels: Tag,
+  blocked: workspaceGlyphs.risks,
+  pickup: workspaceGlyphs.time,
+  aging: workspaceGlyphs.calendar,
+  slowReview: workspaceGlyphs.time,
+  rework: workspaceGlyphs.bug,
+  release: workspaceGlyphs.calendar,
+  alignment: workspaceGlyphs.roadmap,
+  risks: workspaceGlyphs.risks,
+  overdue: workspaceGlyphs.calendar,
+  deadlines: workspaceGlyphs.calendar,
+  timing: workspaceGlyphs.time,
+  fixes: workspaceGlyphs.bug,
+  labels: workspaceGlyphs.tag,
 }
 
 export function HomeMoves(view: SummaryProps) {
@@ -70,6 +61,7 @@ export function NextMoves({
   return (
     <Panel className="pane ins-panel im-moves" aria-label="Next Moves" data-compact={compact}>
       <div className="line ins-head">
+        {compact && <TwoToneIcon {...workspaceGlyphs.insights} />}
         <h2>Next Moves</h2>
         {hidden > 0 && (
           <Button variant="quiet" onClick={() => session.restore(moves.map(moveKey))}>
@@ -100,7 +92,6 @@ export function NextMoves({
         <small>{hidden ? 'Dismissed for this session.' : 'No actions suggested for this selection.'}</small>
       )}
       {shown.map((m) => {
-        const Icon = icons[m.id]
         const expanded = selection === m.id
         return (
           <div className="im-move" key={m.id}>
@@ -109,7 +100,7 @@ export function NextMoves({
               aria-expanded={expanded}
               onClick={() => (expanded ? close() : select(m.id))}
             >
-              <Icon aria-hidden data-kind={m.id} />
+              <TwoToneIcon {...icons[m.id]} size="auto" data-kind={m.id} />
               <strong>{m.title}</strong>
               <small>
                 {m.summary ??

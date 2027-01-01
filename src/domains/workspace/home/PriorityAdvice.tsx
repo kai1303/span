@@ -1,5 +1,6 @@
+import { TwoToneIcon } from '../../../design-system/TwoToneIcon'
+import { workspaceGlyphs } from '../../../design-system/workspaceGlyphs'
 import { useContext, type ReactNode } from 'react'
-import { Sparkles } from 'lucide-react'
 import { Button } from '../../../design-system/primitives'
 import type { SummaryProps } from '../../contracts'
 import { followUp } from '../../insights/moveRules'
@@ -46,7 +47,7 @@ export function PriorityAdvice({ advice, create, selected, steps, children }: Pr
         <div className="recommendation">
           <div>
             <span className="line">
-              <Sparkles /> Suggested action
+              <TwoToneIcon {...workspaceGlyphs.briefing} size="auto" /> Suggested action
             </span>
             <small>{move.reason}</small>
             <p>{move.action}</p>

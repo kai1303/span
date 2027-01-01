@@ -1,4 +1,6 @@
-import { CheckSquare, Plus } from 'lucide-react'
+import { TwoToneIcon } from '../../design-system/TwoToneIcon'
+import { workspaceGlyphs } from '../../design-system/workspaceGlyphs'
+import { Plus } from 'lucide-react'
 import { Button, Checkbox, Panel } from '../../design-system/primitives'
 import { shortDate } from '../../collections/labels'
 import { useRecordRows } from '../../collections/useRecordRows'
@@ -18,7 +20,7 @@ export function FollowUps({ actions, add, today, open, drafts }: Props) {
     <Panel className="oo-section" data-record-group>
       <div className="line">
         <h2 className="line">
-          <CheckSquare />
+          <TwoToneIcon {...workspaceGlyphs.tasks} size="auto" />
           Outstanding follow-ups <small>{actions.length}</small>
         </h2>
         {add && (

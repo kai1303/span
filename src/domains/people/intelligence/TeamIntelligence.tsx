@@ -1,3 +1,4 @@
+import { LoadingIndicator } from '../../../design-system/primitives'
 import { useMemo, useState } from 'react'
 import { Network3D } from '../../../design-system/spatial'
 import {
@@ -104,7 +105,7 @@ export function TeamIntelligence(view: SummaryProps) {
       <Panel className="pane pi-card">
         <div className="line pi-tools">
           <h2>GitHub coverage</h2>
-          <small>{status}</small>
+          {status ? <small>{status}</small> : <LoadingIndicator label="Loading GitHub" />}
           {!example && (
             <Button variant="quiet" className="end" onClick={() => go('integrations')}>
               Integrations

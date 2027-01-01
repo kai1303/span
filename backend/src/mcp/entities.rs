@@ -150,31 +150,35 @@ pub fn neighbors(snapshot: &Snapshot, visible: &BTreeSet<&str>, id: &str) -> Val
             let key = other["id"].as_str().unwrap();
             links.push(json!({"from":from,"relation":relation,"to":to,"neighbor":{"kind":kind,"id":key,"href":format!("#/{path}/{key}"),"title":other["title"].as_str().unwrap_or_default().chars().take(120).collect::<String>()}}))
         };
-        link("inProject", &r["projectId"]);
-        link("supports", &r["objectiveId"]);
-        link("ownedBy", &r["owner"]);
-        link(
-            if r["kind"] == "risk" && r["category"] == "Dependency" {
-                "dependsOn"
-            } else {
-                "sourcedFrom"
-            },
-            &r["sourceId"],
-        );
-        for p in r["people"].as_array().into_iter().flatten() {
-            link("hasParticipant", p)
-        }
-        for dep in r["service"]["dependencies"]
-            .as_array()
-            .into_iter()
-            .flatten()
-        {
-            link("dependsOn", dep)
-        }
-        link("deployedTo", &r["deployment"]["serviceId"]);
-        link("fixes", &r["deployment"]["fixes"]);
-        link("affects", &r["incident"]["serviceId"]);
-        link("causedBy", &r["incident"]["causedBy"]);
+        relations(r, &mut link);
     }
     json!({"links":links,"total":seen.len(),"partial":seen.len()>links.len()})
+}
+
+pub(super) fn relations(r: &Value, mut link: impl FnMut(&'static str, &Value)) {
+    link("inProject", &r["projectId"]);
+    link("supports", &r["objectiveId"]);
+    link("ownedBy", &r["owner"]);
+    link(
+        if r["kind"] == "risk" && r["category"] == "Dependency" {
+            "dependsOn"
+        } else {
+            "sourcedFrom"
+        },
+        &r["sourceId"],
+    );
+    for p in r["people"].as_array().into_iter().flatten() {
+        link("hasParticipant", p)
+    }
+    for dep in r["service"]["dependencies"]
+        .as_array()
+        .into_iter()
+        .flatten()
+    {
+        link("dependsOn", dep)
+    }
+    link("deployedTo", &r["deployment"]["serviceId"]);
+    link("fixes", &r["deployment"]["fixes"]);
+    link("affects", &r["incident"]["serviceId"]);
+    link("causedBy", &r["incident"]["causedBy"]);
 }

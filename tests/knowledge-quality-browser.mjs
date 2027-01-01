@@ -46,6 +46,14 @@ try {
   let version = 1,
     check
   await page.route('**/api/**', (r) => {
+    // Graph can warm the local search index before the first tab change.
+    if (
+      r.request().url().endsWith('/search') &&
+      r.request().method() === 'POST' &&
+      r.request().postDataJSON().prepare === true
+    ) {
+      return r.fulfill({ json: { revision: 1 } })
+    }
     if (r.request().url().endsWith('/knowledge/runs') && r.request().method() === 'POST') {
       check = r.request().postDataJSON()
       knowledge.gaps = knowledge.gaps.filter((g) => g.kind !== 'dependency')
@@ -62,17 +70,33 @@ try {
   const tab = (name) => page.getByRole('tab', { name, exact: true })
   const quality = page.getByRole('region', { name: 'Knowledge quality' })
   await tab('Quality').waitFor()
+  const views = page.getByRole('tablist', { name: 'Knowledge view' })
+  const icons = views.locator('[role="tab"] > .ds-two-tone')
+  await expect(icons).toHaveCount(5)
+  await expect(tab('Review 3')).toBeVisible()
   for (const width of [320, 390, 580, 944, 1366]) {
     await page.setViewportSize({ width, height: 844 })
     await expect(tab('Quality')).toBeVisible()
+    assert.equal(await views.locator('.ds-two-tone:visible').count(), 5, 'hidden view icon at ' + width)
+    assert.ok(
+      await views
+        .locator('.ds-segment-label')
+        .evaluateAll((labels) => labels.every((el) => el.scrollWidth <= el.clientWidth)),
+      'clipped view label at ' + width,
+    )
     assert.equal(
       Math.round((await tab('Graph').boundingBox()).y),
       Math.round((await tab('Quality').boundingBox()).y),
       'tabs wrapped at ' + width,
     )
   }
-  await tab('Quality').click()
+  await tab('Ontology').click()
+  await expect(page.locator('.ko .kg-row > .ds-two-tone').first()).toBeVisible()
+  await tab('Graph').press('End')
+  await expect(tab('Quality')).toBeFocused()
+  await expect(tab('Quality')).toHaveAttribute('aria-selected', 'true')
   await expect(quality.locator('article')).toHaveCount(6)
+  await expect(quality.locator('article .kg-row > .ds-two-tone')).toHaveCount(6)
   await quality.locator('article').first().getByRole('button', { expanded: false }).click()
   const review = quality.getByRole('button', { name: 'Review link' })
   await expect(review).toHaveCount(2)
@@ -130,6 +154,7 @@ try {
   }
   await quality.getByRole('button', { name: 'Refresh knowledge' }).click()
   await quality.getByRole('button', { name: /Knowledge gaps · 4/ }).click()
+  await expect(quality.locator('.kq-heading > .ds-two-tone')).toBeVisible()
   await expect(quality).toContainText('Waiting for Slack and Google Meet')
   await expect(quality).toContainText('Automatic checks on')
   for (const width of [1366, 944, 390, 320]) {

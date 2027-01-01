@@ -1,0 +1,94 @@
+.blogs,
+.blog-reader {
+  overflow: clip;
+}
+.blog-reader {
+  container-type: inline-size;
+}
+.blog-reading {
+  display: flex;
+  overflow: clip;
+  flex: 1;
+  min-height: 0;
+}
+/* Keep the article in its final column while its headings are loading. */
+.blog-rail {
+  display: none;
+  width: 244px;
+  flex: none;
+  margin: 40px 30px 36px 0;
+}
+.blog-contents {
+  height: 100%;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+}
+.blog-contents h2,
+.blog-contents-menu h2 {
+  color: var(--secondary);
+  font-weight: 550;
+  font-size: 13px;
+  line-height: 1.6;
+  margin-bottom: 12px;
+}
+.blog-section {
+  position: relative;
+  display: block;
+  width: 100%;
+  padding: 6px 10px;
+  border-left: 2px solid var(--edge);
+  text-align: left;
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--muted);
+  overflow-wrap: anywhere;
+  outline-offset: -2px;
+}
+.blog-section:is(:hover, :focus-visible) {
+  color: var(--text);
+  background: var(--subtle);
+}
+.blog-section[aria-current] {
+  color: var(--text);
+  font-weight: 520;
+}
+.blog-contents-menu .blog-section[aria-current] {
+  border-color: var(--link);
+}
+.blog-section-marker {
+  position: absolute;
+  inset: 0 auto 0 -2px;
+  width: 2px;
+  background: var(--link);
+}
+.dm .blog-contents-menu {
+  max-height: min(500px, 65dvh);
+}
+/* Decide whether the outline fits before the 224px sidebar slides away. */
+@media (min-width: 1224px) {
+  .blog-reader[data-transitioning] .blog-rail {
+    display: block;
+    margin-right: calc(30px - 274px * var(--reader-progress));
+    opacity: calc(1 - var(--reader-progress));
+    pointer-events: none;
+  }
+  .blog-reader[data-transitioning] .blog-contents-trigger {
+    opacity: var(--reader-progress);
+  }
+  .blog-reader:not([data-focus]) .blog-rail {
+    display: block;
+  }
+  .blog-reader:not([data-focus]) .blog-contents-trigger {
+    display: none;
+  }
+  .blog-reading .blog-scroll {
+    padding-inline: 38px;
+    scrollbar-gutter: stable;
+  }
+}
+@container (max-width: 430px) {
+  .blog-contents-trigger span {
+    display: none;
+  }
+}

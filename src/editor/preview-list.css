@@ -11,6 +11,9 @@
 .preview-list :is(small, svg) {
   color: var(--muted);
 }
+.preview-list .ds-two-tone {
+  color: var(--nav-text);
+}
 .preview-list svg {
   width: 14px;
   height: 14px;

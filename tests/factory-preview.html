@@ -1,0 +1,94 @@
+<!doctype html><meta charset="utf-8" /><title>Release checklist</title>
+<style>
+  * {
+    box-sizing: border-box;
+  }
+  body {
+    background: #121316;
+    color: #f5f5f5;
+    font: 18px -apple-system;
+    padding: 10vh 20vw;
+  }
+  main {
+    margin: auto;
+    max-width: 760px;
+  }
+  small {
+    color: #9da2ad;
+    letter-spacing: 2px;
+  }
+  h1 {
+    font-size: 40px;
+    letter-spacing: -1.5px;
+  }
+  form {
+    display: flex;
+    gap: 12px;
+    margin: 40px 0 24px;
+  }
+  button,
+  input {
+    background: #22252c;
+    border: 1px solid #424750;
+    padding: 15px;
+    border-radius: 12px;
+    color: inherit;
+    font: inherit;
+  }
+  input {
+    flex: 1;
+  }
+  button {
+    background: #b7d3ff;
+    color: #101825;
+    font-weight: 600;
+    padding: 14px 25px;
+  }
+  label {
+    display: block;
+    border-bottom: 1px solid #272a31;
+    padding: 20px 0;
+  }
+  input[type='checkbox'] {
+    accent-color: #9cdfca;
+    width: 18px;
+    height: 18px;
+    margin-right: 16px;
+  }
+  label:has(:checked) {
+    text-decoration: line-through;
+    color: #969ea9;
+  }
+  output {
+    display: block;
+    color: #9cdfca;
+    margin: 20px 0;
+  }
+</style>
+<main>
+  <small>SPAN &nbsp; / &nbsp; TEST PROJECT</small>
+  <h1>Release checklist</h1>
+  <form>
+    <input required id="task" placeholder="Add a task" autocomplete="off" /><button>Add task</button>
+  </form>
+  <div id="list"></div>
+  <output>0 of 0 complete</output>
+</main>
+<script>
+  function update() {
+    document.querySelector('output').textContent =
+      document.querySelectorAll(':checked').length + ' of ' + list.children.length + ' complete'
+  }
+  document.querySelector('form').onsubmit = (e) => {
+    e.preventDefault()
+    if (!task.value.trim()) return
+    let label = document.createElement('label'),
+      box = document.createElement('input')
+    box.type = 'checkbox'
+    box.onchange = update
+    label.append(box, task.value.trim())
+    list.append(label)
+    task.value = ''
+    update()
+  }
+</script>

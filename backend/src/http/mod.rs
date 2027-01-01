@@ -4,8 +4,15 @@ mod apps;
 mod assessments;
 #[cfg(test)]
 mod automation_tests;
+mod blogs;
+mod chats;
+mod code;
+mod factory;
+mod factory_review;
 mod github;
 mod grants;
+mod impact;
+mod infra;
 mod integrations;
 #[cfg(test)]
 mod knowledge_tests;
@@ -13,6 +20,8 @@ mod list;
 mod outbound;
 mod request;
 mod resource;
+#[cfg(test)]
+mod routing_tests;
 mod search;
 #[cfg(test)]
 mod tests;
@@ -47,15 +56,49 @@ struct Api {
 
 pub fn router(store: Store, contributor: Store) -> Router {
     use axum::routing::any;
-    let ic = any(handle).with_state(services(contributor));
+    let search = crate::search::Search::default();
+    let projections = crate::mcp::Projections::default();
+    let reader = crate::sync::blogs::Service::start(contributor.clone());
+    let member = services(contributor);
+    let manager = services(store);
+    let factories = crate::factory::Factories::default();
+    for (api, personal, example) in [
+        (&member, "ic", "ic-example"),
+        (&manager, "personal", "example"),
+    ] {
+        let factory = factories.get(api.store.role);
+        let runtime = api.factory_runtime();
+        tokio::spawn(async move {
+            factory.restart(&runtime).await;
+        });
+        for (space, name) in [(Space::Personal, personal), (Space::Example, example)] {
+            search::follow(api, space, name, search.clone(), projections.clone());
+            let store = api.store.clone();
+            let snapshots = api.snapshots.clone();
+            tokio::spawn(async move {
+                let _ = snapshots.load(&store, space).await;
+            });
+        }
+    }
+    let ic = any(handle).with_state(member);
+    let monitor = crate::sync::infra::connection::Connection::start(
+        manager.store.clone(),
+        manager.snapshots.clone(),
+        manager.writer.clone(),
+    );
     Router::new()
         .route("/api/v1/workspaces/ic", ic.clone())
         .route("/api/v1/workspaces/ic/{*resource}", ic.clone())
         .route("/api/v1/workspaces/ic-example", ic.clone())
         .route("/api/v1/workspaces/ic-example/{*resource}", ic)
         .fallback(handle)
-        .with_state(services(store))
-        .layer(axum::Extension(crate::search::Search::default()))
+        .with_state(manager)
+        .layer(axum::Extension(reader))
+        .layer(axum::Extension(factories))
+        .layer(axum::Extension(crate::code::Indexes::default()))
+        .layer(axum::Extension(monitor))
+        .layer(axum::Extension(projections))
+        .layer(axum::Extension(search))
 }
 
 fn services(store: Store) -> Api {
@@ -98,10 +141,52 @@ async fn dispatch(api: &Api, request: Request, uri: &axum::http::Uri) -> Outcome
         (Role::Manager, "example") | (Role::Contributor, "ic-example") => Space::Example,
         _ => return Err(Problem(404, "Unknown workspace.".into())),
     };
+    if let Some(tail) = path
+        .strip_prefix("/agent-chats")
+        .filter(|s| s.is_empty() || s.starts_with('/'))
+    {
+        return chats::execute(api, space, tail, request).await;
+    }
+    if api.store.role == Role::Contributor {
+        if let Some(tail) = path
+            .strip_prefix("/tech-blogs")
+            .filter(|s| space == Space::Personal && (s.is_empty() || s.starts_with('/')))
+        {
+            return blogs::execute(api, tail, request).await;
+        }
+        if let Some(tail) = path
+            .strip_prefix("/impact-entries")
+            .filter(|s| s.is_empty() || s.starts_with('/'))
+        {
+            return impact::execute(api, space, tail, request).await;
+        }
+    }
+    if path == "/search/mcp" {
+        return search::mcp(api, space, name, request).await;
+    }
     if path == "/search" {
         return search::execute(api, space, name, request).await;
     }
     if space == Space::Personal {
+        if let Some((id, resource)) = path
+            .strip_prefix("/integrations/repositories/")
+            .and_then(|v| v.split_once('/'))
+            .filter(|(_, r)| *r == "code" || r.starts_with("code/"))
+        {
+            return code::execute(api, id, resource, request).await;
+        }
+        if matches!(
+            path,
+            "/integrations/repositories" | "/integrations/repositories/graph"
+        ) {
+            return factory::execute(api, path, request).await;
+        }
+        if let Some(tail) = path
+            .strip_prefix("/factory")
+            .filter(|s| s.is_empty() || s.starts_with('/'))
+        {
+            return factory::execute(api, tail, request).await;
+        }
         if let Some(path) = path
             .strip_prefix("/assessment-requests/")
             .filter(|_| name == "personal")
@@ -114,6 +199,26 @@ async fn dispatch(api: &Api, request: Request, uri: &axum::http::Uri) -> Outcome
         {
             return grants::execute(api, id, request).await;
         }
+        if name == "personal" && path == "/infrastructure/setup" {
+            return infra::execute(api, request).await;
+        }
+        if name == "personal" && path == "/infrastructure" {
+            if request.method() != "GET" {
+                return Ok(
+                    (StatusCode::METHOD_NOT_ALLOWED, [(header::ALLOW, "GET")]).into_response()
+                );
+            }
+            if uri.query().is_some() {
+                return Err(Problem::invalid(
+                    "Infrastructure snapshots do not accept filters.",
+                ));
+            }
+            let monitor = request
+                .extensions()
+                .get::<crate::sync::infra::connection::Connection>()
+                .ok_or(Problem(503, "Monitor unavailable.".into()))?;
+            return Ok(Json(monitor.monitor.snapshot().await).into_response());
+        }
         if path == "/action-outcomes" {
             if request.method() != "GET" {
                 return Ok(
@@ -125,11 +230,55 @@ async fn dispatch(api: &Api, request: Request, uri: &axum::http::Uri) -> Outcome
             }
             return Ok(Json(crate::outcomes::status(&api.store).await?).into_response());
         }
+        if let Some(id) = path
+            .strip_prefix("/agents/")
+            .and_then(|s| s.strip_suffix("/models"))
+        {
+            if request.method() != "GET" {
+                return Err(Problem(405, "Expected GET.".into()));
+            }
+            if uri.query().is_some() {
+                return Err(Problem::invalid("Models do not accept query parameters."));
+            }
+            let agent = serde_json::from_value(serde_json::Value::String(id.to_owned()))
+                .map_err(|_| Problem(404, "Unknown agent.".into()))?;
+            let models = crate::agent_models::catalog(agent)
+                .map_err(|reason| Problem(503, reason.into()))?;
+            let status = if models.is_some() {
+                StatusCode::OK
+            } else {
+                StatusCode::ACCEPTED
+            };
+            return Ok(
+                (status, [(header::CACHE_CONTROL, "no-store")], Json(models)).into_response(),
+            );
+        }
+        if let Some(id) = path
+            .strip_prefix("/agents/")
+            .and_then(|s| s.strip_suffix("/skills"))
+        {
+            if request.method() != "GET" {
+                return Err(Problem(405, "Expected GET.".into()));
+            }
+            if uri.query().is_some() {
+                return Err(Problem::invalid("Skills do not accept query parameters."));
+            }
+            let agent = serde_json::from_value(serde_json::Value::String(id.to_owned()))
+                .map_err(|_| Problem(404, "Unknown agent.".into()))?;
+            let skills = crate::agent_skills::catalog(agent)
+                .await
+                .map_err(|reason| Problem(503, reason.into()))?;
+            return Ok(([(header::CACHE_CONTROL, "no-store")], Json(skills)).into_response());
+        }
         if path == "/agents" {
             if request.method() != "GET" || uri.query().is_some() {
                 return Err(Problem::invalid("Expected a GET for local agents."));
             }
-            return Ok(Json(crate::agents::Agent::catalog()).into_response());
+            return Ok((
+                [(header::CACHE_CONTROL, "no-store")],
+                Json(crate::agent_connections::catalog().await),
+            )
+                .into_response());
         }
         if let Some(path) = path.strip_prefix("/ai-sync") {
             return ai::execute(api, path, request).await;
@@ -157,7 +306,9 @@ async fn dispatch(api: &Api, request: Request, uri: &axum::http::Uri) -> Outcome
         return Ok(response);
     }
     if matches!(resource, Resource::Answers) {
-        return answers::create(request, api.store.role, space).await;
+        let mut request = request;
+        request.extensions_mut().insert(api.factory_runtime());
+        return answers::create(request, api.store.clone(), space).await;
     }
     if request.method() == "GET" {
         read(api, space, resource, request).await
@@ -176,6 +327,16 @@ async fn read(
     let rows = &snapshot.data.items;
     let tag = format!("\"{}\"", snapshot.revision);
     let mut response = match resource {
+        Resource::WorkspaceActivity => {
+            let offset = list::activity_offset(request.uri())?;
+            let mut entries = api
+                .store
+                .workspace_activity(space, snapshot.revision, offset)
+                .await?;
+            let more = entries.len() > crate::domain::activity::LIMIT;
+            entries.truncate(crate::domain::activity::LIMIT);
+            Json(json!({"entries": entries, "more": more})).into_response()
+        }
         Resource::OwnershipChanges => {
             if request.uri().query().is_some() {
                 return Err(Problem::invalid("Ownership changes do not accept filters."));

@@ -27,7 +27,7 @@ pub(super) struct Knowledge {
     extraction_version: u8,
     claims: Vec<Claim>,
     #[serde(default)]
-    ontology: Ontology,
+    pub(super) ontology: Ontology,
     #[serde(default)]
     automatic: bool,
     #[serde(default)]
@@ -137,11 +137,11 @@ impl Knowledge {
     async fn extract(&mut self, store: &Store) -> super::Result<Value> {
         let plan = self.selection.as_ref().ok_or(STORAGE)?;
         // Existing selections need one pass over unchanged excerpts after
-        // introducing aliases and dated facts. Preserve all review decisions.
-        const VERSION: u8 = 2;
-        if self.extraction_version < VERSION {
+        // upgrading the EM schema. Preserve IC cursors and all review decisions.
+        let version = if self.ontology.contributor { 3 } else { 4 };
+        if self.extraction_version < version {
             self.cursor.clear();
-            self.extraction_version = VERSION;
+            self.extraction_version = version;
         }
         let rows = collect(store, plan, Some(&self.cursor), true, None).await?;
         let current: HashSet<_> = rows.iter().map(|(_, r)| r.detail.clone()).collect();
@@ -574,6 +574,73 @@ async fn background_knowledge_refresh() {
 }
 
 #[tokio::test]
+#[ignore = "isolated ClickHouse with synthetic scheduled page imports"]
+async fn background_knowledge_pages() {
+    use crate::sync::apps::page_fixture;
+    let store = Store::new_calendar_fixture().await;
+    let empty = Default::default();
+    for id in ["notion", "confluence"] {
+        let mut app = page_fixture(id);
+        app["rows"][0]["body"] = json!("Earlier text.");
+        store
+            .commit_stream(&format!("apps/{id}"), 0, &app, &empty, &empty)
+            .await
+            .unwrap();
+    }
+    let service = Service::default();
+    let state = service.read(&store).await.unwrap();
+    let sources = &state["knowledge"]["available"];
+    assert_eq!(sources.as_array().unwrap().len(), 2);
+    let mut l = Ledger::default();
+    let at = now();
+    l.knowledge.next = Some(at);
+    l.knowledge.selection = Some(
+        serde_json::from_value(json!({"agent":"codex","documents":[],"sources":[sources[0]]}))
+            .unwrap(),
+    );
+    persist(&store, 0, &l).await.unwrap();
+    refresh_due(&store, at).await.unwrap();
+    assert_eq!(store.stream::<Value>("apps/notion").await.unwrap().0, 2);
+    assert_eq!(store.stream::<Value>("apps/confluence").await.unwrap().0, 1);
+    let (v, mut l) = ledger(&store).await.unwrap();
+    assert_eq!(l.knowledge.claims.len(), 1);
+    assert_eq!(
+        l.knowledge.claims[0].quote,
+        "Payment migration depends on Ledger."
+    );
+    assert!(!l.knowledge.claims[0].approved);
+    let access = super::sources::load(&store, "notion")
+        .await
+        .unwrap()
+        .unwrap();
+    let general = access.collect(true, None, false).await.unwrap();
+    assert!(general[0].body.is_empty());
+    l.knowledge.selection = Some(
+        serde_json::from_value(json!({"agent":"codex","documents":[],"sources":sources})).unwrap(),
+    );
+    l.knowledge.next = Some(at);
+    persist(&store, v, &l).await.unwrap();
+    refresh_due(&store, at).await.unwrap();
+    assert_eq!(store.stream::<Value>("apps/confluence").await.unwrap().0, 2);
+    let (_, l) = ledger(&store).await.unwrap();
+    assert_eq!(l.knowledge.claims.len(), 2);
+    assert!(l.knowledge.claims.iter().all(|c| !c.approved));
+
+    let mut stale = page_fixture("confluence");
+    stale["options"]["project"] = json!("43");
+    store
+        .commit_stream("apps/confluence", 2, &stale, &empty, &empty)
+        .await
+        .unwrap();
+    refresh_due(&store, at + 1).await.unwrap();
+    assert_eq!(store.stream::<Value>("apps/confluence").await.unwrap().0, 3);
+    let state = service.read(&store).await.unwrap();
+    assert_eq!(state["knowledge"]["claims"].as_array().unwrap().len(), 1);
+    assert_eq!(state["knowledge"]["claims"][0]["app"], "notion");
+    store.drop_calendar_fixture().await;
+}
+
+#[tokio::test]
 #[ignore = "isolated ClickHouse and synthetic MCP sources"]
 async fn knowledge_enrichment_revisits_only_unchecked_gaps() {
     use crate::model::{Space, Workspace};
@@ -619,7 +686,7 @@ async fn knowledge_enrichment_revisits_only_unchecked_gaps() {
     let mut k = Knowledge {
         selection: Some(plan),
         cursor: cursor.clone(),
-        extraction_version: 2,
+        extraction_version: 4,
         automatic: true,
         ..Default::default()
     };
@@ -646,5 +713,62 @@ async fn knowledge_enrichment_revisits_only_unchecked_gaps() {
     let mut resumed: Knowledge = serde_json::from_value(json!(&k)).unwrap();
     assert_eq!(resumed.extract(&store).await.unwrap()["processed"], 0);
     assert_eq!(store.read(Space::Personal).await.unwrap().revision, 1);
+    store.drop_calendar_fixture().await;
+}
+
+#[tokio::test]
+#[ignore = "isolated ClickHouse with personal channel history fixtures"]
+async fn background_slack_history() {
+    let store = Store::new_calendar_fixture().await;
+    let app = json!({"key":"background-fixture","paused":false,"options":{"fields":[false,false,false],"targets":[],"site":"","email":"","project":"","slackHistory":{"channels":["C123"],"threads":["https://example.slack.com/archives/C123/p1700000000000001"]}},"rows":[],"synced":0,"next":0,"error":null});
+    let empty = Default::default();
+    store
+        .commit_stream("apps/slack", 0, &app, &empty, &empty)
+        .await
+        .unwrap();
+    let at = now();
+    let mut l = Ledger::default();
+    let status = Service::default().read(&store).await.unwrap();
+    assert_eq!(status["available"], json!([]));
+    let source = &status["knowledge"]["available"][0];
+    assert_eq!(source["id"], "slack");
+    let mut mentions: Selection = serde_json::from_value(
+        json!({"agent":"codex","sources":[],"waiting":["slack"],"documents":[]}),
+    )
+    .unwrap();
+    mentions.bind_ready(&store).await.unwrap();
+    assert_eq!(mentions.bound_count(), 0);
+    l.knowledge.selection = Some(
+        serde_json::from_value(json!({"agent":"codex","sources":[source],"documents":[]})).unwrap(),
+    );
+    l.knowledge.next = Some(at);
+    persist(&store, 0, &l).await.unwrap();
+    refresh_due(&store, at).await.unwrap();
+    let (v, mut l) = ledger(&store).await.unwrap();
+    assert_eq!(l.knowledge.last.as_ref().unwrap()["processed"], 2);
+    assert_eq!(l.knowledge.claims.len(), 1);
+    let view = l.knowledge.view(&store).await.unwrap();
+    assert!(view["claims"][0]["url"]
+        .as_str()
+        .unwrap()
+        .contains("thread_ts="));
+    assert_eq!(view["claims"][0]["title"], "Reply · delivery · U2");
+    let (_, snapshot, _) = store.stream::<Value>("apps/slack").await.unwrap();
+    assert_eq!(snapshot["rows"], json!([]));
+    l.knowledge.next = Some(at + 901);
+    persist(&store, v, &l).await.unwrap();
+    refresh_due(&store, at + 901).await.unwrap();
+    let (_, mut l) = ledger(&store).await.unwrap();
+    assert_eq!(l.knowledge.last.as_ref().unwrap()["processed"], 0);
+    let (v, mut snapshot, _) = store.stream::<Value>("apps/slack").await.unwrap();
+    snapshot["options"]["slackHistory"]["channels"] = json!(["C456"]);
+    store
+        .commit_stream("apps/slack", v, &snapshot, &empty, &empty)
+        .await
+        .unwrap();
+    assert!(l.knowledge.view(&store).await.unwrap()["claims"]
+        .as_array()
+        .unwrap()
+        .is_empty());
     store.drop_calendar_fixture().await;
 }

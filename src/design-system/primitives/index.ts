@@ -1,3 +1,4 @@
+export { LoadingIndicator } from './LoadingIndicator'
 export { Collapse } from './Collapse'
 export { Anchor, Button, MotionButton } from './actions'
 export { Field, Input, TextArea } from './fields'

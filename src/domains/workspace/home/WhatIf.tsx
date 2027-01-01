@@ -1,6 +1,8 @@
+import { TwoToneIcon } from '../../../design-system/TwoToneIcon'
+import { workspaceGlyphs } from '../../../design-system/workspaceGlyphs'
 import { estimateVersion } from '../../delivery/calibration'
 import { useContext, useMemo, useRef, useState } from 'react'
-import { GitBranch, ListChecks, RotateCcw, Split, Sparkles } from 'lucide-react'
+import { RotateCcw, Split } from 'lucide-react'
 import {
   Button,
   DatePicker,
@@ -125,7 +127,12 @@ function ScenarioDialog({
         {label}
         <MultiSelect
           label={label}
-          icon={key === 'defer' || key === 'include' ? <ListChecks /> : <GitBranch />}
+          icon={
+            <TwoToneIcon
+              {...(key === 'defer' || key === 'include' ? workspaceGlyphs.task : workspaceGlyphs.link)}
+              size={16}
+            />
+          }
           value={plan[key]}
           options={options(available[key])}
           onChange={(ids) => change({ [key]: ids })}
@@ -316,7 +323,7 @@ function Comparison({ result }: { result: Simulation }) {
         <span>{delay(after.own)}</span>
       </div>
       <div className="wi-advice">
-        <Sparkles />
+        <TwoToneIcon {...workspaceGlyphs.briefing} size="auto" />
         <div>{advice(after)}</div>
       </div>
       <small>

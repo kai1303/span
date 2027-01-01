@@ -1,6 +1,8 @@
+import { TwoToneIcon } from '../../../design-system/TwoToneIcon'
+import { workspaceGlyphs } from '../../../design-system/workspaceGlyphs'
 import { useMemo, useState } from 'react'
-import { GitPullRequest, MessageCircle, Star, Target, ClipboardCheck } from 'lucide-react'
-import { Button, Panel, Select, toast } from '../../../design-system/primitives'
+import { MessageCircle, Star, Target, ClipboardCheck } from 'lucide-react'
+import { LoadingIndicator, Button, Panel, Select, toast } from '../../../design-system/primitives'
 import type { Drafts } from '../../../editor/drafts'
 import type { DetailProps } from '../../contracts'
 import { example } from '../../workspace/repository'
@@ -205,10 +207,10 @@ function Mapping({ view, feed }: { view: MemberProps; feed: ReturnType<typeof us
     <Panel className="oo-section">
       <div className="line pi-tools">
         <h2 className="line">
-          <GitPullRequest />
+          <TwoToneIcon {...workspaceGlyphs['pull-requests']} size="auto" />
           GitHub identity
         </h2>
-        <small>{status}</small>
+        {status ? <small>{status}</small> : <LoadingIndicator label="Loading GitHub" />}
         {!example && (
           <Button variant="quiet" className="end" onClick={() => go('integrations')}>
             Integrations

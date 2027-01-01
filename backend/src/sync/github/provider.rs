@@ -14,15 +14,15 @@ const DIFFERENT: &str =
 const DISCOVER: &str = r#"query {
   viewer { id login repositories(first:100, orderBy:{field:PUSHED_AT,direction:DESC}, affiliations:[OWNER,COLLABORATOR,ORGANIZATION_MEMBER]) {nodes{nameWithOwner}} }
 }"#;
-const PULLS: &str = r#"query($owner:String!, $repo:String!, $requests:Boolean!, $reviews:Boolean!, $merged:Boolean!, $people:Boolean!, $flow:Boolean!) {
+const PULLS: &str = r#"query($owner:String!, $repo:String!, $requests:Boolean!, $reviews:Boolean!, $merged:Boolean!, $people:Boolean!, $flow:Boolean!, $personal:Boolean!, $engineering:Boolean!) {
   viewer { id login }
   repository(owner:$owner, name:$repo) {
     nameWithOwner
     open:pullRequests(first:50,states:[OPEN],orderBy:{field:UPDATED_AT,direction:DESC}) @include(if:$requests) {
-      nodes { number title isDraft createdAt reviewRequests(first:1){totalCount} ...Flow @include(if:$flow) }
+      nodes { number title isDraft createdAt reviewRequests(first:1){totalCount} ...Personal @include(if:$personal) ...Flow @include(if:$flow) ...Engineering @include(if:$engineering) }
     }
     merged:pullRequests(first:50,states:[MERGED],orderBy:{field:UPDATED_AT,direction:DESC}) @include(if:$merged) {
-      nodes { number createdAt mergedAt ...Flow @include(if:$flow)
+      nodes { number createdAt mergedAt ...Flow @include(if:$flow) ...Engineering @include(if:$engineering)
         title @include(if:$people)
         author @include(if:$reviews) {login __typename ... on User {id @include(if:$people)}}
         reviews(first:30, states:[APPROVED,CHANGES_REQUESTED,COMMENTED,DISMISSED]) @include(if:$reviews) {
@@ -32,8 +32,40 @@ const PULLS: &str = r#"query($owner:String!, $repo:String!, $requests:Boolean!, 
     }
   }
 }
+fragment Engineering on PullRequest {
+  by:author { ... on User { id } }
+  reviewDecision
+  submissions:reviews(last:30,states:[APPROVED,CHANGES_REQUESTED,COMMENTED]) {
+    pageInfo { hasPreviousPage }
+    nodes { submittedAt author { ... on User { id } } }
+  }
+  head:commits(last:1) {
+    nodes { commit { oid statusCheckRollup {
+      state
+      contexts(first:30) {
+        pageInfo { hasNextPage }
+        nodes {
+          ... on CheckRun { name status conclusion }
+          ... on StatusContext { context state }
+        }
+      }
+    } } }
+  }
+}
+fragment Personal on PullRequest {
+  creator:author { login ... on User { id } }
+  updatedAt reviewDecision mergeStateStatus
+  commits(last:1) { nodes { commit { statusCheckRollup { state } } } }
+  reviewers:reviewRequests(first:100) {
+    pageInfo { hasNextPage }
+    nodes { requestedReviewer { ... on User { id } } }
+  }
+  requestsLog:timelineItems(last:40,itemTypes:[REVIEW_REQUESTED_EVENT]) {
+    nodes { ... on ReviewRequestedEvent { createdAt requestedReviewer { ... on User { id } } } }
+  }
+}
 fragment Flow on PullRequest {
-  number title isDraft createdAt mergedAt mergeCommit {oid}
+  number title isDraft createdAt mergedAt headRefOid mergeCommit {oid}
   opener:author {login}
   timelineItems(first:40,itemTypes:[READY_FOR_REVIEW_EVENT,CONVERT_TO_DRAFT_EVENT,REVIEW_REQUESTED_EVENT,REVIEW_REQUEST_REMOVED_EVENT,PULL_REQUEST_REVIEW]) {
     pageInfo {hasNextPage}
@@ -50,6 +82,11 @@ fragment Flow on PullRequest {
 
 pub(in crate::sync) fn command(role: Role) -> Result<Command> {
     let mut command = Command::new("gh");
+    profile(role, &mut command)?;
+    Ok(command)
+}
+
+pub(super) fn profile(role: Role, command: &mut Command) -> Result<()> {
     if role == Role::Contributor {
         let home = std::env::var_os("HOME").ok_or(AUTH)?;
         let config = std::path::PathBuf::from(home).join(".config/span-ic/gh");
@@ -61,12 +98,24 @@ pub(in crate::sync) fn command(role: Role) -> Result<Command> {
             .env_remove("GH_TOKEN")
             .env_remove("GITHUB_TOKEN");
     }
-    Ok(command)
+    Ok(())
+}
+
+pub(super) async fn verify(role: Role, expected: &str) -> Result<()> {
+    // Verify the same signed-in CLI profile used by Git's credential helper.
+    let mut cli = command(role)?;
+    cli.env_remove("GH_TOKEN").env_remove("GITHUB_TOKEN");
+    let data = request(cli, "query { viewer { id login } }", json!({})).await?;
+    account(&data, expected).map(|_| ())
 }
 
 pub(in crate::sync) async fn query(role: Role, query: &str, variables: Value) -> Result<Value> {
+    request(command(role)?, query, variables).await
+}
+
+async fn request(mut cli: Command, query: &str, variables: Value) -> Result<Value> {
     // The CLI owns authentication. Only fixed queries and validated variables cross stdin.
-    let mut child = command(role)?
+    let mut child = cli
         .args(["api", "--hostname", "github.com", "graphql", "--input", "-"])
         .env("GH_PROMPT_DISABLED", "1")
         .env("GH_NO_UPDATE_NOTIFIER", "1")
@@ -131,8 +180,12 @@ pub(super) async fn discover(role: Role, expected: &str) -> Result<Discovery> {
 pub(super) struct Sample {
     pub repo: String,
     pub waiting: Vec<Pull>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub personal: Option<super::personal::Queue>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub flow: Vec<super::flow::PullFlow>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub engineering: Vec<super::engineering::Activity>,
     pub first_review: Vec<i64>,
     pub merge_time: Vec<i64>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
@@ -173,8 +226,20 @@ pub(super) fn sample(data: &Value, repo: &str, settings: &Selection) -> Result<S
         for key in ["open", "merged"] {
             for pr in r[key]["nodes"].as_array().ok_or(INVALID)? {
                 result.flow.push(super::flow::parse(pr)?);
+                if settings.engineering {
+                    result.engineering.push(super::engineering::activity(
+                        pr,
+                        data["viewer"]["id"].as_str().ok_or(INVALID)?,
+                    )?);
+                }
             }
         }
+    }
+    if settings.personal {
+        result.personal = Some(super::personal::queue(
+            &r["open"]["nodes"],
+            data["viewer"]["id"].as_str().ok_or(INVALID)?,
+        )?);
     }
     if settings.requests {
         for pr in r["open"]["nodes"].as_array().ok_or(INVALID)? {
@@ -237,13 +302,16 @@ pub(super) fn sample(data: &Value, repo: &str, settings: &Selection) -> Result<S
 }
 
 pub(super) async fn fetch(role: Role, expected: &str, settings: &Selection) -> Result<Vec<Sample>> {
+    if (settings.personal || settings.engineering) && role != Role::Contributor {
+        return Err("Personal pull requests require the IC workspace.");
+    }
     let mut rows = Vec::new();
     for name in &settings.repos {
         let (owner, repo) = name.split_once('/').ok_or(INVALID)?;
         let data = query(
             role,
             PULLS,
-            json!({"owner":owner,"repo":repo,"requests":settings.requests||settings.flow,"flow":settings.flow,
+            json!({"owner":owner,"repo":repo,"engineering":settings.engineering,"personal":settings.personal,"requests":settings.requests||settings.flow||settings.personal,"flow":settings.flow,
             "people":settings.people,"reviews":settings.first_review||settings.people,
             "merged":settings.first_review||settings.merge_time||settings.people||settings.flow}),
         )

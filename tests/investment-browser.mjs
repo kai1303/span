@@ -270,7 +270,7 @@ await isolatedWorkspace(async () => {
     await expect(investment.getByText('Add product synonyms')).toBeVisible()
     await investment.getByText('Add product synonyms').click()
     await expect(page.locator('.ed-ticket')).toContainText('Feature')
-    await expect(page.locator('.ed-ticket').getByText('Loading editor…')).toHaveCount(0)
+    await expect(page.locator('.ed-ticket').getByRole('status', { name: 'Loading editor' })).toHaveCount(0)
     await shot('ticket')
     await page.keyboard.press('Escape')
     await byName(investment, /Features, previous/).click()
@@ -288,14 +288,14 @@ await isolatedWorkspace(async () => {
     await expect(moves.getByText('Provider certification pending')).toBeVisible()
     await byName(moves, 'Create task').click()
     await shot('draft')
-    const dialog = page.getByRole('dialog', { name: 'Create issue' })
-    await expect(dialog.getByLabel('Issue title')).toHaveValue('Resolve high-priority risks')
+    const dialog = page.getByRole('dialog', { name: 'New task' })
+    await expect(dialog.getByLabel('Task title')).toHaveValue('Resolve high-priority risks')
     await expect(dialog).toContainText('Provider certification pending')
     await expect(dialog).toContainText('Payment migration')
     const imported = page.waitForResponse(
       (r) => r.request().method() === 'POST' && r.url().endsWith('/tasks'),
     )
-    await byName(dialog, 'Create issue').click()
+    await byName(dialog, 'Create task').click()
     expect((await imported).ok()).toBeTruthy()
     await expect(dialog).toBeHidden()
     await byName(moves, 'Ask agent').click()
@@ -309,6 +309,7 @@ await isolatedWorkspace(async () => {
     await expect(page.getByRole('textbox', { name: 'Message' })).toContainText(
       'Provider certification pending',
     )
+    await page.getByRole('textbox', { name: 'Message' }).fill('')
     await click('Close chat')
     await byName(moves, /Resolve high-priority risks/).click()
     await byName(moves, 'Dismiss').click()
@@ -386,7 +387,7 @@ await isolatedWorkspace(async () => {
     await byName(suggestion, /Recovery action/).click()
     await page.getByRole('option', { name: /Reschedule delivery · Send the launch forecast/ }).click()
     await byName(suggestion, 'Create task').click()
-    await expect(dialog.getByLabel('Issue title')).toHaveValue(
+    await expect(dialog.getByLabel('Task title')).toHaveValue(
       'Follow up on Send the launch forecast to Product',
     )
     await page.keyboard.press('Escape')
@@ -395,6 +396,7 @@ await isolatedWorkspace(async () => {
     await expect(page.getByRole('textbox', { name: 'Message' })).toContainText(
       'Send the launch forecast to Product',
     )
+    await page.getByRole('textbox', { name: 'Message' }).fill('')
     await click('Close chat')
     await byName(suggestion, 'Dismiss').click()
     await byName(risk, /Risk Provider certification pending/).click()
@@ -409,12 +411,13 @@ await isolatedWorkspace(async () => {
     await page.setViewportSize({ width: 1366, height: 900 })
     await forecastShot('home-risk', deadline)
     await byName(deadline, 'Create task').click()
-    await expect(dialog.getByLabel('Issue title')).toHaveValue('Follow up on Handle expired cards')
+    await expect(dialog.getByLabel('Task title')).toHaveValue('Follow up on Handle expired cards')
     await expect(dialog).not.toContainText('Provider certification pending')
     await page.keyboard.press('Escape')
     await expect(dialog).toBeHidden()
     await byName(deadline, 'Ask agent').click()
     await expect(page.getByRole('textbox', { name: 'Message' })).toContainText('Handle expired cards')
+    await page.getByRole('textbox', { name: 'Message' }).fill('')
     await click('Close chat')
     await byName(deadline, 'Dismiss').click()
     await expect(byName(deadline, 'Create task')).toHaveCount(0)

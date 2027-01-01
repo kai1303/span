@@ -71,3 +71,23 @@ impl Filters {
             })
     }
 }
+
+pub fn activity_offset(uri: &Uri) -> Outcome<usize> {
+    #[derive(Default, Deserialize)]
+    #[serde(default, deny_unknown_fields)]
+    struct ActivityPage {
+        offset: usize,
+    }
+    let Query(page) = Query::<ActivityPage>::try_from_uri(uri)
+        .map_err(|_| Problem(400, "Invalid activity offset.".into()))?;
+    Ok(page.offset)
+}
+
+#[test]
+fn activity_accepts_only_a_nonnegative_offset() {
+    let parse = |s: &str| activity_offset(&s.parse().unwrap());
+    assert_eq!(parse("/activity").unwrap(), 0);
+    assert_eq!(parse("/activity?offset=100").unwrap(), 100);
+    assert!(parse("/activity?offset=-1").is_err());
+    assert!(parse("/activity?revision=2").is_err());
+}

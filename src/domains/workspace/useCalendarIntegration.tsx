@@ -1,3 +1,5 @@
+import { loadingConnection } from './appConnections'
+import { ConnectionStatus } from './ConnectionStatus'
 import { personalIntegrations } from './identity'
 import { useEffect, useState, useRef } from 'react'
 import { motion } from 'motion/react'
@@ -86,7 +88,7 @@ export function useCalendarIntegration() {
     : offline
       ? 'Unavailable'
       : !data
-        ? 'Loading…'
+        ? loadingConnection
         : data.busy
           ? data.connected
             ? 'Syncing…'
@@ -126,7 +128,7 @@ export function useCalendarIntegration() {
           ) : state === 'Connected' ? (
             <Check />
           ) : null}
-          {state}
+          <ConnectionStatus state={state} />
         </motion.small>
       </div>
       <p>

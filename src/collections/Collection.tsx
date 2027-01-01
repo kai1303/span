@@ -8,6 +8,7 @@ import { names, type Kind, type RecordItem } from '../workspace'
 import { collectionRows, filterRows } from './filters'
 import { ProjectReview } from '../domains/delivery/ProjectReview'
 import { RecordList } from './RecordList'
+import { useRecordChange } from './useRecordChange'
 import { useViewMotion } from '../design-system/useViewMotion'
 import { useView } from '../design-system/Views'
 import { recordFields, groupPreset } from './dimensions'
@@ -24,8 +25,7 @@ function CollectionView({ page, kind, items, today, create, open, save }: Props)
   const [status, setStatus] = useState('')
   const [layout, show] = useState<(typeof layouts)[number]>('List')
   const surface = useViewMotion(layout + status)
-  const [saving, setSaving] = useState(false)
-  const [error, fail] = useState('')
+  const { change, saving, error } = useRecordChange(save)
   const rows = useMemo(() => collectionRows(page, kind, items), [page, kind, items])
   const view = useView(filterRows(rows, items, query, status), recordFields(kind, items, today), {
     choices: rows,
@@ -44,18 +44,6 @@ function CollectionView({ page, kind, items, today, create, open, save }: Props)
         },
   )
   const name = page === 'one-on-ones' ? '1:1' : names[kind]
-  async function change(row: RecordItem) {
-    if (saving) return
-    setSaving(true)
-    fail('')
-    try {
-      await save(row)
-    } catch (err) {
-      fail(err instanceof Error ? err.message : 'Could not save. Try again.')
-    } finally {
-      setSaving(false)
-    }
-  }
   if (!rows.length)
     return (
       <EmptyState>

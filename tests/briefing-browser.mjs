@@ -1,3 +1,4 @@
+import { mockChat } from './agent-browser-fixture.mjs'
 import assert from 'node:assert/strict'
 import { deliverySample } from './forecast-fixture.mjs'
 import { chromium, expect } from '@playwright/test'
@@ -39,6 +40,7 @@ try {
   let unavailable = false
   let setup
   let sent
+  let revision = 1
   await page.addInitScript(() => localStorage.setItem('workspace.default-agent.v1', 'codex'))
   page.on('pageerror', (err) => {
     console.log(err.stack)
@@ -46,6 +48,8 @@ try {
   })
   await page.route('**/api/**', (r) => {
     const url = r.request().url()
+    if (url.endsWith('/tech-blogs'))
+      return r.fulfill({ json: { version: 1, syncing: false, posts: {}, sources: [] } })
     if (url.endsWith('/answers')) {
       sent = r.request().postDataJSON()
       return r.fulfill({
@@ -59,10 +63,15 @@ try {
       return r.fulfill({ json: claims, status: unavailable ? 503 : 200 })
     if (url.endsWith('/ownership-changes'))
       return r.fulfill({ json: [{ id: 'p', at: Date.now(), before: 'a', after: 'b' }] })
-    if (url.endsWith('/activity') || url.endsWith('/agents') || url.endsWith('/events'))
-      return r.fulfill({ json: [] })
-    return r.fulfill({ json: { revision: 1, data }, headers: { ETag: '"1"' } })
+    if (url.includes('/activity?offset=')) {
+      // A write between the workspace and activity reads should recover automatically.
+      revision = 2
+      return r.fulfill({ json: { entries: [], more: false }, headers: { ETag: '"2"' } })
+    }
+    if (url.endsWith('/activity') || url.endsWith('/events')) return r.fulfill({ json: [] })
+    return r.fulfill({ json: { revision, data }, headers: { ETag: JSON.stringify(String(revision)) } })
   })
+  await mockChat(page)
   await page.clock.install({ time: new Date(today + 'T23:59:40') })
   await page.goto('http://127.0.0.1:5292/?role=em#/home')
   const panel = page.getByRole('region', { name: 'Daily briefing' })
@@ -146,27 +155,34 @@ try {
     available: [],
   }
   await page.reload()
-  const sources = panel.getByRole('region', { name: 'Knowledge sources' })
-  await expect(sources).toContainText('Automatic extraction')
-  await expect(sources).toContainText('All eligible documents')
-  await expect(sources.getByText('Waiting for connection')).toHaveCount(2)
-  await expect(sources.getByRole('link', { name: 'Connect apps' })).toHaveAttribute('href', '#/integrations')
-  await expect(sources.getByRole('link', { name: 'Knowledge' })).toHaveAttribute('href', '#/knowledge')
+  await expect(panel.getByRole('button', { name: /^(Sources|Learning|How briefing works)/ })).toHaveCount(0)
+  await expect(panel.getByRole('link', { name: 'Connect 2 sources' })).toHaveAttribute(
+    'href',
+    '#/integrations',
+  )
   for (const width of [1280, 944, 390, 320]) {
     await page.setViewportSize({ width, height: 820 })
     assert.ok(await panel.evaluate((el) => el.scrollWidth <= el.clientWidth + 1), 'setup overflow ' + width)
-    if (process.env.CAPTURE)
-      await page.screenshot({ path: process.env.CAPTURE + '/sources-' + width + '.png' })
   }
-  await panel.getByRole('button', { name: /Sources · 2 waiting/ }).click()
-  await expect(sources).toBeHidden()
-  await panel.getByRole('button', { name: 'Learning' }).click()
-  await expect(page.getByRole('dialog')).toContainText('Forecast accuracy')
-  await page.keyboard.press('Escape')
-  setup.next = null
+  setup.last = { error: 'sync failed' }
   await panel.getByRole('button', { name: 'Refresh briefing' }).click()
-  await panel.getByRole('button', { name: /Sources · 2 waiting/ }).click()
-  await expect(sources).toContainText('Extraction paused')
+  await expect(panel.getByRole('link', { name: 'Review knowledge sources' })).toHaveAttribute(
+    'href',
+    '#/knowledge?view=review',
+  )
+  await panel.getByRole('link', { name: 'Action history' }).click()
+  const history = page.getByRole('region', { name: 'Action history' })
+  await expect(page).toHaveURL(/#\/action-history$/)
+  await expect(history).toBeVisible()
+  await expect(page.getByRole('dialog')).toHaveCount(0)
+  await expect(history).not.toContainText('Personalization & accuracy')
+  await expect(history).toContainText('No actions yet')
+  await expect(history).not.toContainText('Check outcomes')
+  await expect(history.getByRole('button', { name: 'Refresh' })).toHaveCount(0)
+  await page.reload()
+  await expect(history).toBeVisible()
+  await page.goBack()
+  await expect(panel).toBeVisible()
   assert.deepEqual(errors, [])
   console.log(
     'Daily briefing, source citations, removal, failure, retry, record links and 4 viewport sizes passed in Brave.',

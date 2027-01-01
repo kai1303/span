@@ -1,6 +1,8 @@
+import { TwoToneIcon } from '../TwoToneIcon'
+import { workspaceGlyphs } from '../workspaceGlyphs'
 import { Tooltip } from './Tooltip'
 import { type ReactNode, useId, useState } from 'react'
-import { Calendar, X } from 'lucide-react'
+import { X } from 'lucide-react'
 import { dateKey, parseDay } from '../dates'
 import { inRange, typedDate, precisions, type Precision, type Boundary } from '../periods'
 import { Button } from './actions'
@@ -146,7 +148,7 @@ export function DatePicker(props: Props) {
         surface="ds-date"
         trigger={
           <>
-            {props.icon ?? <Calendar />}
+            {props.icon ?? <TwoToneIcon {...workspaceGlyphs.calendar} size={16} />}
             <span className="clip">{display}</span>
           </>
         }

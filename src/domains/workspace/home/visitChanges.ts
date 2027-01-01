@@ -1,5 +1,5 @@
 import type { RecordItem } from '../../../workspace.ts'
-import { currentClaim, claimRelation, type Claim } from '../knowledge.ts'
+import { currentClaim, claimRelation, knowledgeNames, type Claim } from '../knowledge.ts'
 import { visibleKnowledge } from '../knowledgeMap.ts'
 import { usableClaims } from '../reviewedKnowledge.ts'
 
@@ -98,9 +98,7 @@ export async function compareHome(
       if (previous && !previous.limited && !previous.rows[id])
         return {
           title: c.subject + ' ' + claimRelation(c) + ' ' + c.object,
-          detail:
-            'New evidence · ' +
-            { slack: 'Slack', googlemeet: 'Google Meet', documents: 'Span documents' }[c.app],
+          detail: 'New evidence · ' + knowledgeNames[c.app],
           row: index.get(c.subjectId ?? ''),
           claim: c,
         }

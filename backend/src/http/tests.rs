@@ -7,6 +7,7 @@ use serde_json::Value;
 
 #[test]
 fn route_boundaries() {
+    assert_eq!(Resource::parse("/activity").unwrap().allowed(), "GET");
     let base = "";
     let resource = Resource::parse(&format!("{base}/tasks/ab-c_1"))
         .map(|r| r.allowed())
@@ -15,6 +16,7 @@ fn route_boundaries() {
     let activity = format!("{base}/tasks/ab-c_1/activity");
     assert_eq!(Resource::parse(&activity).unwrap().allowed(), "GET");
     for suffix in [
+        "/activity/extra",
         "/tasks//activity",
         "/tasks/%2F/activity",
         "/tasks/a'/activity",
@@ -398,6 +400,9 @@ async fn apps_lifecycle() {
     call!("POST", "/linear/runs", json!({}), 409);
     for (id, target, route) in [
         ("linear", "My tasks", "tasks"),
+        ("asana", "Projects", "projects"),
+        ("clickup", "My tasks", "tasks"),
+        ("todoist", "My tasks", "tasks"),
         ("slack", "My tasks", "tasks"),
         ("jira", "Delivery", "roadmap"),
         ("gitlab", "Projects", "projects"),
@@ -407,22 +412,32 @@ async fn apps_lifecycle() {
         ("googledrive", "Projects", "projects"),
         ("notion", "Documents", "documents"),
         ("grafana", "Insights", "insights"),
+        ("sentry", "Insights", "insights"),
+        ("datadog", "Insights", "insights"),
         ("pagerduty", "Team", "team"),
     ] {
         let path = format!("/{id}");
         let feed = format!("/feeds/{route}");
         let mut options = json!({"targets":[target],"fields":[true,false,true]});
+        if id == "slack" {
+            options["slackHistory"] = json!({"channels":["D123"],"threads":[]});
+            call!("PUT", &path, json!({"token":"demo","options":options}), 422);
+            options.as_object_mut().unwrap().remove("slackHistory");
+        }
         if matches!(id, "jira" | "confluence") {
             options["site"] = json!("https://demo.atlassian.net");
             options["project"] = json!("ENG");
             options["email"] = json!("test@example.com")
         }
-        if matches!(id, "gitlab" | "confluence") {
+        if matches!(id, "gitlab" | "confluence" | "asana" | "clickup") {
             call!("PUT", &path, json!({"token":"demo","options":options}), 422);
             options["project"] = json!("88");
         }
         if id == "grafana" {
             options["site"] = json!("https://demo.grafana.net")
+        }
+        if id == "sentry" {
+            options["project"] = json!("demo")
         }
         if id == "gmail" {
             call!("PUT", &path, json!({"options":options}), 422);
@@ -435,10 +450,20 @@ async fn apps_lifecycle() {
         };
         assert_eq!(ready!(id)["connected"], false);
         if !token.is_empty() {
-            call!("PUT", &path, json!({"token":"bad","options":options}), 202);
+            let bad = if id == "datadog" {
+                json!({"apiKey":"bad","applicationKey":"bad-app","options":options})
+            } else {
+                json!({"token":"bad","options":options})
+            };
+            call!("PUT", &path, bad, 202);
             assert_eq!(ready!(id)["connected"], false);
         }
-        call!("PUT", &path, json!({"token":token,"options":options}), 202);
+        let setup = if id == "datadog" {
+            json!({"apiKey":token,"applicationKey":"never-store-this-app","options":options})
+        } else {
+            json!({"token":token,"options":options})
+        };
+        call!("PUT", &path, setup, 202);
         assert_eq!(ready!(id)["connected"], true);
         call!("DELETE", &path, json!({}), 412);
         version = 1;
@@ -450,12 +475,27 @@ async fn apps_lifecycle() {
         let (_, head, _) = store.stream::<Value>(&format!("apps/{id}")).await.unwrap();
         assert!(!head.to_string().contains("never-store-this"));
         if !token.is_empty() {
-            call!("PUT", &path, json!({"token":"bad","options":options}), 202);
+            let bad = if id == "datadog" {
+                json!({"apiKey":"bad","applicationKey":"bad-app","options":options})
+            } else {
+                json!({"token":"bad","options":options})
+            };
+            call!("PUT", &path, bad, 202);
             assert_eq!(ready!(id)["connected"], true);
             assert_eq!(
                 call!("GET", &feed, json!({}), 200)[id]["rows"][0]["title"],
                 "Sample"
             );
+        }
+        if id == "slack" {
+            let history = json!({"targets":[],"fields":[false,false,false],"slackHistory":{"channels":["C123"],"threads":[]}});
+            call!("PUT", &path, json!({"options":history}), 202);
+            version += 1;
+            let status = ready!(id);
+            assert_eq!(status["historyCount"], 2);
+            assert_eq!(status["count"], 0);
+            assert!(!status.to_string().contains("Payment migration"));
+            assert!(call!("GET", &feed, json!({}), 200)[id].is_null());
         }
         call!("PATCH", &path, json!({"paused":true}), 200);
         version += 1;
@@ -782,6 +822,11 @@ async fn ai_sync_lifecycle() {
             "apps/googledrive",
             "apps/pagerduty",
             "apps/grafana",
+            "apps/sentry",
+            "apps/asana",
+            "apps/clickup",
+            "apps/todoist",
+            "apps/datadog",
             "google-calendar",
             "github/pull-requests",
         ] {
@@ -795,7 +840,7 @@ async fn ai_sync_lifecycle() {
         }
         let status = call!("GET", "", "", 200);
         let mut sources = status["available"].as_array().unwrap().clone();
-        assert_eq!(sources.len(), 13);
+        assert_eq!(sources.len(), 18);
         if i == 0 {
             call!(
                 "POST",
@@ -892,4 +937,221 @@ async fn ai_sync_lifecycle() {
         );
     }
     assert_eq!(misses, 0)
+}
+
+#[tokio::test]
+#[ignore = "isolated ClickHouse, synthetic failed Review and missing checkout"]
+async fn retry_review_reuses_testing_through_storage() {
+    let store = Store::new_calendar_fixture().await;
+    let api = Api {
+        calendar: crate::sync::Service::start(store.clone()),
+        github: crate::sync::github::Service::start(store.clone()),
+        apps: crate::sync::apps::Service::start(store.clone()),
+        ai: Default::default(),
+        outbound: crate::sync::outbound::Service::start(store.clone()),
+        store: store.clone(),
+        snapshots: Arc::default(),
+        writer: Arc::new(Mutex::new(())),
+    };
+    let factories = crate::factory::Factories::default();
+    let repo = tempfile::tempdir().unwrap();
+    // The retry can be accepted, but the background job must stop before
+    // launching an agent. This path is intentionally absent.
+    let row = json!({"id":"retry","task":"fixture","title":"Fixture","created":1,
+    "path":repo.path().join("missing"),"stage":"failed","stoppedAt":"verifying",
+    "error":"Worker stopped","check":"node","base":"base","tree":"candidate",
+    "patch":"x".repeat(38000),"checks":"y".repeat(12000),"summary":"","branch":"",
+    "events":[],"turns":[
+      {"role":"testing","attempt":0,"started":1,"elapsedMs":2,"checked":true,"checkedTree":"candidate",
+       "input":"Check","output":"Passed","activity":[]},
+      {"role":"review","attempt":0,"started":4,"elapsedMs":5,"input":"Review","output":"Stopped","activity":[]}
+    ]});
+    let stream = "factory/local-v1";
+    let mut times = vec![];
+    let mut version = 0;
+    for _ in 0..20 {
+        store
+            .commit_stream(
+                stream,
+                version,
+                &json!({"repositories":[],"runs":[row]}),
+                &Default::default(),
+                &Default::default(),
+            )
+            .await
+            .unwrap();
+        version += 1;
+        let path = "/runs/retry/review-retries";
+        let request = Request::builder()
+            .method("POST")
+            .uri(format!("/api/v1/workspaces/personal/factory{path}"))
+            .extension(factories.clone())
+            .header(header::HOST, "127.0.0.1:5188")
+            .header(header::CONTENT_TYPE, "application/json")
+            .header(header::IF_MATCH, "\"0\"")
+            .header("X-Factory-Version", version)
+            .body(Body::from(
+                json!({"tree":"candidate","attempt":0}).to_string(),
+            ))
+            .unwrap();
+        let start = std::time::Instant::now();
+        let response = handle(State(api.clone()), request).await;
+        let status = response.status();
+        let bytes = to_bytes(response.into_body(), 1024 * 1024).await.unwrap();
+        times.push(start.elapsed().as_micros());
+        let board: Value = serde_json::from_slice(&bytes).unwrap();
+        assert_eq!(status, StatusCode::ACCEPTED, "{:?}", board["detail"]);
+        let run = &board["runs"][0];
+        assert_eq!(run["stage"], "verifying");
+        assert_eq!(run["turns"].as_array().unwrap().len(), 3);
+        assert_eq!(run["turns"][2]["role"], "review");
+        assert_eq!(run["turns"][0]["checked"], true);
+        version += 2;
+        tokio::time::timeout(std::time::Duration::from_secs(10), async {
+            loop {
+                let (v, data, _) = store.stream::<Value>(stream).await.unwrap();
+                if v == version {
+                    assert_eq!(data["runs"][0]["stage"], "failed");
+                    break;
+                }
+                tokio::time::sleep(std::time::Duration::from_millis(10)).await;
+            }
+        })
+        .await
+        .unwrap();
+    }
+    store.drop_calendar_fixture().await;
+    times.sort();
+    println!("POST review-retries microseconds {times:?}");
+    assert!(times.iter().all(|t| *t < 200_000));
+}
+
+#[tokio::test]
+#[ignore = "isolated ClickHouse Factory metrics read benchmark"]
+async fn factory_metrics_check_timing_through_storage() {
+    let store = Store::new_calendar_fixture().await;
+    let api = Api {
+        calendar: crate::sync::Service::start(store.clone()),
+        github: crate::sync::github::Service::start(store.clone()),
+        apps: crate::sync::apps::Service::start(store.clone()),
+        ai: Default::default(),
+        outbound: crate::sync::outbound::Service::start(store.clone()),
+        store: store.clone(),
+        snapshots: Arc::default(),
+        writer: Arc::new(Mutex::new(())),
+    };
+    let turns = json!([{"role":"testing","attempt":0,"started":1,"elapsedMs":100,"input":"test","output":"passed","activity":[],
+    "evidence":{"tree":"candidate","generation":1,"plan":[],"results":[
+        {"id":"npm","status":"passed","tree":"candidate","generation":1,"elapsedMs":97,"retries":0,"detail":"private runner log","execution":{"setupMs":7,"dependenciesCached":true,"regression":false,"coveredBy":null}},
+        {"id":"design","status":"passed","tree":"candidate","generation":1,"elapsedMs":0,"retries":0,"detail":"private runner log","execution":{"setupMs":0,"dependenciesCached":null,"regression":false,"coveredBy":"npm"}}
+    ]}}]);
+    let runs=(0..12).map(|i|json!({"id":format!("demo-{i}"),"task":"sample","title":"Synthetic","created":1,"path":"/tmp/fixture","stage":"review","check":"auto","base":"base","tree":"candidate","patch":"x".repeat(38000),"checks":"y".repeat(12000),"summary":"","branch":"","error":"","events":[],
+        "turns":turns})).collect::<Vec<_>>();
+    store
+        .commit_stream(
+            "factory/local-v1",
+            0,
+            &json!({"repositories":[],"runs":runs}),
+            &Default::default(),
+            &Default::default(),
+        )
+        .await
+        .unwrap();
+    let factories = crate::factory::Factories::default();
+    let mut times = vec![];
+    for _ in 0..20 {
+        let request = Request::builder()
+            .uri("/api/v1/workspaces/personal/factory/metrics")
+            .extension(factories.clone())
+            .header(header::HOST, "127.0.0.1:5188")
+            .body(Body::empty())
+            .unwrap();
+        let start = std::time::Instant::now();
+        let response = handle(State(api.clone()), request).await;
+        let status = response.status();
+        let bytes = to_bytes(response.into_body(), 1024 * 1024).await.unwrap();
+        times.push(start.elapsed().as_micros());
+        assert_eq!(status, StatusCode::OK);
+        let data: Value = serde_json::from_slice(&bytes).unwrap();
+        assert_eq!(data["sessions"].as_array().unwrap().len(), 12);
+        assert_eq!(
+            data["sessions"][0]["turns"][0]["checks"][1]["coveredBy"],
+            "npm"
+        );
+        assert!(!data.to_string().contains("private runner log"));
+    }
+    store.drop_calendar_fixture().await;
+    times.sort();
+    println!("GET Factory metrics microseconds {times:?}");
+    assert!(times.iter().all(|t| *t < 200000));
+}
+
+#[tokio::test]
+#[ignore = "isolated ClickHouse reviewer settings and reload benchmark"]
+async fn factory_reviewer_settings_through_storage() {
+    let store = Store::new_calendar_fixture().await;
+    let api = Api {
+        calendar: crate::sync::Service::start(store.clone()),
+        github: crate::sync::github::Service::start(store.clone()),
+        apps: crate::sync::apps::Service::start(store.clone()),
+        ai: Default::default(),
+        outbound: crate::sync::outbound::Service::start(store.clone()),
+        store: store.clone(),
+        snapshots: Arc::default(),
+        writer: Arc::new(Mutex::new(())),
+    };
+
+    let factories = crate::factory::Factories::default();
+    let mut samples = [vec![], vec![]];
+    let mut version = 0;
+    for i in 0..20 {
+        let (provider, model) = if i % 2 == 0 {
+            ("claude", "opus")
+        } else {
+            ("codex", "gpt-5.6-luna")
+        };
+        let profile =
+            json!({"provider":provider,"model":model,"instructions":"Check the public API."});
+        for (slot, (method, path, body)) in [
+            (
+                "PUT",
+                "/agents",
+                Body::from(json!({"changes":{"review":profile},"factoryProfiles":{"workspace":if i%2==0 {"fast"} else {"quality"},"workers":{"fast":"local"},"models":{"fast":{"coding":{"model":"builder","effort":"medium"},"testing":{"model":"tester","effort":"low"}}},"customRepairs":2}}).to_string()),
+            ),
+            ("GET", "", Body::empty()),
+        ]
+        .into_iter()
+        .enumerate()
+        {
+            let request = Request::builder()
+                .method(method)
+                .uri(format!("/api/v1/workspaces/personal/factory{path}"))
+                .extension(factories.clone())
+                .header(header::HOST, "127.0.0.1:5188")
+                .header(header::CONTENT_TYPE, "application/json")
+                .header(header::IF_MATCH, "\"0\"")
+                .header("X-Factory-Version", version)
+                .body(body)
+                .unwrap();
+            let start = std::time::Instant::now();
+            let response = handle(State(api.clone()), request).await;
+            let status = response.status();
+            let bytes = to_bytes(response.into_body(), 1024 * 1024).await.unwrap();
+            samples[slot].push(start.elapsed().as_micros());
+            let board: Value = serde_json::from_slice(&bytes).unwrap();
+            assert_eq!(status, StatusCode::OK, "{:?}", board["detail"]);
+            assert_eq!(board["profiles"]["review"]["provider"], provider);
+            assert_eq!(board["profiles"]["review"]["model"], model);
+            assert_eq!(board["factoryProfiles"]["workspace"],if i%2==0 {"fast"} else {"quality"});
+            assert_eq!(board["factoryProfiles"]["customRepairs"],2);
+            assert_eq!(board["factoryProfiles"]["models"]["fast"]["testing"]["model"],"tester");
+            version = board["version"].as_u64().unwrap();
+        }
+    }
+    store.drop_calendar_fixture().await;
+    for (mut times, method) in samples.into_iter().zip(["PUT agents", "GET factory"]) {
+        times.sort();
+        println!("{method} microseconds {times:?}");
+        assert!(times.iter().all(|t| *t < 200_000));
+    }
 }

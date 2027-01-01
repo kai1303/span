@@ -32,7 +32,7 @@
   height: 7px;
   top: -2px;
   right: -3px;
-  background: var(--accent-icon);
+  background: var(--unread);
 }
 .cp-indicator[data-state='failed'] .cp-unread {
   background: var(--negative);

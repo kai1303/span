@@ -58,17 +58,20 @@ export function CommitmentRows({ rows, today, index, selected, open, inspect, bu
     const { owner, project, stakeholders } = index.details.get(item.id)!
     const context = [project?.title, ...stakeholders.map((p) => p.title)].filter(Boolean).join(' · ')
     return (
-      <Button
+      <div
         {...rowProps(item, (button) => inspect(item, button))}
         key={item.id}
         className="dc-row"
-        aria-expanded={selected === item.id}
-        disabled={busy}
-        onClick={() => open(item)}
+        inert={busy}
         draggable={board && !busy && isOpen(item)}
         onDragStart={(e) => e.dataTransfer.setData('application/x-workspace-commitment', item.id)}
       >
-        <span className="dc-identity">
+        <Button
+          data-row-title
+          className="dc-identity"
+          aria-expanded={selected === item.id}
+          onClick={() => open(item)}
+        >
           <span className="line">
             {item.pinned && <Pin />}
             <span className="clip" title={item.title}>
@@ -80,7 +83,7 @@ export function CommitmentRows({ rows, today, index, selected, open, inspect, bu
               {context}
             </small>
           )}
-        </span>
+        </Button>
         <span className="line dc-owner">
           {owner && <Initials name={owner.title} />}
           <span className="clip" title={owner?.title}>
@@ -88,9 +91,9 @@ export function CommitmentRows({ rows, today, index, selected, open, inspect, bu
           </span>
         </span>
         {!board && <ConfidenceMark level={confidence(item)} />}
-        <Status stage={item.status} />
+        <Status item={item} change={change} busy={busy} />
         <Deadline item={item} today={today} />
-      </Button>
+      </div>
     )
   }
   if (!board)

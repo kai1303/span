@@ -1,3 +1,5 @@
+import { TwoToneIcon } from '../../design-system/TwoToneIcon'
+import { workspaceGlyphs } from '../../design-system/workspaceGlyphs'
 import { motion } from 'motion/react'
 import {
   Anchor,
@@ -97,6 +99,7 @@ export function Fields({ item, items, update }: FieldProps) {
             Depends on
             <MultiSelect
               label="Select services"
+              icon={<TwoToneIcon {...workspaceGlyphs.services} size={16} />}
               value={s.dependencies ?? []}
               options={services}
               onChange={(dependencies) => update({ service: { ...s, dependencies } })}

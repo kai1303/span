@@ -14,11 +14,22 @@ try {
   await writeFile(
     join(bin, 'claude'),
     `#!/usr/bin/env node
+if (process.argv.slice(2).join(' ') === 'auth status --json') {
+  console.log(JSON.stringify({ loggedIn: true }))
+  process.exit(0)
+}
 const { instructions, request } = JSON.parse(require('fs').readFileSync(0, 'utf8'))
 if (request.question === 'What page am I on?') {
   const {page, currentView, summary} = request.context
   const result = 'You are on ' + page + ' in ' + currentView.layout + ' view. The graph shows ' + summary.displayedNodes + ' nodes and ' + summary.displayedLinks + ' links.'
   console.log(JSON.stringify({type:'result',subtype:'success',result}))
+  process.exit(0)
+}
+if (request.question.startsWith('Investigate this node')) {
+  const {currentRecord,graphTrace}=request.context
+  if (currentRecord.title!=='Ledger' || graphTrace.origin.title!=='Ledger') process.exit(1)
+  if (!graphTrace.path.some(link=>link.from.title==='Payment gateway' && link.to.title==='Ledger')) process.exit(1)
+  console.log(JSON.stringify({type:'result',subtype:'success',result:'Verified Ledger connections'}))
   process.exit(0)
 }
 if (request.question.startsWith('Explain the selected path')) {
@@ -107,18 +118,20 @@ console.log(JSON.stringify({type:'result',subtype:'success',result:[project.titl
       assert.equal(requests.length, 1)
       assert.equal(requests[0].context.relationships.length, 3)
       const field = page.getByRole('textbox', { name: 'Message', exact: true })
-      const ask = async () => {
+      const ask = async (keepPreview = false) => {
         const before = requests.length
         await field.fill('Reading check ' + before)
-        await button('Send message').click()
+        // Clicking outside a corner preview dismisses it before the message is sent.
+        if (keepPreview) await field.press('Enter')
+        else await button('Send message').click()
         await expect.poll(() => requests.length).toBe(before + 1)
         await expect(button('Send message')).toBeVisible()
         const context = requests[before].context
         const label = context?.currentRecord?.title ?? context?.selection ?? 'Detached'
         await expect(log.locator('.ar-markdown').last()).toContainText('Reading ' + label)
-        await expect(
-          log.locator('.ar-reply').last().getByRole('button', { name: 'Agent activity' }),
-        ).toBeVisible()
+        const plainReply = log.locator('.ar-reply').last()
+        await expect(plainReply.getByRole('button', { name: 'Agent activity' })).toHaveCount(0)
+        await expect(plainReply).not.toContainText('Worked for')
         return requests[before]
       }
       const go = async (path) => {
@@ -158,7 +171,7 @@ console.log(JSON.stringify({type:'result',subtype:'success',result:[project.titl
       await page.keyboard.press('Control+j')
       await expect(field).toBeVisible()
       await expect(page.locator('.cp-compose .cp-attachment')).toContainText('Review API proposal')
-      const focused = await ask()
+      const focused = await ask(true)
       assert.equal(focused.context.currentView.surface, 'preview')
       assert.equal(focused.context.currentRecord.href, '#/tasks/review')
       assert.deepEqual(focused.history, [])
@@ -215,9 +228,16 @@ console.log(JSON.stringify({type:'result',subtype:'success',result:[project.titl
       await expect(log.locator('.ar-markdown').last()).toContainText('Reading Knowledge')
       assert.equal(requests.at(-1).context.records[0].href, '#/services/ops-ledger')
       await page.keyboard.press('Control+j')
-      await button('Trace connections').click()
-      await button('Starting point').click()
-      await page.getByRole('option', { name: /Payment migration · project/i }).click()
+      const beforeNode = requests.length
+      await graph.locator('[data-node="ops-ledger"]').click({ button: 'right' })
+      await page.getByRole('menuitem', { name: 'Ask agent' }).click()
+      await expect(attachment).toContainText('Ledger')
+      assert.equal(requests.length, beforeNode)
+      await button('Send message').click()
+      await expect(log).toContainText('Verified Ledger connections')
+      await button('Close chat').click()
+      await graph.getByRole('button', { name: 'Payment migration', exact: true }).press('Shift+F10')
+      await page.getByRole('menuitem', { name: 'Trace path from here' }).click()
       await button('Destination').click()
       await page.getByRole('option', { name: /^Ledger · service/i }).click()
       await expect(page.locator('path[data-traced]')).toHaveCount(2)
@@ -264,9 +284,9 @@ console.log(JSON.stringify({type:'result',subtype:'success',result:[project.titl
       })
       await page.locator('[data-record-row="review"] [data-row-title]').click()
       await expect(preview).toBeVisible()
-      await button('Agent').click()
+      await page.keyboard.press('Control+j')
       await expect(field).toBeVisible()
-      const mobile = await ask()
+      const mobile = await ask(true)
       assert.equal(mobile.context.currentRecord.href, '#/tasks/review')
       await button('Remove context').click()
       const detached = await ask()

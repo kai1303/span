@@ -1,11 +1,19 @@
-import { CommandPalette, CommandIcon, type Command } from '../design-system/primitives'
-import { Search as Magnifier, ListTodo } from 'lucide-react'
+import { CommandPalette, type Command } from '../design-system/primitives'
+import { TwoToneIcon } from '../design-system/TwoToneIcon'
+import { recordGlyphs, workspaceGlyphs } from '../design-system/workspaceGlyphs'
+import { navigationGlyphs } from './navigationGlyphs'
 import { identifier } from '../editor/identifier'
 import { Glyph } from '../Controls'
 import { names, type RecordItem } from '../workspace'
 import { recordKeywords } from '../collections/filters'
 import { commandDestinations, type Page } from './navigation'
-import { createKeys, projectKeys, inboxKeys, taskKeys, type CreateKind } from './shortcuts'
+import { createKeys, projectKeys, inboxKeys, profileKeys, taskKeys, type CreateKind } from './shortcuts'
+
+const navigationKeys: Partial<Record<string, readonly string[]>> = {
+  projects: projectKeys,
+  inbox: inboxKeys,
+  profile: profileKeys,
+}
 
 type Props = {
   items: RecordItem[]
@@ -38,29 +46,32 @@ export function Search({
     type: 'action',
     id: 'new-' + kind,
     group: kind === 'project' ? 'Projects' : kind === 'issue' ? 'Tasks' : 'Documents',
-    icon: <CommandIcon name={kind} />,
+    icon: <TwoToneIcon {...recordGlyphs[kind]} size={16} />,
     label: 'Create new ' + names[kind] + '…',
     keywords: kind,
     shortcut: createKeys[kind],
     onSelect: () => create(kind),
   }))
-  const navigation: Command[] = destinations.map((page) => ({
-    type: 'navigation',
-    id: 'go-' + page.key,
-    group: 'Navigation',
-    icon: <page.icon />,
-    label: 'Go to ' + page.label,
-    keywords: page.key,
-    shortcut: page.key === 'projects' ? projectKeys : page.key === 'inbox' ? inboxKeys : undefined,
-    onSelect: () => go(page.key),
-  }))
+  const navigation: Command[] = destinations.map((page) => {
+    const glyph = navigationGlyphs[page.key]
+    return {
+      type: 'navigation',
+      id: 'go-' + page.key,
+      group: 'Navigation',
+      icon: glyph ? <TwoToneIcon {...glyph} size={16} /> : <page.icon aria-hidden />,
+      label: 'Go to ' + page.label,
+      keywords: page.key,
+      shortcut: navigationKeys[page.key],
+      onSelect: () => go(page.key),
+    }
+  })
   if (find && quick)
     navigation.unshift(
       {
         type: 'navigation',
         id: 'workspace-search',
         group: 'Navigation',
-        icon: <Magnifier />,
+        icon: <TwoToneIcon {...workspaceGlyphs.search} size={16} />,
         label: 'Search workspace',
         shortcut: ['/'],
         onSelect: find,
@@ -69,7 +80,7 @@ export function Search({
         type: 'navigation',
         id: 'quick-task',
         group: 'Navigation',
-        icon: <ListTodo />,
+        icon: <TwoToneIcon {...workspaceGlyphs.tasks} size={16} />,
         label: 'Open task',
         keywords: 'issue',
         shortcut: taskKeys,

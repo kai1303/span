@@ -1,15 +1,25 @@
 .pr-entry {
+  position: relative;
   display: flex;
   align-items: center;
   border-top: 1px solid var(--stroke);
   padding: 2px 0;
+}
+.pr-entry > .row-priority {
+  position: absolute;
+  inset-inline-start: 4px;
+  z-index: 1;
 }
 .pr-entry .pr-row {
   min-width: 0;
   flex: 1;
 }
 .pr-list[data-inspect='true'] .pr-heading {
-  width: calc(100% - 28px);
+  width: calc(100% - 28px - var(--status-width, 106px));
+}
+.pr-status-heading {
+  position: absolute;
+  inset-inline-start: calc(100% + 6px);
 }
 .pr-entry .pr-inspect {
   width: 28px;
@@ -58,11 +68,12 @@
   gap: 2px;
 }
 .pr-name {
+  padding-inline-start: 24px;
   font-size: 13px;
   font-weight: 500;
   color: var(--text);
 }
-.pr-name svg {
+.pr-name .clip svg {
   width: 11px;
   margin-right: 5px;
   vertical-align: middle;
@@ -98,14 +109,30 @@
 .pr-value small {
   font-size: inherit;
 }
+@container projects (max-width: 820px) {
+  .pr-entry,
+  .pr-heading {
+    --status-width: 28px;
+  }
+  .pr-status-heading,
+  .pr-entry > .row-status .clip {
+    display: none;
+  }
+}
 @container projects (max-width: 700px) {
+  .pr-entry > .row-priority {
+    inset-inline-start: 1px;
+  }
   .pr-row {
     grid-template-columns: minmax(0, 1fr) 96px 76px 86px 92px;
     gap: 8px;
     padding: 0 7px;
   }
 }
-@container projects (max-width: 545px) {
+@container projects (max-width: 575px) {
+  .pr-entry > .row-priority {
+    top: 7px;
+  }
   .pr-heading {
     display: none;
   }

@@ -1,4 +1,6 @@
-import { CircleDashed, Flag, GitPullRequest, Handshake, TriangleAlert } from 'lucide-react'
+import { TwoToneIcon } from '../../design-system/TwoToneIcon'
+import { workspaceGlyphs } from '../../design-system/workspaceGlyphs'
+import { Glyph } from '../../controls/Status'
 import { shortDate } from '../../collections/labels'
 import { Button, HealthIndicator } from '../../design-system'
 import { PreviewList } from '../../editor/PreviewList'
@@ -16,12 +18,6 @@ type Props = {
 
 const taskLimit = 3
 const riskLimit = 2
-const icons: Partial<Record<RecordItem['kind'], typeof CircleDashed>> = {
-  risk: TriangleAlert,
-  commitment: Handshake,
-  decision: GitPullRequest,
-}
-
 export function ProjectPreview({ project, items, today, open }: Props) {
   const { health, signal, tasks, risks, deadlines, complete, total } = projectPreview(project, items, today)
   // Keep the full timeline chronological, but avoid repeating the rows above in its summary.
@@ -30,12 +26,11 @@ export function ProjectPreview({ project, items, today, open }: Props) {
   function record(row: RecordItem, deadline = false) {
     const late = !!row.target && row.target < today
     const risk = row.kind === 'risk'
-    const Icon = icons[row.kind] ?? CircleDashed
     const kind = risk ? row.category || 'Risk' : row.kind === 'issue' ? 'Task' : row.kind
     const date = (late ? 'Overdue · ' : '') + shortDate(row.target, today)
     return (
       <Button key={row.id} className="line preview-list-row" onClick={() => open(row)}>
-        <Icon aria-label={kind} />
+        <Glyph item={row} label={kind} />
         <span>{row.title}</span>
         <small className="end" data-late={late}>
           {risk && !deadline
@@ -80,7 +75,7 @@ export function ProjectPreview({ project, items, today, open }: Props) {
         render={(row) =>
           row.kind === 'project' ? (
             <div key={row.id} className="line preview-list-next">
-              <Flag />
+              <TwoToneIcon {...workspaceGlyphs.flag} size={16} />
               Project target
               <small className="end">{shortDate(row.target, today)}</small>
             </div>

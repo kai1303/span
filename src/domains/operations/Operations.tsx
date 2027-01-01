@@ -1,9 +1,21 @@
+import { TwoToneIcon } from '../../design-system/TwoToneIcon'
+import { workspaceGlyphs } from '../../design-system/workspaceGlyphs'
+import { incidentGraphLink } from './infrastructureScope'
+import { InfrastructureWatch } from './Investigation'
 import { useReadingView } from '../../readingView'
 import { isContributor } from '../workspace/identity'
 import { useMemo, useState } from 'react'
 import { motion } from 'motion/react'
-import { Activity, ChartNoAxesCombined, ChevronRight, Layers, Rocket, Server, Siren } from 'lucide-react'
-import { Anchor, Button, DatePicker, Select, EmptyState, SearchField } from '../../design-system/primitives'
+import { Activity, ChevronRight } from 'lucide-react'
+import {
+  LoadingIndicator,
+  Anchor,
+  Button,
+  DatePicker,
+  Select,
+  EmptyState,
+  SearchField,
+} from '../../design-system/primitives'
 import { useControlMotion } from '../../design-system/motion'
 import { Metrics } from '../../design-system/Metrics'
 import { Rows, type List } from './Rows'
@@ -50,7 +62,6 @@ export function Scope({
     </>
   )
 }
-const icons = { services: Server, deployments: Rocket, incidents: Siren }
 type Props = SummaryProps & { loadSamples: () => Promise<void>; now: number; deploymentQuery?: string }
 export function Operations({
   items,
@@ -65,6 +76,13 @@ export function Operations({
 }: Props) {
   const c = useMemo(() => catalog(items, now), [items, now])
   const page = route as List
+  const inspect: SummaryProps['open'] = (row) => {
+    if (row.incident && c.byId.get(row.incident.serviceId)?.service)
+      location.hash = isContributor
+        ? '#/knowledge?incident=' + encodeURIComponent(row.id)
+        : incidentGraphLink(row.id, undefined, row.incident.environment)
+    else open(row)
+  }
   const releases = page === 'deployments'
   const params = new URLSearchParams(deploymentQuery)
   const period = deploymentPeriod(deploymentQuery, today, c)
@@ -154,7 +172,6 @@ export function Operations({
           ' open · ' +
           c.incidents.filter((r) => state(r, c) === 'Resolved').length +
           ' resolved'
-  const Icon = icons[page]
   return (
     <motion.div className="ops" {...reveal}>
       <div className="line ops-line">
@@ -187,17 +204,17 @@ export function Operations({
         )}
         {releases && c.services.length > 0 && (
           <Anchor className="pill" href="#/services">
-            <Server /> Service catalog
+            <TwoToneIcon {...workspaceGlyphs.services} size={16} /> Service catalog
           </Anchor>
         )}
         <Anchor className={releases && c.services.length ? 'pill' : 'pill end'} href={'#/' + metrics}>
-          <ChartNoAxesCombined />
+          <TwoToneIcon {...workspaceGlyphs.metrics} size={16} />
           DORA metrics
         </Anchor>
       </div>
       {!c.services.length ? (
         <EmptyState variant="card">
-          <Layers />
+          <TwoToneIcon {...workspaceGlyphs.services} size={32} />
           <h2>Register your first service</h2>
           <p>Add its team and owner, then track releases and incidents here.</p>
           <div className="line">
@@ -207,6 +224,8 @@ export function Operations({
             {example ? (
               <Button
                 variant="pill"
+                aria-busy={loading}
+                aria-label={loading ? 'Loading example services' : undefined}
                 disabled={loading}
                 onClick={async () => {
                   wait(true)
@@ -219,7 +238,7 @@ export function Operations({
                   }
                 }}
               >
-                {loading ? 'Loading…' : 'Load example services'}
+                {loading ? <LoadingIndicator /> : 'Load example services'}
               </Button>
             ) : (
               <Anchor
@@ -263,9 +282,10 @@ export function Operations({
               ]}
             />
           )}
+          {page === 'incidents' && <InfrastructureWatch items={items} now={now} />}
           {page === 'incidents' && <AlertFeed items={items} create={create} />}
           {page === 'incidents' && highlighted?.incident && (
-            <Button className="line ops-alert" onClick={() => open(highlighted)}>
+            <Button className="line ops-alert" onClick={() => inspect(highlighted)}>
               <Activity />
               {highlighted.incident.severity} · {highlighted.title}
               <span className="end">Started {timestamp(highlighted.incident.at)}</span>
@@ -321,10 +341,10 @@ export function Operations({
             )}
           </div>
           {source.length ? (
-            <Rows {...{ page, rows, c, open }} />
+            <Rows {...{ page, rows, c }} open={inspect} />
           ) : (
             <EmptyState variant="card">
-              <Icon />
+              <TwoToneIcon {...workspaceGlyphs[page]} size={32} />
               <h2>No {page} recorded</h2>
               <Button variant="pill" onClick={() => create(page === 'incidents' ? 'incident' : 'deployment')}>
                 Record {page === 'incidents' ? 'incident' : 'deployment'}

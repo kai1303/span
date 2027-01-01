@@ -15,11 +15,15 @@ const effects = [
   'constellation',
 ] as const
 export type WelcomeEffect = (typeof effects)[number]
+export function randomWelcomeEffect() {
+  return effects[Math.floor(Math.random() * effects.length)]
+}
+
 const follow = { stiffness: 420, damping: 38 }
 
 export function useWelcomeEffect() {
   const { reduced } = useControlMotion()
-  const [effect] = useState(() => effects[Math.floor(Math.random() * effects.length)])
+  const [effect] = useState(randomWelcomeEffect)
   const [started, setStarted] = useState(false)
   const canvas = useRef<HTMLCanvasElement>(null)
   const x = useSpring(0, follow)

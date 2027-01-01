@@ -1,5 +1,7 @@
 import { motion } from 'motion/react'
-import { ArrowUpRight, Check, ListChecks, Pencil, Plus } from 'lucide-react'
+import { ArrowUpRight, Check, Pencil, Plus } from 'lucide-react'
+import { TwoToneIcon } from '../../design-system/TwoToneIcon'
+import { workspaceGlyphs } from '../../design-system/workspaceGlyphs'
 import {
   Anchor,
   Button,
@@ -28,7 +30,7 @@ export function AiReview({ suggestions, items, busy, drafts, edit, resolve }: Pr
   if (!suggestions.length)
     return (
       <EmptyState variant="compact">
-        <ListChecks />
+        <TwoToneIcon {...workspaceGlyphs.completed} size="auto" />
         <strong>Nothing waiting for review</strong>
         <small>New suggestions will appear here after a sync.</small>
       </EmptyState>

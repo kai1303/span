@@ -36,7 +36,11 @@ impl Job {
         busy: impl FnOnce() -> Problem,
     ) -> Outcome<Self> {
         let local = gate.clone().try_lock_owned().map_err(|_| busy())?;
-        let file = if !store.isolated() && matches!(name, "knowledge" | "slack" | "googlemeet") {
+        let file = if !store.isolated()
+            && matches!(
+                name,
+                "knowledge" | "slack" | "googlemeet" | "notion" | "confluence"
+            ) {
             let role = match store.role {
                 Role::Manager => "em",
                 Role::Contributor => "ic",

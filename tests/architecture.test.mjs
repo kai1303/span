@@ -8,6 +8,7 @@ function* maintained(folder = '.') {
   for (const entry of entries) {
     const path = join(folder, entry.name)
     if (!entry.isDirectory()) continue
+    if (path === 'landing/node_modules' || path === 'landing/dist') continue
     if (['node_modules', 'dist', '.git', '.codegraph', '.workspace-data', 'backend/target'].includes(path))
       continue
     yield* maintained(path)

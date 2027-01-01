@@ -173,7 +173,7 @@ export function PlanDrawer({ options, people, step, today, save, close, enrollin
                 {decision === 'Confirm' && (
                   <Notice>
                     {moving
-                      ? 'Confirming completes onboarding and moves this person to Active employees.'
+                      ? 'Confirming completes onboarding and moves this person to Confirmed hires.'
                       : 'Finish the checklist to confirm employment.'}
                   </Notice>
                 )}

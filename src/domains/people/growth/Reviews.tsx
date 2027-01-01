@@ -1,4 +1,6 @@
-import { CalendarDays, History, Plus } from 'lucide-react'
+import { TwoToneIcon } from '../../../design-system/TwoToneIcon'
+import { workspaceGlyphs } from '../../../design-system/workspaceGlyphs'
+import { Plus } from 'lucide-react'
 import { Anchor, Button, Panel } from '../../../design-system/primitives'
 import { shortDate } from '../../../collections/labels'
 import type { RecordItem } from '../../../workspace'
@@ -13,7 +15,7 @@ export function Reviews(props: ViewProps) {
       <Panel className="oo-section">
         <div className="line">
           <h2 className="line">
-            <CalendarDays />
+            <TwoToneIcon {...workspaceGlyphs.calendar} size="auto" />
             Review cycles
           </h2>
           <Button variant="quiet" className="end" onClick={() => add('Performance review')}>
@@ -27,7 +29,7 @@ export function Reviews(props: ViewProps) {
       </Panel>
       <Panel className="oo-section">
         <h2 className="line">
-          <History />
+          <TwoToneIcon {...workspaceGlyphs.resume} size="auto" />
           Review history <small>{data.pastReviews.length}</small>
         </h2>
         {!data.pastReviews.length && <small>No previous reviews</small>}

@@ -3,7 +3,7 @@ import { exampleData } from '../src/domains/workspace/sample.ts'
 import { draftItem, kinds } from '../src/workspace.ts'
 import { reportable } from '../src/domains/insights/privacy.ts'
 import { readRoute, routeFor } from '../src/shell/navigation.ts'
-import { spawn } from 'node:child_process'
+import { spawn, execFileSync } from 'node:child_process'
 import { createInterface } from 'node:readline'
 import assert from 'node:assert/strict'
 import { isolatedWorkspace } from './rest-fixture.mjs'
@@ -51,6 +51,9 @@ async function connect(database, space, writes, check) {
         ...(writes ? ['span_create_task', 'span_set_task_status'] : []),
       ].sort(),
     )
+    const schema = catalog.find((t) => t.name === 'span_search').inputSchema.properties
+    for (const key of ['scope', 'related', 'newest', 'recent', 'query', 'kind', 'limit', 'offset'])
+      assert.ok(schema[key], key)
     await check(call)
   } finally {
     clearTimeout(timeout)
@@ -60,6 +63,13 @@ async function connect(database, space, writes, check) {
 }
 await isolatedWorkspace(async (restart, database) => {
   const base = 'http://127.0.0.1:5188/api/v1/workspaces/example'
+  const endpoint = base.replace('example', 'personal') + '/search/mcp'
+  const request = (body, etag) =>
+    fetch(endpoint, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', ...(etag ? { 'if-match': etag } : {}) },
+      body: JSON.stringify(body),
+    })
   const post = async (path, revision, body) => {
     const res = await fetch(base + '/' + path, {
       method: 'POST',
@@ -68,12 +78,41 @@ await isolatedWorkspace(async (restart, database) => {
     })
     assert.equal(res.status, 201)
   }
-  await post('projects', 0, { id: 'p', title: 'Migration', body: 'Project brief' })
+  await post('projects', 0, {
+    id: 'p',
+    title: 'Migration',
+    body: 'Project brief',
+    summary: 'Quarterly cutover',
+  })
   await post('people', 1, { id: 'private', title: 'Confidential' })
   await post('tasks', 2, { id: 'hidden', title: 'Private follow-up', sourceId: 'private' })
   await connect(database, 'example', false, async (call) => {
     const list = await call('span_search')
+    assert.equal(list.engine, 'meilisearch')
     assert.equal(list.total, 1)
+    assert.equal((await call('span_search', { query: 'cutover' })).items[0].snippet, 'Quarterly cutover')
+    const text = await call('span_search', { query: 'type:project "Project brief"', scope: 'all' })
+    assert.equal(text.items[0].snippet, 'Project brief')
+    assert.equal(text.knowledge.total, 0)
+    assert.deepEqual(await call('span_search', { query: 'type:project "Project brief"', scope: 'all' }), text)
+    for (const query of ['Confidential', 'follow-up']) {
+      const blocked = await call('span_search', { query, scope: 'all' })
+      assert.equal(blocked.total + blocked.knowledge.total, 0)
+    }
+    for (const args of [
+      { scope: 'other' },
+      { query: 'is:open is:closed' },
+      { query: 'updated:0d' },
+      { query: 'type:person' },
+      { query: 'after:today before:yesterday' },
+      { query: 'domain:Delivery' },
+      { query: 'status:completed', status: 'Planned' },
+      { query: 'type:task', kind: 'project' },
+      { scope: 'knowledge', project_id: 'p' },
+      { query: 'updated:7d after:1d' },
+      { recent: Array(21).fill('p') },
+    ])
+      await call('span_search', args, true)
     assert.equal(list.items[0].title, 'Migration')
     assert.equal(list.items[0].description, undefined)
     assert.equal((await call('span_get_record', { id: 'p' })).record.description, 'Project brief')
@@ -104,7 +143,40 @@ await isolatedWorkspace(async (restart, database) => {
     })
     assert.equal(result.total, 1)
     assert.equal(result.items[0].id, id)
+    const filtered = await call('span_search', {
+      query: 'project:Migration type:task is:closed status:completed updated:7d',
+      newest: true,
+    })
+    assert.equal(filtered.items[0].id, id)
+    const graph = await call('span_search', {
+      scope: 'knowledge',
+      query: 'domain:delivery type:project rollback',
+    })
+    assert.equal(graph.items[0].title, 'Migration')
+    assert.match(graph.items[0].snippet, /Includes Check rollback/)
+    assert.match(graph.items[0].href, /^#\/knowledge/)
+    assert.equal(graph.total, 1)
+    assert.equal((await call('span_search', { query: 'is:open type:task' })).total, 0)
+    const both = await call('span_search', { scope: 'all', query: 'rollback' })
+    assert.equal(both.items[0].id, id)
+    assert.equal(both.knowledge.total, 2)
+    assert.equal(both.revision, 5)
   })
+  if (process.env.SPAN_TEST_CHAT)
+    execFileSync(
+      'cargo',
+      [
+        'test',
+        '--manifest-path',
+        'backend/Cargo.toml',
+        '--locked',
+        'mcp::chat::tests::chat_search_pages',
+        '--',
+        '--ignored',
+        '--exact',
+      ],
+      { stdio: 'inherit', env: { ...process.env, WORKSPACE_TEST_DB: database } },
+    )
   await restart()
   await connect(database, 'example', false, async (call) => {
     assert.equal((await call('span_get_record', { id })).record.status, 'Completed')
@@ -113,6 +185,32 @@ await isolatedWorkspace(async (restart, database) => {
     await connect(database, space, false, async (call) => {
       assert.equal((await call('span_search')).total, 0)
     })
+  await post('documents', 5, {
+    id: 'guide',
+    title: 'Guide',
+    body:
+      'Garden maintenance and watering schedules. '.repeat(61) +
+      'Bank card checkout declined. Payment processing failed. '.repeat(8),
+  })
+  await connect(database, 'example', false, async (call) => {
+    const result = await call('span_search', { query: 'type:document "payment processing failed"' })
+    assert.match(result.items[0].snippet, /Payment processing failed/)
+    assert.ok(result.items[0].snippet.length < 180)
+    assert.doesNotMatch(
+      JSON.stringify(result),
+      /_vectors|passages|description|Garden maintenance and watering schedules. Garden/,
+    )
+    if (process.env.SPAN_TEST_EMBEDDINGS) {
+      const related = await call('span_search', {
+        query: 'credit transaction failure',
+        related: true,
+        kind: 'document',
+      })
+      assert.equal(related.related, true)
+      assert.match(related.items[0].snippet, /Bank card checkout declined/)
+      assert.doesNotMatch(JSON.stringify(related), /_vectors|passages/)
+    }
+  })
   const data = exampleData()
   for (const kind of ['link', 'document', 'report']) {
     data.items.push({
@@ -129,8 +227,55 @@ await isolatedWorkspace(async (restart, database) => {
     body: JSON.stringify(data),
   })
   assert.equal(seed.status, 200, await seed.text())
+  assert.equal((await request({}, '"0"')).status, 412)
+  assert.equal((await request({ workspace: 'example' })).status, 422)
+  assert.equal((await request({ knowledge: { rows: [] } })).status, 422)
+  assert.equal((await fetch(endpoint)).status, 405)
+  const timings = { indexing: [], records: [], knowledge: [], all: [] }
+  for (const scope of ['records', 'knowledge', 'all']) {
+    for (let i = 0; i < 16; i++) {
+      const start = performance.now()
+      const response = await request({
+        scope,
+        query: ['checkout', 'ledger', 'deployment', 'migration'][i % 4],
+        limit: 5,
+      })
+      const data = await response.json()
+      timings[response.status === 202 ? 'indexing' : scope].push(performance.now() - start)
+      assert.equal(response.headers.get('etag'), '"' + data.revision + '"')
+      if (response.status === 202) {
+        assert.ok(timings.indexing.length < 150)
+        i--
+        await new Promise((r) => setTimeout(r, 50))
+        continue
+      }
+      assert.equal(response.status, 200)
+      assert.equal(data.scope, scope)
+      assert.equal(data.workspace, 'personal')
+      if (scope === 'all') assert.ok(data.knowledge.items.length <= 5)
+      assert.ok(data.items.length <= 5)
+    }
+  }
+  for (const [name, values] of Object.entries(timings)) {
+    if (!values.length) continue
+    values.sort((a, b) => a - b)
+    console.log(
+      'search/mcp',
+      name,
+      'n=' + values.length,
+      'p50/p95/max ms',
+      ...[0.5, 0.95, 1].map((p) => values[Math.ceil(values.length * p) - 1].toFixed(1)),
+      'misses=' + values.filter((t) => t >= 200).length,
+    )
+    assert.ok(values.at(-1) < 200)
+  }
   await connect(database, 'personal', false, async (call) => {
     const allowed = reportable(data.items)
+    const all = await call('span_search', { limit: 25 })
+    assert.equal(all.total, allowed.length)
+    assert.equal(all.hasMore, true)
+    assert.deepEqual((await call('span_search', { offset: 5, limit: 4 })).items, all.items.slice(5, 9))
+    assert.equal((await call('span_search', { query: 'example.org', kind: 'link' })).total, 0)
     const times = { span_search: [], span_get_record: [] }
     const measure = async (name, params) => {
       const start = performance.now()
@@ -163,7 +308,8 @@ await isolatedWorkspace(async (restart, database) => {
         assert.ok(link.from === row.id || link.to === row.id)
         assert.ok(allowed.some((r) => r.id === link.neighbor.id))
       }
-      assert.doesNotMatch(JSON.stringify(record), /repository|runbook|https:|cvPdf|feedback/i)
+      // A public document title can include the word Runbook.
+      assert.doesNotMatch(JSON.stringify(record), /"(?:repository|runbook|cvPdf|feedback)"\s*:|https:/i)
     }
     const ledger = await call('span_get_record', { id: 'ops-ledger' })
     assert.ok(ledger.relationships.links.some((l) => l.relation === 'dependsOn' && l.to === 'ops-ledger'))

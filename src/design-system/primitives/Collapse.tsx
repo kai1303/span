@@ -8,6 +8,7 @@ type Props = {
   id?: string
   className?: string
   resize?: boolean
+  animateOnMount?: boolean
   duration?: number
   preserve?: boolean
 }
@@ -61,5 +62,5 @@ export function Collapse({ open, ...props }: Props) {
   }, [open, props.preserve])
   if (props.preserve) return open || visited ? <Body open={open} {...props} /> : null
   const body = open ? <Body open {...props} /> : null
-  return reduced ? body : <AnimatePresence initial={false}>{body}</AnimatePresence>
+  return reduced ? body : <AnimatePresence initial={!!props.animateOnMount}>{body}</AnimatePresence>
 }

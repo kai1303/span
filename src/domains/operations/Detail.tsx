@@ -1,5 +1,8 @@
+import { TwoToneIcon } from '../../design-system/TwoToneIcon'
+import { recordGlyphs, workspaceGlyphs } from '../../design-system/workspaceGlyphs'
+import { Investigation } from './Investigation'
 import { useState, type ReactNode } from 'react'
-import { ArrowLeft, ArrowUpRight, Menu, Pencil, Plus, Rocket, Siren } from 'lucide-react'
+import { ArrowLeft, ArrowUpRight, Menu, Pencil, Plus } from 'lucide-react'
 import { motion } from 'motion/react'
 import { Anchor, Button, Panel } from '../../design-system/primitives'
 import { useControlMotion } from '../../design-system/motion'
@@ -37,6 +40,7 @@ export function OperationsDetail(props: Props) {
       <Button variant="quiet" aria-label="Go back" onClick={back}>
         <ArrowLeft />
       </Button>
+      <TwoToneIcon {...recordGlyphs[r.kind]} />
       <Anchor href="#/services">Service catalog</Anchor>
       {!r.service && (
         <>
@@ -219,7 +223,7 @@ export function OperationsDetail(props: Props) {
                     })
                   }
                 >
-                  <Rocket />
+                  <TwoToneIcon {...workspaceGlyphs.deployments} size={16} />
                   Record remediation
                 </Button>
               )}
@@ -233,7 +237,7 @@ export function OperationsDetail(props: Props) {
                     })
                   }
                 >
-                  <Siren />
+                  <TwoToneIcon {...workspaceGlyphs.incidents} size={16} />
                   Report incident
                 </Button>
               )}
@@ -254,6 +258,7 @@ export function OperationsDetail(props: Props) {
               )}
             </div>
           </Panel>
+          {i && <Investigation items={items} focus={r} now={c.now} />}
           {d && <ReleaseTimeline row={r as Release} {...{ c, open, items, service }} />}
           {linkedTasks.length > 0 && (
             <Panel className="ops-block">

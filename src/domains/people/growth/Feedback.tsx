@@ -1,5 +1,7 @@
+import { TwoToneIcon } from '../../../design-system/TwoToneIcon'
+import { workspaceGlyphs } from '../../../design-system/workspaceGlyphs'
 import { useState } from 'react'
-import { MessageSquare, Plus, Star } from 'lucide-react'
+import { Plus, Star } from 'lucide-react'
 import { Button, Panel, Select, SearchField } from '../../../design-system/primitives'
 import { useRecordRows } from '../../../collections/useRecordRows'
 import { shortDate } from '../../../collections/labels'
@@ -23,7 +25,11 @@ export function FeedbackRow({
   return (
     <div className="gp-feedback">
       <div className="line">
-        {type === 'Recognition' ? <Star className="gp-star" /> : <MessageSquare />}
+        {type === 'Recognition' ? (
+          <TwoToneIcon className="gp-star" {...workspaceGlyphs.recognition} size="auto" />
+        ) : (
+          <TwoToneIcon {...workspaceGlyphs.reviews} size="auto" />
+        )}
         <Button className="gp-title" {...rowProps(note)} onClick={() => open(note)}>
           {note.title}
         </Button>

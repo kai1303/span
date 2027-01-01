@@ -5,3 +5,34 @@
 .hm-chart-marker:focus-visible {
   outline: none;
 }
+.hm-labeled-bubbles > svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.hm-bubble {
+  cursor: pointer;
+}
+/* The circle ring follows the data point even when its label moves. */
+.hm-labeled-bubbles .hm-bubble:focus-visible {
+  outline: none;
+}
+.hm-bubble:focus-visible .hm-bubble-ring {
+  opacity: 1 !important;
+  stroke: var(--text);
+  stroke-width: 2;
+}
+.hm-bubble-label {
+  color: var(--text);
+  line-height: 18px;
+  font-size: 12px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+.hm-bubble-label div {
+  text-overflow: ellipsis;
+  overflow: hidden;
+}
+.hm-bubble-label span {
+  font-size: 11px;
+}

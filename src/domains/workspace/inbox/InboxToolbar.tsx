@@ -11,6 +11,8 @@ import {
 } from 'lucide-react'
 import { Button, Dropdown, Field, Popover, Select, Toggle, Tooltip } from '../../../design-system/primitives'
 import type { RecordItem } from '../../../workspace'
+import { TwoToneIcon } from '../../../design-system/TwoToneIcon'
+import { workspaceGlyphs } from '../../../design-system/workspaceGlyphs'
 import type { InboxModel } from './useInbox'
 import { defaults, type Filters } from './query'
 
@@ -47,6 +49,7 @@ export function InboxToolbar({ inbox, items, filters, change, show, search }: Pr
         <Button variant="quiet" className="mobile" aria-label="Open navigation" onClick={show}>
           <Menu />
         </Button>
+        <TwoToneIcon {...workspaceGlyphs.inbox} />
         <h2>Inbox</h2>
         <Dropdown
           label="Notification actions"

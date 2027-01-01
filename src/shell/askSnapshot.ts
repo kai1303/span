@@ -12,6 +12,9 @@ export function askSnapshot(endpoint: string) {
     let stream = '',
       last = ''
     for await (const text of answerText(response, {
+      onReplace: (text) => {
+        stream = text
+      },
       onResponse: (result) => {
         last =
           result.messages.filter((m) => m.phase !== 'commentary' && m.status === 'complete').at(-1)?.text ??

@@ -1,0 +1,198 @@
+.impact {
+  container-type: inline-size;
+  font-size: 13px;
+}
+.impact-stack,
+.impact-record,
+.impact-form,
+.impact-form label {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  gap: 14px;
+  min-width: 0;
+}
+.em-content:has(> .impact > .ds-span-loading),
+.impact:has(> .ds-span-loading) {
+  height: 100%;
+}
+.impact:has(> .ds-span-loading) {
+  grid-template-rows: auto 1fr;
+}
+.impact .line,
+.impact-form .line {
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.impact .pane {
+  background: var(--surface);
+  border-color: var(--edge);
+  padding: 0;
+  min-width: 0;
+}
+.impact .ds-empty.pane {
+  padding: 28px 20px;
+  min-height: 210px;
+  align-content: center;
+}
+.impact .ds-empty span {
+  max-width: 42ch;
+  line-height: 1.6;
+  color: var(--muted);
+}
+.impact h2,
+.impact h3,
+.impact p {
+  margin: 0;
+}
+.impact h2 {
+  font-size: 16px;
+  font-weight: 550;
+}
+.impact h3,
+.impact strong {
+  font-size: 13px;
+  font-weight: 550;
+  overflow-wrap: anywhere;
+}
+.impact h3 {
+  color: var(--secondary);
+}
+.impact small,
+.impact-form small,
+.impact-ref {
+  font-size: 12px;
+  color: var(--muted);
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+.impact .impact-ref {
+  justify-self: start;
+  text-align: left;
+}
+.impact a:hover,
+.impact button.impact-ref:hover {
+  color: var(--text);
+  text-decoration: underline;
+}
+.impact-columns {
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+  gap: 22px;
+}
+.impact-list > * + * {
+  border-top: 1px solid var(--edge);
+}
+.impact .impact-record,
+.impact-suggestion,
+.impact-day {
+  padding: 14px 16px;
+  gap: 9px;
+}
+.impact-record p {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  line-height: 1.6;
+  color: var(--secondary);
+}
+.impact-suggestion {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.impact-suggestion > button {
+  flex: none;
+}
+.impact-suggestion .line {
+  margin-top: 5px;
+  gap: 3px 8px;
+}
+.impact-summary,
+.impact-day {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  align-items: center;
+}
+.impact-summary > div {
+  padding: 14px 16px;
+  display: grid;
+  gap: 6px;
+}
+.impact-summary strong {
+  font-size: 18px;
+  font-variant-numeric: tabular-nums;
+}
+.impact-day {
+  grid-template-columns: 1fr 2fr 1.6fr 96px;
+  gap: 20px;
+}
+.impact-day > div {
+  display: grid;
+  gap: 6px;
+}
+.impact-day > button {
+  justify-self: end;
+}
+.impact-day .ds-progress {
+  width: 100%;
+}
+.impact-form {
+  padding: 6px 20px 18px;
+  font-size: 13px;
+}
+.impact-form label {
+  gap: 6px;
+  color: var(--secondary);
+}
+.impact-form .line {
+  justify-content: space-between;
+}
+.impact-form textarea {
+  background: var(--surface);
+  border: 1px solid var(--edge);
+  border-radius: 7px;
+  padding: 10px;
+  width: 100%;
+  color: var(--text);
+  font: inherit;
+  line-height: 1.5;
+  resize: vertical;
+}
+.impact-form .ds-trigger {
+  max-width: min(300px, 100%);
+  overflow: hidden;
+}
+.impact-form .ds-input {
+  width: 100%;
+}
+@container (max-width:760px) {
+  .impact-columns {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .impact-summary,
+  .impact-day {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+  .impact-day > div:nth-child(2) {
+    grid-column: 1/-1;
+    grid-row: 2;
+  }
+  .impact-day > div:nth-child(3) {
+    grid-column: 1/-1;
+  }
+  .impact-day > button {
+    grid-column: 2;
+    grid-row: 1;
+  }
+  .impact-tabs .end {
+    display: none;
+  }
+  .impact .vx-tabs {
+    max-width: 100%;
+    overflow: auto;
+  }
+  .impact .line > .line.end {
+    margin-left: 0;
+  }
+}

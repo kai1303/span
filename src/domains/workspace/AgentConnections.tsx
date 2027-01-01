@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef } from 'react'
 import { motion } from 'motion/react'
 import { RefreshCw, Check } from 'lucide-react'
-import { Modal, Button, MotionButton, Pill, Tooltip, useControlMotion } from '../../design-system'
+import { Anchor, Modal, Button, MotionButton, Pill, Tooltip, useControlMotion } from '../../design-system'
 import { agentIds, agentNames, preferenceKey, type AgentId } from './agents'
 import { AgentIcon, useInstallations } from './AgentPicker'
 import { endpoint } from './repository'
@@ -32,7 +32,7 @@ export function AgentConnections({
   chosen: AgentId
   choose: (id: AgentId) => void
 }) {
-  const { agents, error, refresh } = useInstallations()
+  const { agents, checking, connected, error, refresh } = useInstallations()
   const [checks, setChecks] = useState<Partial<Record<AgentId, string>>>({})
   const [pending, wait] = useState(false)
   const { interactive, reveal } = useControlMotion()
@@ -65,17 +65,21 @@ export function AgentConnections({
     setChecks((old) => ({ ...old, [id]: result }))
     wait(false)
   }
-  const visible = mine && agents ? agentIds.filter(installed) : agentIds
+  const visible = mine ? connected : agentIds
   const status = (id: AgentId) => {
     if (error) return 'Unavailable'
-    if (!agents) return 'Checking…'
+    if (!agents || agents.find((a) => a.id === id)?.checking) return 'Checking…'
     if (checks[id]) return checks[id] === 'Verified' ? 'Verified' : 'Check setup'
+    if (connected.includes(id)) return 'Connected'
     return installed(id) ? 'Installed' : 'Not installed'
   }
   return (
     <motion.div {...reveal} className="wa-agents" role="group" aria-label="AI agents">
       <div className="line wa-heading">
         <strong>AI agents</strong>
+        <Anchor className="quiet" href="#/agent-studio">
+          Agent Studio
+        </Anchor>
         <Tooltip
           className="end"
           variant="icon"
@@ -89,8 +93,11 @@ export function AgentConnections({
           <RefreshCw />
         </Tooltip>
       </div>
-      {error && <div role="alert">Could not check installed agents. Refresh after restarting the API.</div>}
-      {!visible.length && <small>No local agents installed. Open All to see setup instructions.</small>}
+      {error && <div role="alert">Could not check agent connections. Refresh after restarting the API.</div>}
+      {mine && !error && checking && <small>Checking connections…</small>}
+      {!checking && !visible.length && (
+        <small>No agents connected. Open All to see setup instructions.</small>
+      )}
       <div className="wa-grid">
         {visible.map((id) => (
           <MotionButton
@@ -128,7 +135,7 @@ export function AgentConnections({
             <>
               <Button
                 variant="quiet"
-                disabled={pending || !installed(active) || chosen === active}
+                disabled={pending || !connected.includes(active) || chosen === active}
                 onClick={() => {
                   try {
                     localStorage.setItem(preferenceKey, active)
@@ -175,7 +182,7 @@ export function AgentConnections({
             <div>{setup[active][0]}</div>
             <code>{setup[active][1]}</code>
             <small>
-              Installation checks only detect the local CLI. Testing sends “Reply only with OK.” to this
+              Span checks for a local CLI and sign-in credentials. Testing sends “Reply only with OK.” to this
               provider without Span records. Usage may count toward your plan.
             </small>
             <small>

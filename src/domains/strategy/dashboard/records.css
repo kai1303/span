@@ -24,20 +24,17 @@
 .st-columns > * {
   min-width: 0;
 }
-.st-columns > :last-child {
+.st-columns > :nth-child(5) {
   justify-self: end;
-}
-.st-columns > .state {
-  font-size: 12px;
-  min-width: auto;
 }
 .st-columns + .st-columns {
   border-top: 1px solid var(--stroke);
 }
-button.st-columns:hover {
+.st-columns[data-record-row]:hover {
   background: var(--subtle);
 }
 .st-name {
+  text-align: left;
   display: grid;
   gap: 4px;
   font-size: 13px;
@@ -68,14 +65,10 @@ button.st-columns:hover {
   .st-columns:first-child > :nth-child(4) {
     display: none;
   }
-  .st-columns > :last-child {
+  .st-columns > :nth-child(5) {
     grid-area: 1 / 2;
   }
   .st-columns > :nth-child(4) {
     justify-self: end;
-  }
-  .st-columns > .state {
-    min-width: 0;
-    justify-content: end;
   }
 }

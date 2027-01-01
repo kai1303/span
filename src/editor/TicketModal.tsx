@@ -1,4 +1,4 @@
-import { ArrowLeft, Maximize2, PanelRightOpen, Pencil } from 'lucide-react'
+import { ArrowLeft, Maximize2, PanelRightOpen, Pencil, ScanSearch } from 'lucide-react'
 import { Modal, Tooltip } from '../design-system/primitives'
 import { ProjectPreview } from '../domains/delivery/ProjectPreview'
 import { MemberPreview } from '../domains/people/MemberPreview'
@@ -10,6 +10,7 @@ import { TicketBody } from './TicketBody'
 
 type Props = {
   draft: Draft
+  investigateIssue?: () => void
   items: RecordItem[]
   today: string
   now: Date
@@ -24,6 +25,7 @@ type Props = {
 
 export function TicketModal({
   draft,
+  investigateIssue,
   items,
   today,
   now,
@@ -53,6 +55,16 @@ export function TicketModal({
           {parent && backToPreview && (
             <Tooltip variant="quiet" aria-label={backLabel} hint={backLabel} onClick={backToPreview}>
               <ArrowLeft />
+            </Tooltip>
+          )}
+          {investigateIssue && (
+            <Tooltip
+              variant="quiet"
+              aria-label="Investigate with AI"
+              hint="Investigate with AI"
+              onClick={investigateIssue}
+            >
+              <ScanSearch />
             </Tooltip>
           )}
           {review && (

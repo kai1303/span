@@ -72,3 +72,39 @@ test('stream upserts tools, preserves order and output, and returns final prose 
   assert.equal(applyEvent(last, { toolDelta: { id: 'a', text: 'late' } }), last)
   assert.throws(() => applyEvent(last, { tool: { ...tool, status: 'approved' } }))
 })
+
+test('interleaved message snapshots, progress, corrections and tool output keep one ordered transcript', async () => {
+  const note = { id: 'm', text: 'Look', status: 'streaming', phase: 'commentary' }
+  const tool = { id: 't', name: 'shell', arguments: '', status: 'running' }
+  const events = [
+    { commentary: note },
+    { commentary: { ...note, text: 'Looking' } },
+    { response: { messages: [], tools: [tool], components: [] } },
+    { toolDelta: { id: 't', text: 'output' } },
+    { commentary: { ...note, text: 'Looked', status: 'complete' } },
+    { commentary: note },
+    { text: 'Dra' },
+    { replace: true, text: 'Final' },
+    { text: ' answer' },
+    { done: true },
+  ]
+  const stream = new Response(events.map((e) => JSON.stringify(e) + '\n').join(''), {
+    headers: { 'content-type': 'application/x-ndjson' },
+  })
+  let reply = ''
+  const states = []
+  for await (const part of answerText(stream, {
+    onResponse: (r) => states.push(r),
+    onReplace: (text) => (reply = text),
+  }))
+    reply += part
+  assert.equal(reply, 'Final answer')
+  assert.equal(states[1].messages[0].text, 'Looking')
+  const last = states.at(-1)
+  assert.equal(last.messages[0].text, 'Looked')
+  assert.equal(last.tools[0].result, 'output')
+  assert.deepEqual(
+    last.items.map((i) => i.id),
+    ['m', 't'],
+  )
+})

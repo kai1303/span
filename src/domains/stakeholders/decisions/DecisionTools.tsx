@@ -1,5 +1,5 @@
-import { BookOpen, Columns3, List, SlidersHorizontal, X } from 'lucide-react'
-import { Select, Switcher, ViewTabs, SearchField, Tooltip } from '../../../design-system'
+import { SlidersHorizontal, X } from 'lucide-react'
+import { LayoutIcon, Select, Switcher, ViewTabs, SearchField, Tooltip } from '../../../design-system'
 import { stages, type RecordItem } from '../../../workspace'
 import {
   layouts,
@@ -26,7 +26,6 @@ type Props = {
   toggle: () => void
   filtered: boolean
 }
-const icons = { List: <List />, Board: <Columns3 />, 'Decision log': <BookOpen /> }
 
 export function DecisionTools({
   index,
@@ -76,7 +75,7 @@ export function DecisionTools({
     <>
       {log ? (
         <div className="line dc-log-title">
-          <BookOpen />
+          <LayoutIcon name="Decision log" />
           <h2>Decision log</h2>
           {count}
         </div>
@@ -124,7 +123,7 @@ export function DecisionTools({
           value={layout}
           onChange={show}
           panelId={panelId}
-          icon={(name) => icons[name]}
+          icon={(name) => <LayoutIcon name={name} />}
         />
       </div>
     </>

@@ -1,5 +1,5 @@
-import { Box, Square, Minus, Plus, RotateCcw, X, ChevronLeft, ChevronRight } from 'lucide-react'
-import { Button, Switcher, Tooltip } from '../primitives'
+import { Minus, Plus, RotateCcw, X, ChevronLeft, ChevronRight } from 'lucide-react'
+import { Button, LayoutIcon, Switcher, Tooltip } from '../primitives'
 import type { Projection } from '../home/isometric'
 import './tools.css'
 
@@ -79,7 +79,7 @@ export function ChartTools({ label, summary, mode, change, zoom, scale, reset, d
         label={label + ' view'}
         compact
         options={['2D', '3D'] as const}
-        icon={(view) => (view === '3D' ? <Box aria-hidden /> : <Square aria-hidden />)}
+        icon={(name) => <LayoutIcon name={name} />}
         value={mode}
         onChange={change}
       />

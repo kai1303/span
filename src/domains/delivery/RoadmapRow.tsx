@@ -1,5 +1,7 @@
+import { TwoToneIcon } from '../../design-system/TwoToneIcon'
+import { workspaceGlyphs } from '../../design-system/workspaceGlyphs'
 import { useId, useMemo, useState } from 'react'
-import { ChevronDown, ChevronRight, CornerDownRight, Link2, Pin } from 'lucide-react'
+import { ChevronDown, ChevronRight, CornerDownRight, Pin } from 'lucide-react'
 import { useRecordRows } from '../../collections/useRecordRows'
 import { Button, Collapse, HealthIndicator, Initials, useControlMotion, Tooltip } from '../../design-system'
 import type { RecordItem } from '../../workspace'
@@ -129,7 +131,9 @@ export function RoadmapRow({ row, items, lane, axis, open, plan, today }: Props)
             <span className="line">
               {project.pinned && <Pin />}
               <span className="clip">{project.title}</span>
-              {!expanded && row.blocked && <Link2 className="rm-blocked" aria-label="Blocked" />}
+              {!expanded && row.blocked && (
+                <TwoToneIcon {...workspaceGlyphs.link} size="auto" className="rm-blocked" label="Blocked" />
+              )}
               <HealthIndicator label={health} color={color} />
             </span>
             <span className="line rm-meta">

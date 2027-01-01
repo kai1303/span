@@ -87,11 +87,6 @@
 .ops .ops-proof > * {
   min-width: 0;
 }
-.ops .ops-row > span:first-child svg,
-.ops .ops-proof svg {
-  color: var(--accent-icon);
-  flex: none;
-}
 .ops .ops-row > svg {
   color: var(--muted);
   opacity: 0.6;
@@ -147,16 +142,6 @@
 .ops-time > * {
   min-width: 0;
 }
-.dm .em-head .ds-switcher {
-  width: 142px;
-  flex-shrink: 0;
-}
-@media (max-width: 600px) {
-  .dm .em-head:has(.ds-switcher) > .clip {
-    display: none;
-  }
-}
-
 .ops-time button {
   max-width: 100%;
 }
@@ -222,7 +207,7 @@
 }
 .ops .ops-proof > button:first-child {
   display: grid;
-  grid-template-columns: 20px 1fr 1.5fr 1fr;
+  grid-template-columns: 1fr 1.5fr 1fr;
   gap: 9px;
   text-align: left;
   padding: 14px 6px;
@@ -267,7 +252,7 @@
     gap: 8px;
   }
   .ops .ops-proof > button:first-child {
-    grid-template-columns: 16px 1fr 1.4fr 100px;
+    grid-template-columns: 1fr 1.4fr 100px;
     gap: 5px;
   }
 }
@@ -303,18 +288,21 @@
   }
 }
 @container (max-width:570px) {
-  .dora-metrics .ds-segment svg,
   .ops-proof .end {
     display: none;
   }
   .ops .ops-proof > button:first-child {
-    grid-template-columns: 16px 1fr 1.3fr;
+    grid-template-columns: 1fr 1.3fr;
+  }
+}
+@container (min-width:421px) and (max-width:570px) {
+  .dora-metrics .ds-segment {
+    height: 44px;
+    flex-direction: column;
+    gap: 2px;
   }
 }
 @container (max-width:420px) {
-  .dora-metrics .ds-segment svg {
-    display: block;
-  }
   .dora-metrics .ds-segment-label {
     display: none;
   }

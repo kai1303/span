@@ -2,7 +2,9 @@ mod engineering;
 pub(super) mod gmail;
 pub(super) mod model;
 mod operations;
+mod planning;
 pub(super) mod providers;
+pub(super) mod slack;
 mod workspace;
 use super::{google, job::Job, now, oauth};
 use crate::{
@@ -14,6 +16,33 @@ use model::{App, Options, Snapshot, APPS};
 use serde_json::{json, Value};
 use std::{collections::HashMap, sync::Arc, time::Duration};
 use tokio::sync::Mutex;
+
+#[cfg(test)]
+pub(crate) fn page_fixture(id: &str) -> Value {
+    let (options, link) = match id {
+        "notion" => (
+            json!({
+                "fields":[true,true,true],"targets":["Documents"],"notionPageText":true,
+                "site":"","email":"","project":""
+            }),
+            "https://www.notion.so/Plan-12345678123442348234123456789abc",
+        ),
+        "confluence" => (
+            json!({
+                "fields":[true,true,true],"targets":["Documents"],
+                "site":"https://demo.atlassian.net","email":"demo@example.org","project":"42"
+            }),
+            "https://demo.atlassian.net/wiki/pages/viewpage.action?pageId=7",
+        ),
+        _ => unreachable!(),
+    };
+    json!({
+        "key":"background-fixture","paused":false,"options":options,
+        "synced":1,"next":0,"error":null,
+        "rows":[{"title":"Delivery spec","detail":"2026-12-15","url":link,
+                 "body":"  Payment migration depends on Ledger.\n"}]
+    })
+}
 
 pub enum Action {
     Save(Setup),
@@ -86,7 +115,7 @@ impl Service {
         at: i64,
         allowed: impl AsyncFnOnce() -> Outcome<bool>,
     ) -> Outcome<()> {
-        if !matches!(id, "slack" | "googlemeet") {
+        if !matches!(id, "slack" | "googlemeet" | "notion" | "confluence") {
             return Err(Problem::invalid("Unknown knowledge provider."));
         }
         let channels = Self::channels(store);
@@ -126,7 +155,7 @@ impl Service {
                 } else {
                     json!({
                         "version":version, "connected":s.options.is_some(), "options":s.options,
-                        "synced":s.synced, "paused":s.paused, "count":s.rows.len(), "error":error,
+                        "synced":s.synced, "paused":s.paused, "count":s.rows.len(),"historyCount":s.history.as_ref().map(slack::History::count), "error":error,
                         "busy":running || c.job.try_lock().is_err(),
                         "configured":c.app.scope.is_none() || oauth::client().is_ok()
                     })
@@ -143,6 +172,9 @@ impl Service {
             }
         }
         Ok(out)
+    }
+    pub fn supports(&self, id: &str) -> bool {
+        self.0.contains_key(id)
     }
     pub async fn command(&self, id: &str, version: u64, action: Action) -> Outcome<Value> {
         let c = self.0.get(id).ok_or(Problem(404, "Unknown app.".into()))?;
@@ -253,22 +285,32 @@ impl Channel {
     async fn read_provider(
         &self,
         options: &mut Options,
-        old_key: &str,
+        snapshot: &Snapshot,
         token: String,
         login: Option<oauth::Login>,
         access: oauth::Access,
-    ) -> providers::Result<(Vec<model::Row>, Option<String>)> {
+    ) -> providers::Result<(Vec<model::Row>, Option<String>, Option<slack::History>)> {
+        let old_key = snapshot.key.as_str();
         #[cfg(test)]
         if self.store.isolated() {
-            if token == "bad" {
+            if token == "bad" || (self.app.id == "datadog" && token.contains("bad")) {
                 return Err(providers::AUTH);
             }
             let mut row = model::row("Sample", vec![], "https://example.org");
             if old_key == "background-fixture" {
+                if matches!(self.app.id, "notion" | "confluence") {
+                    row.url = page_fixture(self.app.id)["rows"][0]["url"]
+                        .as_str()
+                        .unwrap()
+                        .into();
+                }
                 row.detail = self.app.id.into();
                 row.body = "Payment migration depends on Ledger.".into();
             }
-            return Ok((vec![row], None));
+            if options.slack_history.is_some() {
+                return Ok((vec![], None, Some(slack::fixture().await?)));
+            }
+            return Ok((vec![row], None, None));
         }
         let http = google::http().map_err(|_| "HTTP client unavailable.")?;
         let (access, secret) = if let Some(login) = login {
@@ -296,13 +338,33 @@ impl Channel {
         } else {
             (token.clone(), Some(token))
         };
-        let rows = tokio::time::timeout(
-            Duration::from_secs(75),
-            providers::fetch(self.app.id, &http, &access, options),
-        )
+        let (rows, history) = tokio::time::timeout(Duration::from_secs(75), async {
+            let history = if let Some(selection) = &options.slack_history {
+                let previous = if secret.is_none()
+                    && snapshot
+                        .options
+                        .as_ref()
+                        .and_then(|o| o.slack_history.as_ref())
+                        == Some(selection)
+                {
+                    snapshot.history.clone().unwrap_or_default()
+                } else {
+                    slack::History::default()
+                };
+                Some(slack::fetch(&http, &access, selection, previous).await?)
+            } else {
+                None
+            };
+            let rows = if history.is_some() && !options.fields[0] {
+                vec![]
+            } else {
+                providers::fetch(self.app.id, &http, &access, options).await?
+            };
+            Ok::<_, &'static str>((rows, history))
+        })
         .await
         .map_err(|_| "The provider timed out. Try again.")??;
-        Ok((rows, secret))
+        Ok((rows, secret, history))
     }
     async fn refresh(
         &self,
@@ -314,17 +376,34 @@ impl Channel {
     ) -> providers::Result<()> {
         let updating = setup.is_some();
         let (mut options, token) = match setup {
-            Some(setup) => (setup.options, setup.token),
+            Some(setup) => {
+                let token = if self.app.id == "datadog" && !setup.api_key.is_empty() {
+                    serde_json::to_string(&(setup.api_key, setup.application_key))
+                        .map_err(|_| providers::INVALID)?
+                } else {
+                    setup.token
+                };
+                (setup.options, token)
+            }
             None => (s.options.clone().ok_or("Connect first.")?, String::new()),
         };
-        let (rows, secret) = match self
-            .read_provider(&mut options, &s.key, token, login, access)
+        let (rows, secret, history) = match self
+            .read_provider(&mut options, &s, token, login, access)
             .await
         {
             Ok(r) => r,
             Err(message) => {
-                if !updating {
+                // A failed settings change must not keep sharing the previous page scope.
+                let suspend = updating
+                    && s.options
+                        .as_ref()
+                        .is_some_and(|o| o.page_evidence(self.app.id));
+                if !updating || suspend {
+                    s.paused |= suspend;
                     s.next = now() + 900;
+                    if message == slack::ACCESS || message == providers::AUTH {
+                        s.history = None;
+                    }
                     s.error = Some(message.into());
                     self.save(v, &s).await.map_err(|_| STORAGE)?;
                 }
@@ -341,6 +420,7 @@ impl Channel {
         }
         s.options = Some(options);
         s.rows = rows;
+        s.history = history;
         s.synced = now();
         s.next = s.synced + 900;
         s.error = None;

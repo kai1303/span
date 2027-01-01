@@ -1,4 +1,6 @@
-import { ArrowUpRight, CircleCheck, GitCommitHorizontal, GitMerge, Rocket, Siren, Wrench } from 'lucide-react'
+import { TwoToneIcon } from '../../design-system/TwoToneIcon'
+import { workspaceGlyphs } from '../../design-system/workspaceGlyphs'
+import { ArrowUpRight } from 'lucide-react'
 import { Anchor, Button, Panel } from '../../design-system/primitives'
 import type { RecordItem } from '../../workspace'
 import type { SummaryProps } from '../contracts'
@@ -13,12 +15,12 @@ import { traceEligibility, traceRelease, type ReleaseTrace } from './releaseTrac
 import { releaseTimeline } from './timeline'
 
 const icons = {
-  commit: GitCommitHorizontal,
-  merge: GitMerge,
-  release: Rocket,
-  incident: Siren,
-  fix: Wrench,
-  restore: CircleCheck,
+  commit: <TwoToneIcon {...workspaceGlyphs.commit} size={16} />,
+  merge: <TwoToneIcon {...workspaceGlyphs.merge} size={16} />,
+  release: <TwoToneIcon {...workspaceGlyphs.deployments} size={16} />,
+  incident: <TwoToneIcon {...workspaceGlyphs.incidents} size={16} />,
+  fix: <TwoToneIcon {...workspaceGlyphs.fix} size={16} />,
+  restore: <TwoToneIcon {...workspaceGlyphs.completed} size={16} />,
 }
 
 type Props = Pick<SummaryProps, 'items' | 'open'> & { row: Release; service: RecordItem; c: Catalog }
@@ -72,25 +74,22 @@ function Timeline({
         </div>
       )}
       <ol>
-        {releaseTimeline(row, c, pull).map(({ at, kind, label, note, record }) => {
-          const Icon = icons[kind]
-          return (
-            <li key={[at, kind, label, record?.id].join('/')} data-kind={kind}>
-              <Icon aria-hidden />
-              <div>
-                <strong>{label}</strong>
-                {kind === 'merge' && pull && <Merge pull={pull} />}
-                {record && (
-                  <Button variant="quiet" onClick={() => open(record)}>
-                    {record.title}
-                  </Button>
-                )}
-                {note && <span>{note}</span>}
-              </div>
-              <time dateTime={new Date(at).toISOString()}>{timestamp(at)}</time>
-            </li>
-          )
-        })}
+        {releaseTimeline(row, c, pull).map(({ at, kind, label, note, record }) => (
+          <li key={[at, kind, label, record?.id].join('/')} data-kind={kind}>
+            {icons[kind]}
+            <div>
+              <strong>{label}</strong>
+              {kind === 'merge' && pull && <Merge pull={pull} />}
+              {record && (
+                <Button variant="quiet" onClick={() => open(record)}>
+                  {record.title}
+                </Button>
+              )}
+              {note && <span>{note}</span>}
+            </div>
+            <time dateTime={new Date(at).toISOString()}>{timestamp(at)}</time>
+          </li>
+        ))}
       </ol>
       {gap && <small role="status">{gap}</small>}
     </Panel>

@@ -1,5 +1,5 @@
 import { expect } from '@playwright/test'
-import { demo } from './gallery-browser.mjs'
+import { demo, expectPriorityColors } from './gallery-browser.mjs'
 
 demo('CommandPalette', 'filter commands and navigate to metrics', async ({ b, role, d, page, key }) => {
   await b(/^Type a command/).click()
@@ -31,15 +31,20 @@ demo('KeyboardShortcut', 'open commands using the displayed shortcut then Escape
   await key('Escape')
   await expect(trigger).toBeFocused()
 })
-demo('TaskComposer', 'create an issue in the sample project list', async ({ b, input, d, s }) => {
+demo('TaskComposer', 'create a task in the sample project list', async ({ b, input, d, s }) => {
   await b('New task').click()
-  await input('Issue title', d).fill('Profile build time')
-  await b('Create issue', d).click()
+  await expect(d).toHaveAccessibleName('New task')
+  const title = input('Task title', d)
+  await expect(title).toHaveAttribute('placeholder', 'Task title')
+  await expect(title).toBeFocused()
+  await title.fill('Profile build time')
+  await b('Create task', d).click()
   await expect(d).toHaveCount(0)
   await expect(s).toContainText('4 sample records')
 })
-demo('ProjectComposer', 'create a sample project and inspect its row', async ({ b, input, d }) => {
+demo('ProjectComposer', 'create a sample project and inspect its row', async ({ b, input, d, option }) => {
   await b('New project').click()
+  await expectPriorityColors({ b, option }, d)
   await input('Project name', d).fill('Cache rollout')
   await b('Create project', d).click()
   await expect(b('Cache rollout')).toBeVisible()
@@ -92,6 +97,202 @@ demo('Modal', 'close the nested picker and parent dialog with separate Escapes',
   await expect(d).toHaveCount(0)
   await expect(b('New project')).toBeFocused()
 })
+async function checkDiagramViewer(button, page) {
+  const original = page.viewportSize()
+  const expand = button('Expand diagram')
+  const viewer = page.getByRole('dialog', { name: 'Diagram', exact: true })
+  const viewport = page.getByRole('region', { name: 'Diagram viewport' })
+  const log = page.getByRole('log')
+  await expect(expand).toBeVisible({ timeout: 12000 })
+  await expect(log).not.toContainText(/Diagram source|flowchart LR/)
+  // Observe geometry through both transitions, independent of the display's frame rate.
+  const samples = await page.evaluateHandle(() => {
+    const frames = {
+      opening: [],
+      closing: [],
+      reduced: matchMedia('(prefers-reduced-motion: reduce)').matches,
+    }
+    function sample() {
+      const dialog = document.querySelector('dialog[data-size="viewer"][open]')
+      if (dialog) {
+        const scale = dialog.getBoundingClientRect().width / dialog.offsetWidth
+        frames[dialog.dataset.exiting ? 'closing' : 'opening'].push(scale)
+      } else if (frames.opening.length) return
+      requestAnimationFrame(sample)
+    }
+    sample()
+    return frames
+  })
+  await expand.click()
+  await expect(viewer).toBeVisible()
+  await expect(viewport).toBeFocused()
+  await expect(viewer.getByRole('img')).toBeInViewport({ ratio: 0.99 })
+  await viewport.press('=')
+  await expect(viewer).toContainText('125%')
+  await button('Zoom in').click()
+  await expect(viewer).toContainText('150%')
+  const pan = () => viewport.evaluate((el) => el.scrollLeft)
+  await expect.poll(pan).toBeGreaterThan(0)
+  const at = await pan()
+  const box = await viewport.boundingBox()
+  const x = box.x + box.width / 2,
+    y = box.y + box.height / 2
+  await page.mouse.move(x, y)
+  await page.mouse.down()
+  await page.mouse.move(x - 100, y, { steps: 6 })
+  await page.mouse.up()
+  await expect.poll(pan).toBeGreaterThan(at + 70)
+  await button('Fit to window').click()
+  await expect.poll(pan).toBe(0)
+
+  await page.keyboard.press('Escape')
+  await expect(viewer).toBeHidden()
+  await expect(expand).toBeFocused()
+  const { opening, closing, reduced } = await samples.jsonValue()
+  await samples.dispose()
+  const moving = (scale) => scale > 0 && scale < 0.99
+  expect(opening.some(moving)).toBe(!reduced)
+  expect(closing.some(moving)).toBe(!reduced)
+  await page.setViewportSize({ width: 390, height: 740 })
+  await expand.click()
+  await expect(viewer.getByRole('img')).toBeInViewport({ ratio: 0.99 })
+  await button('Zoom in').click()
+  await button('Zoom out').click()
+  await expect(viewer).toContainText('100%')
+  await viewer.getByRole('button', { name: 'Close', exact: true }).click()
+  await expect(viewer).toBeHidden()
+  await expect(expand).toBeFocused()
+  await page.setViewportSize(original)
+}
+
+demo('EffortMeter', 'adjust effort repeatedly and preserve the draft', async ({ b, input, role, key, page }) => {
+  await b('Open Agent').click()
+  const field = input('Message')
+  await field.fill('Keep this draft')
+  const meter = b(/^Reasoning effort,/)
+  const slider = role('slider', 'Reasoning effort')
+  const name = page.locator('.cp-effort-name')
+  await expect(meter).toHaveAccessibleName('Reasoning effort, Medium')
+  await expect(meter).toHaveText('')
+  await expect(page.locator('.cp-effort-label')).toHaveCount(0)
+  await expect(name).toBeHidden()
+  const layout = () => meter.evaluate((el) => [el.offsetLeft, el.offsetWidth, el.offsetTop])
+  const before = await layout()
+  await meter.hover()
+  await expect(name).toBeVisible()
+  await expect(name).toHaveText('Medium')
+  const block = await meter.boundingBox()
+  expect((await name.boundingBox()).x).toBeGreaterThanOrEqual(block.x + block.width)
+  expect(await layout()).toEqual(before)
+  await field.hover()
+  await expect(name).toBeHidden()
+  await meter.click()
+  await expect(slider).toBeFocused()
+  await expect(name).toBeHidden()
+  await key('End')
+  await expect(page.locator('.cp-effort-label')).toHaveText('Extra high')
+  await expect(slider).toHaveAttribute('aria-valuetext', 'Extra high')
+  await field.hover()
+  await key('Escape')
+  await expect(meter).toBeFocused()
+  await expect(name).toBeVisible()
+  await expect(meter).toHaveAccessibleName('Reasoning effort, Medium')
+  await meter.click()
+  await slider.hover()
+  const { x, y, width, height } = await slider.boundingBox()
+  const middle = y + height / 2
+  for (const [fraction, label] of [[0.02, 'Auto'], [0.77, 'High'], [0.22, 'Low'], [0.99, 'Extra high']]) {
+    await page.mouse.click(x + width * fraction, middle)
+    await expect(slider).toHaveAttribute('aria-valuetext', label)
+  }
+  await page.mouse.down()
+  await page.mouse.move(x + width * 0.72, middle, { steps: 8 })
+  await page.mouse.up()
+  await expect(slider).toHaveAttribute('aria-valuetext', 'High')
+  await field.click()
+  await expect(meter).toHaveAccessibleName('Reasoning effort, High')
+  await expect(field).toContainText('Keep this draft')
+  await meter.click()
+  await key('End')
+  await key('Enter')
+  await expect(meter).toHaveAccessibleName('Reasoning effort, Extra high')
+  await meter.click()
+  await b('Default · Medium').click()
+  await expect(meter).toHaveAccessibleName('Reasoning effort, Medium')
+  await meter.click()
+  await expect(slider).toHaveAttribute('aria-valuenow', '2')
+  await key('Home')
+  await key('Enter')
+  await expect(meter).toHaveAccessibleName('Reasoning effort, Auto')
+})
+
+demo('AgentComposer', 'edit a suggestion without submitting it', async ({ b, input }) => {
+  await b('Open Agent').click()
+  await expect(b('Preview response').locator('.ds-two-tone')).toBeVisible()
+  const field = input('Message')
+  await expect(b('Send message')).toBeDisabled()
+  await b('Preview response').click()
+  await expect(field).toBeFocused()
+  await expect(b('Send message')).toBeEnabled()
+  await field.fill('Clarify the expected result')
+  await expect(field).toContainText('Clarify the expected result')
+  await field.fill('')
+  await expect(b('Send message')).toBeDisabled()
+})
+
+demo('ReferenceText', 'keep ticket and repository pills inline when sending', async ({ b, input, page }) => {
+  await b('Open Agent').click()
+  const field = input('Message')
+  await field.click()
+  for (const text of ['Fix @ENG-42', 'in @demo/']) {
+    await page.keyboard.insertText(text)
+    await expect(page.getByRole('listbox', { name: 'Mentions' }).getByRole('option')).toHaveCount(1)
+    await page.keyboard.press('Enter')
+  }
+  const pills = field.locator('.cp-reference')
+  await expect(pills).toHaveText(['ENG-42', 'demo/search'])
+  await expect(pills.first()).toHaveCSS('border-radius', '5px')
+  await expect(pills.last()).toHaveCSS('gap', '4px')
+  await b('Send message').click()
+  const sent = page.locator('.cp-log .cp-reference')
+  await expect(sent).toHaveText(['ENG-42', 'demo/search'])
+  await sent.first().click()
+  await expect(page.locator('.cp-reference-preview')).toContainText('Verify the rollback plan')
+})
+
+demo('AgentReply', 'expand and collapse the completed reply activity', async ({ b }) => {
+  await b('Open Agent').click()
+  await b('Task activity').click()
+  await b('Send message').click()
+  const activity = b('Agent activity')
+  await expect(activity).toBeVisible({ timeout: 6000 })
+  await activity.press('Enter')
+  await expect(b('Ran 3 tools')).toBeVisible()
+  await activity.press('Enter')
+  await expect(b('Ran 3 tools')).toBeHidden()
+})
+
+demo('AgentMarkdown', 'render a Markdown table in a sample reply', async ({ b, s }) => {
+  await b('Open Agent').click()
+  await b('Preview response').click()
+  await b('Send message').click()
+  await expect(s.locator('.ar-markdown').getByRole('table')).toContainText('50,000', { timeout: 6000 })
+})
+
+demo('CopyButton', 'copy a finished reply with its Markdown table', async ({ b, page }) => {
+  await page.evaluate(() => {
+    Object.defineProperty(navigator, 'clipboard', {
+      value: { writeText: (text) => (window.copiedReply = text) },
+    })
+  })
+  await b('Open Agent').click()
+  await b('Preview response').click()
+  await b('Send message').click()
+  await b('Copy response').click({ timeout: 6000 })
+  await expect(b('Copied')).toBeVisible()
+  expect(await page.evaluate(() => window.copiedReply)).toMatch(/\|.*50,000.*\|/)
+})
+
 demo('AgentPanel', 'verify streamed results and expand task activity', async ({ b, s, role, page }) => {
   await b('Open Agent').click()
   await b('Preview response').click()
@@ -100,11 +301,12 @@ demo('AgentPanel', 'verify streamed results and expand task activity', async ({ 
   await expect(s).toContainText('Large exports time out', { timeout: 6000 })
   await expect(role('table')).toContainText('50,000')
   await expect(b('Send message')).toBeVisible({ timeout: 6000 })
+  await checkDiagramViewer(b, page)
   await b('Chat history').click()
   await role('menuitem', 'New chat', page).click()
   await b('Task activity').click()
   await b('Send message').click()
-  await expect(b('span_draft_task_update · Running')).toBeVisible()
+  await expect(b('Drafting task changes')).toBeVisible()
   const activity = b('Agent activity')
   await expect(activity).toHaveAttribute('aria-expanded', 'false')
   const group = b('Ran 3 tools')
@@ -112,7 +314,7 @@ demo('AgentPanel', 'verify streamed results and expand task activity', async ({ 
   await expect(group).toBeHidden()
   await activity.press('Enter')
   await group.press('Space')
-  await b('span_draft_task_update · Completed').press('Enter')
+  await b('Drafted task changes').press('Enter')
   await expect(output).toBeInViewport({ ratio: 1 })
   await expect(output).toContainText('Prepared for review')
   await expect(s.locator('.ar-markdown')).toContainText('This preview leaves the task unchanged.')
@@ -170,6 +372,8 @@ demo('AgentEntityCard', 'preview inline references by hover and keyboard', async
   const person = s.getByRole('link', { name: 'Maya Chen' })
   const tip = s.getByRole('tooltip')
   await expect(project).toHaveAttribute('href', '#/projects/payment')
+  await expect(project.locator('.ds-two-tone')).toBeVisible()
+  await expect(task.locator('.ds-two-tone')).toBeVisible()
   await expect(person).toHaveAttribute('href', '#/team/maya')
   await expect(person.locator('.ds-initials')).toBeVisible()
   await expect(task).toHaveAttribute('href', '#/tasks/rollback')

@@ -62,7 +62,7 @@ await isolatedWorkspace(async () => {
     await expect(bell).toHaveAccessibleName('Notifications, ' + (count - 1) + ' unread')
     await expect(page).toHaveTitle('(' + (count - 1) + ') Inbox · Span')
     await expect(button('Mark as unread')).toBeEnabled()
-    await expect(page.getByText('Loading editor…')).toHaveCount(0)
+    await expect(page.getByRole('status', { name: 'Loading editor' })).toHaveCount(0)
     await shot('detail')
     await key('u')
     await expect(bell).toHaveAccessibleName('Notifications, ' + count + ' unread')

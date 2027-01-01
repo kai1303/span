@@ -1,10 +1,12 @@
 pub mod ai;
 pub mod apps;
+pub mod blogs;
 mod engine;
 mod event_detail;
 pub mod github;
 mod google;
 pub mod grants;
+pub mod infra;
 mod job;
 mod oauth;
 pub mod outbound;

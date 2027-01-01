@@ -281,14 +281,28 @@ const mapNodes = [
   color: index < 4 ? '#b59bff' : '#74d9bd',
 }))
 const mapLinks = mapNodes.slice(1).map(({ id }, i) => ({ from: mapNodes[i].id, to: id }))
+const releaseStages = [
+  { name: 'Apps', color: '#b59bff' },
+  { name: 'Teams', color: '#74d9bd' },
+]
 function ConnectionExample() {
+  const [handedOff, handOff] = useState(false)
   const [node, pick] = useState<string>()
+  const [drill, showFlow] = useState(false)
+  const edges = mapLinks.filter((l) => l.from === node || l.to === node)
+  const peers = new Set(edges.flatMap((l) => [l.from, l.to]))
   const [priorities, prioritize] = useState(['Website', 'Mobile', 'Desktop'])
   const [lane, setLane] = useState(0)
   const [selected, select] = useState('')
   const [step, setStep] = useState('')
   const [topic, setTopic] = useState('')
   const [route, selectRoute] = useState('')
+  const [positions, move] = useState<Record<string, [number, number]>>({
+    start: [30, 120],
+    process: [335, 120],
+    finish: [640, 120],
+  })
+  const [placed, choosePlaced] = useState('process')
   const sources = [
     {
       id: 'calendar',
@@ -355,6 +369,25 @@ function ConnectionExample() {
         selected={route}
         onSelect={(id) => selectRoute(id === route ? '' : id)}
       />
+      <ConnectionMap
+        label="Movable route"
+        sources={[
+          {
+            id: 'start',
+            label: 'Input',
+            state: 'connected',
+            flowing: false,
+            icon: <Box />,
+            targets: ['process'],
+          },
+        ]}
+        steps={[{ id: 'process', label: 'Review', icon: <PenLine />, targets: ['finish'], signal: 'active' }]}
+        destinations={[{ id: 'finish', label: 'Summary', icon: <Layers /> }]}
+        positions={positions}
+        onMove={(id, point) => move((prev) => ({ ...prev, [id]: point }))}
+        selected={placed}
+        onSelect={choosePlaced}
+      />
       <ReorderList
         label="Release priorities"
         items={priorities}
@@ -420,8 +453,54 @@ function ConnectionExample() {
         onSelect={(id) => setTopic(id === 'release' || id === topic ? '' : id)}
       />
       <div id="radial-example" style={{ height: 480 }}>
-        <RadialMap nodes={mapNodes} links={mapLinks} selected={node} onSelect={pick} label="Release map" />
+        <RadialMap
+          detailDepth={drill ? 1 : undefined}
+          detailSankey={drill}
+          flowKind={(id) =>
+            id === 'Payments' ? { label: 'Service', icon: Box } : { label: 'Stage', icon: Layers }
+          }
+          keepOverview={drill}
+          nodes={
+            drill
+              ? mapNodes.filter((n) => peers.has(n.id))
+              : handedOff
+                ? [
+                    ...mapNodes,
+                    {
+                      id: 'Payments owner',
+                      label: 'Payments owner',
+                      group: 'Teams',
+                      branch: 'Owners',
+                      color: releaseStages[1].color,
+                    },
+                  ]
+                : mapNodes
+          }
+          transfers={drill ? undefined : { stages: releaseStages }}
+          links={
+            drill ? edges : handedOff ? [...mapLinks, { from: 'Payments', to: 'Payments owner' }] : mapLinks
+          }
+          selected={node}
+          onSelect={(id) => {
+            pick(id)
+            if (!id) showFlow(false)
+          }}
+          label="Release map"
+          renderHint={(id) => <strong>{id}</strong>}
+        />
       </div>
+      <Button
+        variant="quiet"
+        onClick={() => {
+          pick(drill ? undefined : 'Payments')
+          showFlow(!drill)
+        }}
+      >
+        {drill ? 'Release overview' : 'Focus Payments in Sankey'}
+      </Button>
+      <Button variant="quiet" disabled={drill} onClick={() => handOff(!handedOff)}>
+        {handedOff ? 'Reset handoff' : 'Send Payments to Teams'}
+      </Button>
     </>
   )
 }

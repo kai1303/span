@@ -27,12 +27,6 @@
 .mg-home .action-summary .end {
   margin: 0;
 }
-.mg-home .action-summary .action-follow {
-  max-width: 140px;
-}
-.mg-home .action-summary .action-follow .clip {
-  display: none;
-}
 .mg-home .mg-tools button:hover {
   color: var(--text);
 }

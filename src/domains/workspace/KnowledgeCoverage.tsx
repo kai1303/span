@@ -1,5 +1,7 @@
+import { TwoToneIcon } from '../../design-system/TwoToneIcon'
+import { workspaceGlyphs } from '../../design-system/workspaceGlyphs'
 import { useState } from 'react'
-import { ArrowUpRight, ChevronDown, ScanSearch } from 'lucide-react'
+import { ArrowUpRight, ChevronDown } from 'lucide-react'
 import { Button, Collapse, Select, Tooltip } from '../../design-system/primitives'
 import {
   claimRelation,
@@ -81,7 +83,7 @@ export function KnowledgeCoverage({ state, entries, busy, change, inspect, revie
         aria-expanded={expanded}
         onClick={() => expand(!expanded)}
       >
-        <ScanSearch />
+        <TwoToneIcon {...workspaceGlyphs.search} size="auto" />
         <span>Knowledge gaps · {gaps.length}</span>
         <small className="end">{status}</small>
         <ChevronDown />

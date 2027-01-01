@@ -1,9 +1,14 @@
 mod agent;
 mod agent_cli;
+mod agent_connections;
+mod agent_models;
+mod agent_skills;
 mod agents;
 mod assessments;
+mod code;
 mod codex;
 mod domain;
+mod factory;
 mod http;
 mod mcp;
 mod model;
@@ -14,6 +19,26 @@ mod sync;
 
 #[tokio::main]
 async fn main() {
+    if std::env::args().nth(1).as_deref() == Some("--factory-benchmark") {
+        if let Err(reason) = factory::remote_bench::benchmark().await {
+            eprintln!("{reason}");
+            std::process::exit(1);
+        }
+        return;
+    }
+    if std::env::args().nth(1).as_deref() == Some("--factory-relay") {
+        let ok = factory::remote_session::relay().await.is_ok();
+        std::process::exit(if ok { 0 } else { 1 });
+    }
+    if std::env::args().nth(1).as_deref() == Some("--factory-worker") {
+        if let Some(key) = std::env::args().nth(2) {
+            let ok = factory::remote_session::host(&key).await.is_ok();
+            std::process::exit(if ok { 0 } else { 1 });
+        }
+        // The stdio reader can still be waiting for control frames.
+        let ok = factory::remote::serve().await.is_ok();
+        std::process::exit(if ok { 0 } else { 1 });
+    }
     if std::env::args().nth(1).as_deref() == Some("--mcp") {
         if let Err(reason) = mcp::stdio(std::env::args().skip(2).collect()).await {
             eprintln!("{reason}");

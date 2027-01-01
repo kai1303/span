@@ -2,7 +2,16 @@ import { useLayoutEffect, useId, useRef, useState, type ReactNode } from 'react'
 import { motion, useInView } from 'motion/react'
 import { Tooltip } from './primitives'
 import { useControlMotion } from './motion'
-import { connectionLayout, highlightedSteps, width, viewHeight, type Side } from './connectionLayout'
+import {
+  connectionLayout,
+  highlightedSteps,
+  width,
+  viewHeight,
+  type Side,
+  placedNode,
+  moveNode,
+  type Coordinates,
+} from './connectionLayout'
 import { ConnectionHub, type HubProps } from './ConnectionHub'
 import './connection-map.css'
 
@@ -10,6 +19,7 @@ type Signal = 'active' | 'running' | 'paused' | 'error' | 'preview'
 type Node = {
   signal?: Signal
   caption?: string
+  compactLabel?: string
   action?: boolean
   disabled?: boolean
   id: string
@@ -29,6 +39,8 @@ type Props = {
   sources: readonly Source[]
   destinations: readonly Node[]
   steps?: readonly (Node & { via?: Node & { group?: string }; targets: readonly string[] })[]
+  positions?: Record<string, Coordinates>
+  onMove?: (id: string, point: [number, number]) => void
   columns?: readonly [string, string, string, string]
   label?: string
   onSelect: (id: string) => void
@@ -46,9 +58,12 @@ function RouteMap({
   selected,
   steps = [],
   columns,
+  positions,
+  onMove,
   label = 'Connection map',
 }: Props) {
   const map = useRef<HTMLDivElement>(null)
+  const drag = useRef<{ origin: Coordinates; x: number; y: number; pointer: number } | undefined>(undefined)
   const visible = useInView(map)
   const prefix = useId()
   const [hover, point] = useState('')
@@ -71,11 +86,32 @@ function RouteMap({
     : undefined
   const { reduced, transition } = useControlMotion()
   const travel = { ...transition, duration: reduced ? 0 : 0.3 }
-  const { height, position, path: draw } = connectionLayout(sources, steps, destinations, compact)
+  const {
+    height: automaticHeight,
+    position: automaticPosition,
+    path: draw,
+  } = connectionLayout(sources, steps, destinations, compact)
+  const height = positions ? 238 : automaticHeight
+  const position = (side: Side, i: number) => {
+    const item =
+      side === 'left'
+        ? sources[i]
+        : side === 'right'
+          ? destinations[i]
+          : side === 'via'
+            ? steps[i]?.via
+            : steps[i]
+    const point = item && positions?.[item.id]
+    return point ? placedNode(point) : automaticPosition(side, i)
+  }
+  const movement = positions ? { duration: 0 } : travel
   const lit = new Set<string>()
   const routeSteps = highlightedSteps(sources, steps, active)
   const ends = new Map<string, { x: number; y: number; node: Node; step?: string }>(
-    destinations.map((node, i) => [node.id, { ...position('right', i), node }]),
+    destinations.map((node, i) => {
+      const { x, y, size = 0 } = position('right', i)
+      return [node.id, { x: x - size / 2, y, node }]
+    }),
   )
   const starts: { source: Source; x: number; y: number; step?: string }[] = []
   for (const [i, step] of steps.entries()) {
@@ -93,7 +129,10 @@ function RouteMap({
     add(step, 'center', step.targets)
   }
   const first = new Map(steps.map((step) => [step.id, step.via?.id ?? step.id]))
-  sources.forEach((source, i) => starts.push({ source, ...position('left', i) }))
+  sources.forEach((source, i) => {
+    const { x, y, size = 0 } = position('left', i)
+    starts.push({ source, x: x + size / 2, y })
+  })
   const edges = starts.flatMap((start, i) => {
     const { source } = start
     return source.targets.flatMap((id, j) => {
@@ -101,13 +140,23 @@ function RouteMap({
       const end = ends.get(target)
       if (!end) return []
       const step = start.step ?? end.step
-      const match = step ? routeSteps.has(step) : active === source.id || active === target
+      const match = positions
+        ? active === source.id || active === target
+        : step
+          ? routeSteps.has(step)
+          : active === source.id || active === target
       if (match) {
         lit.add(source.id)
         lit.add(target)
       }
-      const path = draw(start, end, !!step, match && !reduced)
-      const signal = source.signal ?? end.node.signal
+      const reverse = positions && positions[source.id]?.[0] > positions[target]?.[0]
+      const path = draw(
+        reverse ? { ...start, x: start.x - placedNode([0, 0]).size } : start,
+        reverse ? { ...end, x: end.x + placedNode([0, 0]).size } : end,
+        !!step || !!positions,
+        match && !reduced,
+      )
+      const signal = positions && end.node.signal === 'error' ? 'error' : (source.signal ?? end.node.signal)
       const flowing = signal ? signal === 'running' : (source.flowing ?? source.state === 'connected')
       const outbound = source.outbound?.target === target ? source.outbound : undefined
       const pulse = signal
@@ -152,26 +201,77 @@ function RouteMap({
     const current = active === item.id
     const related = !current && lit.has(item.id)
     const positionStyle = { left: (x / width) * 100 + '%', top: (y / viewHeight) * 100 + '%' }
-    const scale = reduced ? 1 : current ? (center ? 1.035 : 1.09) : related ? (center ? 1.015 : 1.045) : 1
+    const scale =
+      reduced || positions ? 1 : current ? (center ? 1.035 : 1.09) : related ? (center ? 1.015 : 1.045) : 1
     return (
       <Tooltip
         key={item.id}
         className="cm-node"
         style={size ? { width: (size / width) * 100 + '%' } : undefined}
         data-motion-control={undefined}
-        data-side={side}
+        data-side={positions ? 'center' : side}
         data-signal={item.signal}
         disabled={item.disabled}
-        data-muted={!!active && !current && !lit.has(item.id)}
+        data-muted={!positions && !!active && !current && !lit.has(item.id)}
         data-active={current}
         data-related={related}
         initial={reduced ? false : { ...positionStyle, scale: 0.94, opacity: 0 }}
         animate={{ ...positionStyle, scale, opacity: 1 }}
-        transition={{ ...travel, opacity: transition, scale: reduced ? transition : spring }}
+        transition={{ ...movement, opacity: transition, scale: reduced ? transition : spring }}
         whileTap={reduced ? undefined : { scale: 0.98 }}
         hint={item.hint ?? item.label}
         aria-label={item.hint ?? item.label}
-        aria-pressed={!item.action && (right || selected === item.id) ? selected === item.id : undefined}
+        onPointerDown={
+          onMove &&
+          ((e) => {
+            const origin = positions?.[item.id]
+            if (!origin || e.button !== 0 || !e.isPrimary) return
+            drag.current = { origin, x: e.clientX, y: e.clientY, pointer: e.pointerId }
+            e.currentTarget.setPointerCapture(e.pointerId)
+          })
+        }
+        onPointerMove={
+          onMove &&
+          ((e) => {
+            const start = drag.current
+            if (!start || start.pointer !== e.pointerId || !e.currentTarget.hasPointerCapture(e.pointerId))
+              return
+            const bounds = map.current!.getBoundingClientRect()
+            const dx = e.clientX - start.x,
+              dy = e.clientY - start.y
+            if (Math.abs(dx) + Math.abs(dy) < 2) return
+            onMove(item.id, moveNode(start.origin, (dx * 812) / bounds.width, (dy * 302) / bounds.height))
+          })
+        }
+        onLostPointerCapture={
+          onMove &&
+          (() => {
+            drag.current = undefined
+          })
+        }
+        onKeyDown={
+          onMove &&
+          ((e) => {
+            const point = positions?.[item.id]
+            if (!point || !['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.key)) return
+            e.preventDefault()
+            onMove(
+              item.id,
+              moveNode(
+                point,
+                e.key === 'ArrowRight' ? 10 : e.key === 'ArrowLeft' ? -10 : 0,
+                e.key === 'ArrowDown' ? 10 : e.key === 'ArrowUp' ? -10 : 0,
+              ),
+            )
+          })
+        }
+        aria-pressed={
+          positions
+            ? selected === item.id
+            : !item.action && (right || selected === item.id)
+              ? selected === item.id
+              : undefined
+        }
         onPointerEnter={(e) => {
           if (e.pointerType !== 'touch') point(item.id)
         }}
@@ -189,6 +289,7 @@ function RouteMap({
         }}
       >
         {item.icon}
+        {positions && <span className="cm-compact-label">{item.compactLabel ?? item.label}</span>}
         <span className="cm-title">
           {item.label}
           {item.caption && <small>{item.caption}</small>}
@@ -202,10 +303,12 @@ function RouteMap({
       className="cm-map"
       role="group"
       aria-label={label}
-      data-staged={staged}
+      data-staged={staged && !positions}
+      data-positioned={!!positions}
+      data-movable={!!onMove}
       initial={false}
       animate={{ height }}
-      transition={travel}
+      transition={movement}
     >
       {staged &&
         columns &&
@@ -247,13 +350,13 @@ function RouteMap({
             <motion.g
               key={source.id + ':' + target}
               initial={reduced ? false : { opacity: 0 }}
-              animate={{ opacity: active && !match ? 0.1 : 1 }}
+              animate={{ opacity: active && !match ? (positions ? 0.6 : 0.1) : 1 }}
               transition={transition}
             >
               <motion.path
                 initial={false}
                 animate={{ d: path }}
-                transition={travel}
+                transition={movement}
                 vectorEffect="non-scaling-stroke"
                 stroke={
                   signal === 'error' || outbound?.phase === 'failed'
@@ -286,7 +389,7 @@ function RouteMap({
                     times: [0, 0.09, 0.91, 1],
                     repeat: pulse === 'highlight' && !flowing ? 0 : Infinity,
                     repeatDelay: pulse === 'flow' ? 0.85 : 0.25,
-                    d: travel,
+                    d: movement,
                   }}
                 />
               )}
@@ -309,7 +412,7 @@ function RouteMap({
                       times: [0, 0.09, 0.91, 1],
                       repeat: outbound.phase === 'sending' ? Infinity : 0,
                       repeatDelay: 0.28,
-                      d: travel,
+                      d: movement,
                     }}
                   />
                 )}

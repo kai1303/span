@@ -1,3 +1,4 @@
+import { mockAgent } from './agent-browser-fixture.mjs'
 import assert from 'node:assert/strict'
 import { chromium, expect } from '@playwright/test'
 import { preview } from 'vite'
@@ -63,6 +64,7 @@ await isolatedWorkspace(async () => {
       if (process.env.CAPTURE)
         await page.screenshot({ path: process.env.CAPTURE + '/' + name + '.png', animations: 'disabled' })
     }
+    await mockAgent(page)
     await page.goto(base + 'onboarding')
     await button('Scan status').click()
     await expect(scan).toContainText('1 overdue · 1 blocked')
@@ -79,7 +81,9 @@ await isolatedWorkspace(async () => {
     await expect(page.getByRole('dialog', { name: 'Alex Kim' })).toBeVisible()
     await button('Cancel').click()
     await page.reload()
-    await button('Agent').click()
+    if (!(await button('Close chat').isVisible())) await button('Agent').click()
+    await button('Chat history').click()
+    await page.getByRole('dialog', { name: 'Chat history' }).getByRole('button', { name: 'New chat', exact: true }).click()
     await button('Scan onboarding and offboarding').click()
     await button('Send message').click()
     await expect(scan).toContainText('1 overdue · 1 blocked')

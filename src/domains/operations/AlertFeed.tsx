@@ -7,9 +7,12 @@ import type { SummaryProps } from '../contracts'
 export function AlertFeed({ items, create }: Pick<SummaryProps, 'items' | 'create'>) {
   const { data, offline } = useApps<Feed>('/feeds/insights')
   const [show, toggle] = useState(false)
-  const alerts = (['pagerduty', 'grafana'] as const).flatMap(
+  const alerts = (['pagerduty', 'grafana', 'sentry', 'datadog'] as const).flatMap(
     (key) =>
-      data?.[key]?.rows.map((row) => ({ ...row, source: key === 'grafana' ? 'Grafana' : 'PagerDuty' })) ?? [],
+      data?.[key]?.rows.map((row) => ({
+        ...row,
+        source: { grafana: 'Grafana', pagerduty: 'PagerDuty', sentry: 'Sentry', datadog: 'Datadog' }[key],
+      })) ?? [],
   )
   if (!alerts.length) return null
   return (

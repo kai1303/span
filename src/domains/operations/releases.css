@@ -67,7 +67,7 @@
 .release-timeline li > svg {
   width: 17px;
   height: 18px;
-  color: var(--accent-icon);
+  color: var(--nav-text);
 }
 .release-timeline li[data-kind='incident'] > svg {
   color: var(--negative);

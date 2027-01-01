@@ -1,4 +1,6 @@
-import { Boxes, Globe, Laptop, Plus } from 'lucide-react'
+import { TwoToneIcon } from '../../design-system/TwoToneIcon'
+import { workspaceGlyphs } from '../../design-system/workspaceGlyphs'
+import { Plus } from 'lucide-react'
 import { Button, Panel, Tooltip } from '../../design-system/primitives'
 import type { SummaryProps } from '../contracts'
 import { state, type Catalog } from './catalog'
@@ -6,7 +8,11 @@ import { timestamp, type Deployment } from './domain'
 import { Status } from './Rows'
 import type { serviceHistory } from './service'
 
-const icons = { Production: Globe, Staging: Boxes, Development: Laptop }
+const icons = {
+  Production: workspaceGlyphs.production,
+  Staging: workspaceGlyphs.layers,
+  Development: workspaceGlyphs.development,
+}
 
 type Props = {
   versions: ReturnType<typeof serviceHistory>['versions']
@@ -21,11 +27,10 @@ export function ServiceVersions({ versions, open, deploy, c }: Props) {
       <h2>Current versions</h2>
       <Panel className="service-versions" aria-label="Current versions">
         {versions.map(({ environment, current, rollback, ambiguous }) => {
-          const Icon = icons[environment]
           return (
             <div key={environment} className="service-version">
               <strong className="line">
-                <Icon />
+                <TwoToneIcon {...icons[environment]} size="auto" />
                 {environment}
               </strong>
               <div className="version-name">

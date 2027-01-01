@@ -1,4 +1,5 @@
-import { motion } from 'motion/react'
+import { useRef } from 'react'
+import { motion, useInView } from 'motion/react'
 import { useControlMotion } from '../motion'
 import './progress.css'
 
@@ -10,6 +11,7 @@ type ProgressBarProps = {
   valueText?: string
   role?: 'meter' | 'progressbar'
   steps?: number
+  revealOnView?: boolean
 }
 
 export function ProgressBar({
@@ -20,12 +22,16 @@ export function ProgressBar({
   valueText,
   role = 'progressbar',
   steps,
+  revealOnView = false,
 }: ProgressBarProps) {
   const { reduced, transition } = useControlMotion()
+  const ref = useRef<HTMLSpanElement>(null)
+  const visible = useInView(ref, { once: true, initial: !revealOnView || reduced })
   const percent = value === null ? undefined : Number.isFinite(value) ? Math.min(100, Math.max(0, value)) : 0
   const count = steps && Number.isInteger(steps) && steps > 1 && steps <= 100 ? steps : 1
   return (
     <span
+      ref={ref}
       className={className ? 'ds-progress ' + className : 'ds-progress'}
       role={role}
       aria-label={label}
@@ -50,8 +56,8 @@ export function ProgressBar({
           aria-hidden
           style={{ backgroundColor: color }}
           initial={reduced ? false : { scaleX: 0 }}
-          animate={{ scaleX: (percent ?? 0) / 100 }}
-          transition={transition}
+          animate={{ scaleX: visible || reduced ? (percent ?? 0) / 100 : 0 }}
+          transition={revealOnView && !reduced ? { duration: 0.38, ease: 'easeOut' } : transition}
         />
       )}
     </span>

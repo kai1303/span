@@ -1,13 +1,14 @@
 import { ArrowDown, ArrowUp } from 'lucide-react'
-import { Button, MotionButton, useControlMotion } from '../../../design-system'
-import { Status } from '../../../design-system/WorkflowStatus'
+import { motion } from 'motion/react'
+import { Button, useControlMotion } from '../../../design-system'
+import { Status, type StatusEdit } from '../../../design-system/WorkflowStatus'
 import { useRecordRows } from '../../../collections/useRecordRows'
 import { columns, type Sort, type SortKey } from './riskFilters'
 import { Due, Owner, RiskName, Severity, type ViewProps } from './RiskCells'
 import './risk-list.css'
 
-type Props = ViewProps & { sort: Sort; order: (sort: Sort) => void }
-export function RiskList({ rows, selected, today, open, inspect, sort, order }: Props) {
+type Props = ViewProps & StatusEdit & { sort: Sort; order: (sort: Sort) => void }
+export function RiskList({ rows, selected, today, open, inspect, sort, order, change, busy }: Props) {
   const props = useRecordRows()
   const { interactiveRow } = useControlMotion()
   return (
@@ -31,20 +32,20 @@ export function RiskList({ rows, selected, today, open, inspect, sort, order }: 
         })}
       </div>
       {rows.map((row) => (
-        <MotionButton
+        <motion.div
           className="rk-grid rk-row"
           key={row.item.id}
           {...props(row.item, (button) => inspect(row.item.id, button))}
-          aria-expanded={selected === row.item.id}
           {...interactiveRow}
-          onClick={() => open(row.item)}
         >
-          <RiskName row={row} />
+          <Button data-row-title aria-expanded={selected === row.item.id} onClick={() => open(row.item)}>
+            <RiskName row={row} />
+          </Button>
           <Severity row={row} />
           <Owner row={row} />
-          <Status stage={row.item.status} />
+          <Status item={row.item} change={change} busy={busy} />
           <Due {...{ row, today }} />
-        </MotionButton>
+        </motion.div>
       ))}
     </div>
   )

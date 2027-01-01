@@ -1,0 +1,110 @@
+.ds-team-lane {
+  --team-bright: #9ff3e6;
+  --team-error: #ff686c;
+  --team-teal: #26b8a5;
+}
+.ds-team {
+  max-width: 560px;
+}
+:root[data-theme='light'] .ds-team-lane {
+  --team-bright: #16645a;
+  --team-error: var(--negative);
+  --team-teal: #1daf9c;
+}
+.ds-team ul {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  list-style: none;
+  padding: 0;
+  margin: 6px 0 0;
+  gap: 2px;
+  max-height: min(445px, 52dvh);
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+.ds-team li {
+  position: relative;
+  min-width: 0;
+  padding: 8px 8px 6px;
+  border-radius: 12px;
+}
+.ds-team li[data-state='waiting'] {
+  background: color-mix(in srgb, var(--trace-warn) 9%, transparent);
+}
+.ds-team-row {
+  min-height: 28px;
+}
+.ds-team-row,
+.ds-team-detail {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.ds-team-row > div {
+  min-width: 0;
+  flex: 1;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  overflow: hidden;
+  color: var(--muted);
+}
+.ds-team-row b {
+  color: var(--text);
+  font-weight: 500;
+}
+/* Keep the secondary action above the full-row button. */
+.ds-team-open {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: transparent;
+  cursor: pointer;
+}
+.ds-team-open:hover {
+  background: color-mix(in srgb, var(--text) 4%, transparent);
+}
+.ds-team-open:focus-visible {
+  outline: 2px solid var(--link);
+  outline-offset: -2px;
+}
+.ds-team-row > svg {
+  margin-inline: 7px;
+  color: var(--muted);
+}
+.ds-team-row .quiet {
+  position: relative;
+  width: 28px;
+  height: 28px;
+  justify-content: center;
+  padding: 0;
+}
+.ds-team-lane {
+  display: block;
+  width: 100%;
+  height: 27px;
+  margin-top: 6px;
+}
+.ds-team-lane[data-activity] {
+  height: 17px;
+  margin-top: 0;
+}
+.ds-team .ds-team-lane[data-activity] {
+  margin-top: 3px;
+}
+.ds-team-lane[data-activity='stopped'] {
+  opacity: 0.55;
+}
+.ds-team-detail {
+  flex-wrap: wrap;
+  padding: 6px 0 4px;
+}
+.ds-team-detail > span {
+  flex: 1 1 180px;
+}
+.ds-team li[data-highlighted] {
+  box-shadow: inset 0 0 0 1px var(--trace-accent);
+  background-color: color-mix(in srgb, var(--trace-accent) 8%, transparent);
+}
+.ds-team li[data-state='error'] .ds-team-row small {
+  color: var(--negative);
+}

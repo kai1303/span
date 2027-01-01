@@ -1,4 +1,5 @@
-import { Compass, Target, Users, Wallet } from 'lucide-react'
+import { TwoToneIcon } from '../../../design-system/TwoToneIcon'
+import { workspaceGlyphs } from '../../../design-system/workspaceGlyphs'
 import { motion } from 'motion/react'
 import { Button, Panel, ProgressBar, useControlMotion } from '../../../design-system'
 import { amount, compact, type Section, type Totals } from './portfolio'
@@ -12,7 +13,7 @@ export function Indicators({ data, unit, show, addSeats }: Props) {
     <Panel aria-label="Strategy metrics" className="pane st-indicators">
       <Button onClick={() => show('objective')}>
         <span className="line">
-          <Target />
+          <TwoToneIcon {...workspaceGlyphs.objectives} size="auto" />
           Objective progress
         </span>
         <motion.strong {...update} key={progress}>
@@ -25,7 +26,7 @@ export function Indicators({ data, unit, show, addSeats }: Props) {
       </Button>
       <Button onClick={() => show('strategy')}>
         <span className="line">
-          <Compass />
+          <TwoToneIcon {...workspaceGlyphs.initiatives} size="auto" />
           Expected ROI
         </span>
         <motion.strong {...update} key={roi} data-loss={roi != null && roi < 0}>
@@ -37,7 +38,7 @@ export function Indicators({ data, unit, show, addSeats }: Props) {
       </Button>
       <Button onClick={() => show('strategy')}>
         <span className="line">
-          <Wallet />
+          <TwoToneIcon {...workspaceGlyphs.budget} size="auto" />
           Investment
         </span>
         <motion.strong {...update} key={unit + cost}>
@@ -49,7 +50,7 @@ export function Indicators({ data, unit, show, addSeats }: Props) {
       </Button>
       <Button onClick={() => (capacity ? show('budget') : addSeats())}>
         <span className="line">
-          <Users />
+          <TwoToneIcon {...workspaceGlyphs.team} size="auto" />
           Headcount
         </span>
         <motion.strong {...update} key={capacity?.actual + '/' + capacity?.approved}>

@@ -1,0 +1,229 @@
+.ds-fleet {
+  min-width: 0;
+  container-type: inline-size;
+  --mint: #9ce2d7;
+  --wire: color-mix(in srgb, var(--mint) 33%, var(--pane));
+  --rack: repeating-linear-gradient(90deg, currentColor 0 2px, transparent 2px 4px);
+  font-variant-numeric: tabular-nums;
+  font-size: 12px;
+  color: var(--secondary);
+}
+:root[data-theme='light'] .ds-fleet {
+  --mint: #126e63;
+}
+.ds-fleet-steps,
+.ds-fleet-units {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  align-items: center;
+}
+.ds-fleet-steps button.quiet {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  gap: 3px;
+  height: auto;
+  padding: 6px 0;
+  font-size: 12px;
+  color: var(--secondary);
+}
+.ds-fleet-steps i {
+  border-radius: 50%;
+  border: 2px solid var(--wire);
+  width: 10px;
+  height: 10px;
+  margin: 0 0 5px;
+  color: var(--wire);
+  background: var(--pane);
+  z-index: 1;
+}
+.ds-fleet-steps button:not(:first-child)::before {
+  content: '';
+  width: 100%;
+  height: 2px;
+  position: absolute;
+  top: 10px;
+  left: -50%;
+  background: var(--wire);
+}
+.ds-fleet-steps button[data-reached='true'] i,
+.ds-fleet-steps button[data-reached='true']::before {
+  background: var(--mint);
+  border-color: var(--mint);
+}
+.ds-fleet-steps button[aria-pressed='true'] i {
+  background: var(--pane);
+  box-shadow: 0 0 0 2px var(--wire);
+}
+.ds-fleet-steps button[aria-pressed='true'] span {
+  color: var(--mint);
+}
+.ds-fleet-map {
+  display: grid;
+  grid-template-columns: 16% minmax(0, 1fr);
+  margin: 12px 0 4px;
+  align-items: center;
+  min-height: 214px;
+}
+.ds-fleet-hub {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+  padding-right: 16%;
+  font-size: 11px;
+  color: var(--secondary);
+  transform: translateY(16px);
+}
+.ds-fleet-hub i,
+.ds-fleet-units i {
+  display: block;
+  width: min(76%, 32px);
+  height: 24px;
+  background: var(--rack);
+  color: var(--mint);
+  mask: repeating-linear-gradient(#000 0 4px, transparent 4px 6px);
+}
+.ds-fleet-hub i {
+  width: min(94%, 60px);
+  height: 38px;
+  mask:
+    linear-gradient(#000 0 9px, transparent 9px 21px, #000 21px 25px, transparent 25px 33px, #000 33px),
+    linear-gradient(90deg, #000 2px, transparent 2px calc(100% - 4px), #000 calc(100% - 4px));
+}
+.ds-fleet-hub:after,
+.ds-fleet-units::before {
+  content: '';
+  position: absolute;
+  top: 50%;
+  right: 0;
+  width: 21%;
+  height: 3px;
+  background: var(--rack);
+  color: var(--wire);
+}
+.ds-fleet-hub:after {
+  top: 18px;
+}
+.ds-fleet-rows {
+  position: relative;
+  display: grid;
+  gap: 6px;
+}
+.ds-fleet-rows::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 32px;
+  bottom: 16px;
+  width: 2px;
+  background: repeating-linear-gradient(var(--wire) 0 3px, transparent 3px 6px);
+}
+.ds-fleet-rack {
+  padding-left: 3%;
+  min-width: 0;
+}
+.ds-fleet-rack > div:first-child {
+  display: flex;
+  justify-content: space-between;
+  line-height: 16px;
+  font-size: 11px;
+  color: var(--muted);
+}
+.ds-fleet-units {
+  position: relative;
+  grid-template-columns: repeat(10, minmax(0, 1fr));
+}
+.ds-fleet-units::before {
+  left: -3%;
+  width: 4%;
+}
+.ds-fleet-units button.quiet {
+  position: relative;
+  height: 32px;
+  padding: 0;
+  border-radius: 5px;
+  min-width: 0;
+  justify-content: center;
+}
+.ds-fleet-units button:not(:last-child)::after {
+  content: '';
+  position: absolute;
+  width: 21%;
+  height: 3px;
+  left: 90%;
+  color: var(--wire);
+  background: var(--rack);
+}
+.ds-fleet-units i[data-complete='false'] {
+  color: color-mix(in srgb, var(--mint) 52%, var(--pane));
+  mask:
+    linear-gradient(#000 0 4px, transparent 4px 10px, #000 10px 14px, transparent 14px 20px, #000 20px),
+    linear-gradient(90deg, #000 2px, transparent 2px calc(100% - 4px), #000 calc(100% - 4px));
+}
+.ds-fleet-units button[data-lit='true'] {
+  outline: 1px solid var(--mint);
+  background: var(--raised);
+}
+.ds-fleet-nav {
+  display: flex;
+  align-items: center;
+  min-height: 32px;
+  font-size: 11px;
+  gap: 3px;
+}
+.ds-fleet-nav span {
+  flex: 1;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  overflow: hidden;
+}
+.ds-fleet-nav button.quiet {
+  padding: 4px;
+  height: 26px;
+}
+.ds-fleet-nav svg {
+  width: 15px;
+  height: 15px;
+}
+.ds-fleet-stats {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 5px;
+  margin-top: 8px;
+}
+.ds-fleet-stats > div,
+.ds-fleet-stats button.quiet {
+  display: grid;
+  justify-content: start;
+  text-align: left;
+  white-space: normal;
+  gap: 4px;
+  font-size: 11px;
+  padding: 10px;
+  height: auto;
+  background: var(--raised);
+  color: var(--secondary);
+  border-radius: 9px;
+}
+.ds-fleet .ds-fleet-stats strong {
+  color: var(--text);
+  font-weight: 520;
+  font-size: 17px;
+}
+.ds-fleet-stats button.quiet:hover {
+  background: var(--subtle-selected);
+}
+@container (max-width:360px) {
+  .ds-fleet-steps button.quiet,
+  .ds-fleet-hub,
+  .ds-fleet-stats button.quiet,
+  .ds-fleet-stats > div {
+    font-size: 10px;
+    padding-inline: 2px;
+  }
+  .ds-fleet-rack > div:first-child {
+    font-size: 10px;
+  }
+}

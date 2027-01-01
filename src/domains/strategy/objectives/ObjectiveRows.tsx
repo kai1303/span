@@ -1,7 +1,8 @@
+import { Glyph } from '../../../controls/Status'
 import { useState } from 'react'
-import { Box, ChevronDown, ChevronRight, Plus, ChartNoAxesCombined } from 'lucide-react'
+import { ChevronDown, ChevronRight, Plus, ChartNoAxesCombined } from 'lucide-react'
 import { Button, Collapse, HealthIndicator, Panel } from '../../../design-system'
-import { Status } from '../../../design-system/WorkflowStatus'
+import { Status, type StatusEdit } from '../../../design-system/WorkflowStatus'
 import { useRecordRows } from '../../../collections/useRecordRows'
 import type { RecordItem } from '../../../workspace'
 import { colors } from '../../delivery/colors'
@@ -10,7 +11,7 @@ import { Health, period, Progress, Results } from './Progress'
 import type { Action } from './ResultDialog'
 import './rows.css'
 
-export type RowProps = {
+export type RowProps = StatusEdit & {
   rows: RecordItem[]
   today: string
   index: Index
@@ -48,7 +49,7 @@ export function Projects({ detail, open }: { detail: Detail; open: RowProps['ope
           data-record-link={project.id}
           onClick={() => open(project)}
         >
-          <Box />
+          <Glyph item={project} />
           <span className="clip">{project.title}</span>
           <span className="end">
             <HealthIndicator label={health} color={colors[health as keyof typeof colors] ?? 'var(--muted)'} />
@@ -67,6 +68,8 @@ function Objective({
   inspect,
   open,
   act,
+  change,
+  busy,
 }: { item: RecordItem } & Omit<RowProps, 'rows'>) {
   const [showResults, toggle] = useState(true)
   const rowProps = useRecordRows()
@@ -99,7 +102,7 @@ function Objective({
         <Health value={health} />
       </div>
       <div className="line ok-meta">
-        <Status stage={item.status} />
+        <Status item={item} change={change} busy={busy} />
         <span>{owner?.title ?? 'Unassigned'}</span>
         <span>{period(item, today)}</span>
       </div>

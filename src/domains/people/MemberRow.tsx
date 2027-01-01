@@ -1,5 +1,7 @@
 import { motion } from 'motion/react'
-import { Box, CalendarDays } from 'lucide-react'
+import { TwoToneIcon } from '../../design-system/TwoToneIcon'
+import { workspaceGlyphs } from '../../design-system/workspaceGlyphs'
+import { Glyph } from '../../controls/Status'
 import { useControlMotion } from '../../design-system/motion'
 import { Button, Initials } from '../../design-system/primitives'
 import { useRecordRows } from '../../collections/useRecordRows'
@@ -43,7 +45,7 @@ export function MemberRow({ member, open, go, today, manage }: RowProps) {
               key={project.id}
               onClick={() => open(project)}
             >
-              <Box aria-hidden />
+              <Glyph item={project} />
               {project.title}
             </Button>
           ))
@@ -62,7 +64,7 @@ export function MemberRow({ member, open, go, today, manage }: RowProps) {
             '1:1s with ' + person.title + ', ' + (next ? next.start + ' ' + next.time : 'Unscheduled')
           }
         >
-          <CalendarDays aria-hidden />
+          <TwoToneIcon {...workspaceGlyphs.calendar} size={16} />
           {next ? shortDate(next.start, today) + ' · ' + next.time : 'Unscheduled'}
         </Button>
       </td>

@@ -1,3 +1,4 @@
+import { mockAgent } from './agent-browser-fixture.mjs'
 // Run via the ignored Rust knowledge_browser test. The fixture supplies an isolated API.
 import assert from 'node:assert/strict'
 import { chromium, expect } from '@playwright/test'
@@ -51,6 +52,7 @@ try {
   }
   const root = 'http://127.0.0.1:5296/?role=em#/'
   let answer
+  await mockAgent(page)
   await page.route('**/answers', (route) => {
     answer = route.request().postDataJSON()
     return route.fulfill({
@@ -62,9 +64,17 @@ try {
   await button('AI sync').click()
   await page.getByRole('dialog', { name: 'AI sync' }).getByRole('tab', { name: 'Knowledge' }).click()
   await expect(button('Extract and schedule')).toBeDisabled()
+  const notion = page.getByRole('checkbox', { name: 'Notion pages' })
+  const confluence = page.getByRole('checkbox', { name: 'Confluence Cloud pages' })
+  for (const provider of [notion, confluence]) {
+    await expect(provider).toBeEnabled()
+    await expect(provider).not.toBeChecked()
+  }
   await capture('span-knowledge-empty')
   const allDocuments = page.getByRole('switch', { name: 'All eligible documents, including future ones' })
   await allDocuments.click()
+  await expect(notion).not.toBeChecked()
+  await expect(confluence).not.toBeChecked()
   await expect(button('Choose documents')).toBeDisabled()
   await expect(button('Extract and schedule')).toBeEnabled()
   await allDocuments.click()
@@ -198,14 +208,82 @@ try {
   await button('Approve link').click()
   await expect(page.locator('.kn-review')).toContainText('Link approved.')
   await tab(/^Explorer/).click()
-  await expect(page.getByRole('button', { name: /Platform Team stewards Ledger/ })).toBeVisible()
+  // Explorer lists entities. The approved predicate appears in the team's connections.
+  const team = page.locator('.kg-row').filter({ hasText: 'Platform Team' })
+  const ledger = page.locator('.kg-row').filter({ hasText: 'Ledger' })
+  await team.click()
+  const details = page.getByLabel('Knowledge details')
+  await expect(details.locator('.kg-neighbor')).toContainText('stewards')
+  await expect(details.locator('.kg-neighbor')).toContainText('Ledger')
+  await button('Close details').click()
   await tab(/^Ontology/).click()
   await tab(/^Discovery/).click()
   await definition.click()
   await button('Revoke').click()
   await expect(button('Reopen')).toBeVisible()
   await tab(/^Explorer/).click()
-  await expect(page.getByRole('button', { name: /Platform Team stewards Ledger/ })).toHaveCount(0)
+  await expect(ledger).toContainText('0 links')
+  await expect(team).toHaveCount(0)
+  await tab(/^Review/).click()
+  await button('Choose sources').click()
+  await expect(notion).not.toBeChecked()
+  await expect(confluence).not.toBeChecked()
+  await notion.check()
+  await confluence.check()
+  const automatic = page.getByRole('switch', { name: 'Automatically accept corroborated links' })
+  await expect(automatic).toBeChecked()
+  await automatic.click()
+  await button('Extract now').click()
+  const proposals = page.locator('.kn-review article')
+  await expect(proposals).toHaveCount(2)
+  const spec = proposals.filter({ hasText: 'Notion · Delivery spec' })
+  const summary = spec.locator('.kn-summary')
+  if ((await summary.getAttribute('aria-expanded')) !== 'true') await summary.click()
+  await expect(spec.locator('blockquote')).toContainText('Payment migration depends on Ledger.')
+  await expect(spec.getByRole('link', { name: 'Open source' })).toHaveAttribute(
+    'href',
+    /^https:\/\/www\.notion\.so\//,
+  )
+  await spec.getByRole('button', { name: 'Approve link' }).click()
+  await expect(proposals).toHaveCount(1)
+  await expect(proposals).toContainText('Confluence Cloud · Delivery spec')
+  await button('Dismiss').click()
+  await expect(proposals).toHaveCount(0)
+  await tab(/^Explorer/).click()
+  await page.locator('.kg-row[data-record-row=migration]').click()
+  await expect(details.locator('.kg-neighbor').filter({ hasText: 'Ledger' })).toContainText('Depends on')
+  await button('Close details').click()
+  await page.goto(root + 'integrations')
+  await page.locator('.ic-app').filter({ hasText: 'Slack messages' }).click()
+  await button('Edit sync').click()
+  await page.getByLabel('Sync channels and threads for Knowledge').check()
+  await page.getByLabel('Also import mentions to My tasks').uncheck()
+  await page.getByLabel('Channel IDs').fill('D123')
+  await expect(button('Save and sync')).toBeDisabled()
+  await page.getByLabel('Channel IDs').fill('C123')
+  await page
+    .getByLabel('Thread links', { exact: true })
+    .fill('https://example.slack.com/archives/C123/p1700000001000001?thread_ts=1700000000.000001&cid=C123')
+  for (const width of [390, 1366]) {
+    await page.setViewportSize({ width, height: 854 })
+    const setup = page.getByRole('dialog')
+    assert.ok(await setup.evaluate((e) => e.scrollWidth <= e.clientWidth + 1))
+    if (process.env.CAPTURE)
+      await page
+        .getByRole('dialog')
+        .screenshot({ path: join(process.env.CAPTURE, 'slack-' + width + '.png') })
+  }
+  await button('Save and sync').click()
+  await expect(page.getByText('Knowledge history', { exact: true })).toBeVisible()
+  await page.keyboard.press('Escape')
+  await page.reload()
+  await page.getByRole('button', { name: /^AI sync/ }).click()
+  await dialog.getByRole('tab', { name: 'Knowledge' }).click()
+  await button('Choose sources').click()
+  const history = page.getByRole('checkbox', { name: 'Slack channels and threads' })
+  await expect(history).not.toBeChecked()
+  await history.check()
+  await expect(history).toBeChecked()
   assert.deepEqual(errors, [])
 } finally {
   await browser.close()

@@ -1,6 +1,8 @@
+import { TwoToneIcon } from '../TwoToneIcon'
+import { workspaceGlyphs } from '../workspaceGlyphs'
 import { useEffect, useRef, useState } from 'react'
 import { AnimatePresence, motion, useIsPresent } from 'motion/react'
-import { FileText, File as FileIcon, ImageOff, X } from 'lucide-react'
+import { ImageOff, X } from 'lucide-react'
 import { Modal, MotionButton } from '../primitives'
 import { useControlMotion } from '../motion'
 import { fileSize, type Attachment } from './attachments'
@@ -21,11 +23,10 @@ function FileRow({ attachment, remove }: { attachment: Attachment; remove?: Prop
     preview(src)
     return () => URL.revokeObjectURL(src)
   }, [file])
-  const Icon = failed
-    ? ImageOff
-    : file.type.startsWith('text/') || file.type === 'application/pdf'
-      ? FileText
-      : FileIcon
+  const glyph =
+    file.type.startsWith('text/') || file.type === 'application/pdf'
+      ? workspaceGlyphs.file
+      : workspaceGlyphs.documents
   const image = url && !failed
   const details = (
     <span className="cp-file-info">
@@ -61,7 +62,7 @@ function FileRow({ attachment, remove }: { attachment: Attachment; remove?: Prop
         ) : (
           <div className="line cp-file-main">
             <span className="cp-file-thumb">
-              <Icon />
+              {failed ? <ImageOff /> : <TwoToneIcon {...glyph} size="auto" />}
             </span>
             {details}
           </div>

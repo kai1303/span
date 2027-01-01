@@ -2,6 +2,9 @@ import { outputs } from './outputs.ts'
 import { z } from 'zod'
 import { id, parseComponent, type AgentComponent } from './components.ts'
 
+// Transient stream metadata. Keep the deadline across chat switches, never in saved replies.
+export type RetryNotice = { until: number; attempt: number; limit: number }
+
 const text = z.string().max(100000)
 export const message = z.object({
   id,
@@ -14,6 +17,7 @@ export const tool = z.object({
   name: id,
   arguments: text,
   result: text.optional(),
+  details: z.unknown().optional(),
   status: z.enum(['calling', 'running', 'completed', 'interrupted']),
   outcome: z.string().max(40).optional(),
   mcp_logo_host: z.string().max(200).optional(),
@@ -25,17 +29,28 @@ const response = z.object({
   components: z.array(z.unknown()).max(30),
   items: z.array(item).max(160).optional(),
   step: z.string().max(240).optional(),
-  activity: z.enum(['working', 'thinking', 'responding', 'using_tools']).optional(),
+  activity: z.enum(['working', 'thinking', 'responding', 'using_tools', 'retrying']).optional(),
   outputs: outputs.optional(),
   context_usage: z
     .object({ used: z.number().int().nonnegative(), window: z.number().int().positive() })
     .nullish(),
   metadata: z.object({ next_input: z.string().max(240) }).optional(),
 })
-export type AgentTool = z.infer<typeof tool>
+// Presentation hints are supplied after parsing. They never come from a tool payload.
+export type AgentTool = z.infer<typeof tool> & {
+  groupTitle?: string
+  repetitions?: number
+  runningCommand?: string
+}
 export type AgentText = z.infer<typeof message>
-export type AgentResponse = Omit<z.infer<typeof response>, 'components'> & {
+export type AgentResponse = Omit<z.infer<typeof response>, 'components' | 'tools'> & {
+  tools: AgentTool[]
+  compactActivity?: boolean
+  progressLabel?: string
   components: AgentComponent[]
+  deferred?: boolean
+  factoryReview?: unknown
+  factorySession?: string
   proposal?: unknown
   updateProposal?: unknown
   recordProposal?: unknown
@@ -54,7 +69,7 @@ export function parseResponse(value: unknown): AgentResponse {
   return result
 }
 
-export function responseBlocks(response: AgentResponse) {
+export function responseBlocks(response: AgentResponse, section: 'live' | 'activity' | 'answer' = 'live') {
   const tools = new Map(response.tools.map((t) => [t.id, t]))
   const messages = new Map(response.messages.map((t) => [t.id, t]))
   const components = new Map(response.components.map((t) => [t.id, t]))
@@ -77,10 +92,16 @@ export function responseBlocks(response: AgentResponse) {
       if (!tool) continue
       tools.delete(id)
       const previous = blocks.at(-1)
-      if (previous?.type === 'tools') previous.tools.push(tool)
+      if (previous?.type === 'tools' && previous.tools[0].groupTitle === tool.groupTitle)
+        previous.tools.push(tool)
       else blocks.push({ type: 'tools', tools: [tool] })
     }
   }
   for (const component of components.values()) blocks.push({ type: 'component', component })
-  return blocks
+  if (section === 'live') return blocks
+  return blocks.filter((block) => {
+    if (block.type === 'message' && block.message.phase === 'commentary')
+      return section === 'activity' && !!block.message.text.trim()
+    return (block.type === 'tools') === (section === 'activity')
+  })
 }

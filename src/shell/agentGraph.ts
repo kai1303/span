@@ -46,6 +46,7 @@ function matchQuestion(question: string) {
 }
 
 export function allowTraversal({ page, item, view }: AgentSource) {
+  if (!item && page.key === 'blogs') return false
   if (page.key === 'knowledge' && view?.layout === 'Quality') return false
   if (page.group === 'Insights' || (page.memberTab && page.memberTab !== 'overview')) return false
   return (

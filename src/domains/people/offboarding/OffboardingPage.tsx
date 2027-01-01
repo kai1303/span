@@ -1,7 +1,9 @@
+import { TwoToneIcon } from '../../../design-system/TwoToneIcon'
+import { workspaceGlyphs } from '../../../design-system/workspaceGlyphs'
 import type { SystemAction } from '../onboarding/JourneySystems'
 import { useReadingView } from '../../../readingView'
 import { useState } from 'react'
-import { ArrowRight, ScanSearch, ClipboardCheck, KeyRound, Plus, Repeat2 } from 'lucide-react'
+import { ArrowRight, ScanSearch, Plus } from 'lucide-react'
 import { ReorderList } from '../../../design-system/ReorderList'
 import { KanbanBoard } from '../../../design-system/KanbanBoard'
 import {
@@ -49,7 +51,7 @@ type Props = {
   go: (path: string) => void
   save: (person: RecordItem) => Promise<void>
 }
-const icons = [Repeat2, KeyRound, ClipboardCheck]
+const icons = [workspaceGlyphs.recurring, workspaceGlyphs.access, workspaceGlyphs.tasks]
 type Member = RecordItem & { offboarding: Departure }
 export function OffboardingPage({ scanStatus, items, member, today, save, go }: Props) {
   const [completed, show] = useState(false)
@@ -82,7 +84,7 @@ export function OffboardingPage({ scanStatus, items, member, today, save, go }: 
             close()
           }}
         />
-        <small>{history ? archived.length + ' completed' : active.length + ' in progress'}</small>
+        {history && <small>{archived.length} completed</small>}
         <Button
           variant="pill"
           className="end"
@@ -118,73 +120,75 @@ export function OffboardingPage({ scanStatus, items, member, today, save, go }: 
         ) : (
           <EmptyState>Completed departures will appear here.</EmptyState>
         )
-      ) : (
-        <>
-          {!active.length && (
-            <small>Choose a Team member to plan the handover, review access and record their last day.</small>
+      ) : !active.length ? (
+        <EmptyState>
+          <h2>No offboarding in progress</h2>
+          <small>Start a plan to coordinate handover, review access and record a last day.</small>
+          {!available.length && (
+            <Button variant="pill" onClick={() => go('team')}>
+              View directory
+            </Button>
           )}
-          <KanbanBoard
-            label="Offboarding board"
-            columns={steps.map((label, i) => {
-              const Icon = icons[i]
-              return {
-                label,
-                icon: <Icon />,
-                items: active
-                  .filter((p) => phase(p, p.offboarding) === i)
-                  .map((p) => {
-                    const plan = p.offboarding
-                    const pending = pendingSystems(p, plan)
-                    const progress = departureProgress(p, plan)
-                    const total = progress.reduce((n, s) => n + s.total, 0)
-                    const done = progress.reduce((n, s) => n + s.done, 0)
-                    return {
-                      id: p.id,
-                      label: p.title,
-                      content: (
-                        <Button
-                          className="ob-card"
-                          aria-label={'Review offboarding for ' + p.title}
-                          onClick={() => open(p.id)}
-                        >
-                          <span className="line">
-                            <Initials name={p.title} />
-                            <span>
-                              {p.title}
-                              <small>{p.role || 'Team member'}</small>
-                            </span>
-                            <ArrowRight className="end" />
+        </EmptyState>
+      ) : (
+        <KanbanBoard
+          label="Offboarding board"
+          columns={steps.map((label, i) => {
+            return {
+              label,
+              icon: <TwoToneIcon {...icons[i]} size="auto" />,
+              items: active
+                .filter((p) => phase(p, p.offboarding) === i)
+                .map((p) => {
+                  const plan = p.offboarding
+                  const pending = pendingSystems(p, plan)
+                  const progress = departureProgress(p, plan)
+                  const total = progress.reduce((n, s) => n + s.total, 0)
+                  const done = progress.reduce((n, s) => n + s.done, 0)
+                  return {
+                    id: p.id,
+                    label: p.title,
+                    content: (
+                      <Button
+                        className="ob-card"
+                        aria-label={'Review offboarding for ' + p.title}
+                        onClick={() => open(p.id)}
+                      >
+                        <span className="line">
+                          <Initials name={p.title} />
+                          <span>
+                            {p.title}
+                            <small>{p.role || 'Team member'}</small>
                           </span>
-                          <span className="line">
-                            <ProgressBar label="Departure progress" value={(100 * done) / total} />
-                            <small>
-                              {done}/{total}
-                            </small>
-                          </span>
-                          <span className="ob-next">
-                            {pending.length
-                              ? pending.length +
-                                (pending.length === 1
-                                  ? ' access check remaining'
-                                  : ' access checks remaining')
-                              : plan.inventory
-                                ? 'Access reviewed'
-                                : 'Review system list'}
-                          </span>
-                          <span className="line">
-                            <small>{people.find((m) => m.id === plan.owner)?.title ?? 'Me'}</small>
-                            <small className="end" data-late={plan.lastDay < today}>
-                              Last day {displayDay(plan.lastDay)}
-                            </small>
-                          </span>
-                        </Button>
-                      ),
-                    }
-                  }),
-              }
-            })}
-          />
-        </>
+                          <ArrowRight className="end" />
+                        </span>
+                        <span className="line">
+                          <ProgressBar label="Departure progress" value={(100 * done) / total} />
+                          <small>
+                            {done}/{total}
+                          </small>
+                        </span>
+                        <span className="ob-next">
+                          {pending.length
+                            ? pending.length +
+                              (pending.length === 1 ? ' access check remaining' : ' access checks remaining')
+                            : plan.inventory
+                              ? 'Access reviewed'
+                              : 'Review system list'}
+                        </span>
+                        <span className="line">
+                          <small>{people.find((m) => m.id === plan.owner)?.title ?? 'Me'}</small>
+                          <small className="end" data-late={plan.lastDay < today}>
+                            Last day {displayDay(plan.lastDay)}
+                          </small>
+                        </span>
+                      </Button>
+                    ),
+                  }
+                }),
+            }
+          })}
+        />
       )}
       {selected && (
         <DepartureDrawer

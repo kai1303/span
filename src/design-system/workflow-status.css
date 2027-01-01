@@ -3,6 +3,21 @@
   color: var(--secondary);
   min-width: 115px;
 }
+:root .dm button.ds-trigger.row-status {
+  flex: none;
+  width: var(--status-width, 106px);
+  height: 28px;
+  gap: 6px;
+  padding: 0 6px;
+  border: 0;
+  border-radius: 6px;
+  color: var(--secondary);
+  background: transparent;
+}
+:root .dm button.ds-trigger.row-status:is(:hover, :focus-visible, [aria-expanded='true']) {
+  background: var(--subtle-selected);
+  color: var(--text);
+}
 .state svg,
 [data-state] {
   color: var(--muted);
@@ -13,9 +28,22 @@ svg[data-state='In Progress'] {
 }
 [data-state='Completed'] svg,
 svg[data-state='Completed'] {
-  color: #9098fd;
+  color: var(--positive);
+}
+[data-state='Canceled'] svg,
+svg[data-state='Canceled'] {
+  color: var(--negative);
 }
 [data-state='Planned'] svg,
 svg[data-state='Planned'] {
   color: #d5d5dc;
+}
+:root[data-theme='light'] svg:is([data-state='Planned'], [data-project-stage='Planned']) {
+  color: var(--muted);
+}
+:root[data-theme='light'] svg:is([data-state='In Progress'], [data-project-stage='In Progress']) {
+  color: var(--warning);
+}
+:root[data-theme='light'] svg[data-project-stage='Backlog'] {
+  color: var(--priority-high);
 }

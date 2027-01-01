@@ -1,4 +1,6 @@
 .ib {
+  --ib-action-gap: 8px;
+  --ib-bell-space: calc(34px + var(--ib-action-gap) + 8px);
   position: relative;
   height: 100%;
   display: grid;
@@ -14,23 +16,25 @@
 .ib-list {
   border-right: 1px solid var(--edge);
 }
-.ib-bell {
+.dm .ib-bell {
   position: absolute;
-  right: 12px;
-  top: 7px;
+  right: 0;
+  top: 0;
+  padding-left: 0;
+  border-color: transparent;
   z-index: 3;
 }
+.ib-toolbar h2 {
+  line-height: inherit;
+}
 .dm .ib-actions {
-  padding: 0 57px 0 10px;
+  padding-inline: 8px var(--ib-bell-space);
   color: var(--muted);
   font-size: 12px;
 }
-.dm .ib-toolbar {
-  padding-inline: 17px 10px;
-}
 .ib-toolbar .end,
 .ib-actions .end {
-  gap: 3px;
+  gap: var(--ib-action-gap);
 }
 .ib .quiet {
   border-radius: 7px;
@@ -129,10 +133,6 @@
   position: relative;
   color: var(--accent-icon);
 }
-.ib-avatar > svg {
-  width: 16px;
-  height: 16px;
-}
 .ib-avatar > .ds-initials {
   width: 100%;
   height: 100%;
@@ -142,8 +142,6 @@
   position: absolute;
   right: -4px;
   bottom: -2px;
-  width: 17px;
-  height: 17px;
   padding: 2px;
   border-radius: 50%;
   background: var(--pane);
@@ -168,9 +166,7 @@
   gap: 14px;
   color: var(--muted);
 }
-.ib-blank svg {
-  width: 80px;
-  height: 80px;
+.ib-blank > .ds-two-tone {
   color: var(--dim);
 }
 .ib-body {
@@ -192,6 +188,15 @@
     padding: 24px;
   }
 }
+@media (max-width: 840px) {
+  .ib {
+    --ib-action-gap: 2px;
+  }
+  .dm .ib-toolbar,
+  .dm .ib-actions {
+    gap: 3px;
+  }
+}
 @media (max-width: 680px), (min-width: 841px) and (max-width: 924px) {
   .ib {
     grid-template-columns: minmax(0, 1fr);
@@ -203,13 +208,8 @@
   .ib-list {
     border: none;
   }
-  .dm .ib-toolbar,
-  .dm .ib-actions {
-    padding-inline: 6px 47px;
-    gap: 3px;
-  }
-  .ib-bell {
-    right: 7px;
+  .dm .ib-toolbar {
+    padding-right: var(--ib-bell-space);
   }
   .ib-body {
     padding: 20px 16px;

@@ -1,3 +1,4 @@
+import { LoadingIndicator } from '../../design-system/primitives'
 import { useState } from 'react'
 import { motion } from 'motion/react'
 import { ChevronRight, Send } from 'lucide-react'
@@ -58,11 +59,12 @@ export function Outbox({ items, queue }: Props) {
             )}
             <div className="pub-list">
               <small>Delivery history</small>
-              {!rows.length && (
-                <p role="status">
-                  {error ? 'History unavailable' : data ? 'Nothing published yet.' : 'Loading…'}
-                </p>
-              )}
+              {!rows.length &&
+                (error || data ? (
+                  <p role="status">{error ? 'History unavailable' : 'Nothing published yet.'}</p>
+                ) : (
+                  <LoadingIndicator block label="Loading delivery history" />
+                ))}
               {rows.map((job) => {
                 const item = byId.get(job.record)
                 const content = (

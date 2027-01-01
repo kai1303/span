@@ -1,6 +1,8 @@
+import { TwoToneIcon } from '../../design-system/TwoToneIcon'
+import { workspaceGlyphs } from '../../design-system/workspaceGlyphs'
 import { useState } from 'react'
 import { motion } from 'motion/react'
-import { CalendarDays, Check, ChevronDown } from 'lucide-react'
+import { Check, ChevronDown } from 'lucide-react'
 import { Button, DatePicker, Popover, Switcher, useControlMotion } from '../../design-system'
 import { parseDay } from '../../design-system/dates'
 import { dayCount, duration, insightsPath } from './view'
@@ -77,7 +79,7 @@ export function Period(props: InsightProps & { children?: React.ReactNode }) {
     })
   return (
     <div className="line ins-period">
-      <CalendarDays />
+      <TwoToneIcon {...workspaceGlyphs.calendar} size={16} />
       <h2 aria-live="polite" aria-atomic="true">
         <motion.span key={from + to + custom} {...reveal}>
           {from === to ? date(from) : date(from) + ' – ' + date(to)}

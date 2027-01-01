@@ -12,6 +12,8 @@ pub(super) struct PullFlow {
     created: i64,
     merged: Option<i64>,
     sha: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    head: Option<String>,
     draft: bool,
     waiting: bool,
     pending: Option<i64>,
@@ -39,6 +41,7 @@ pub(super) fn parse(pr: &Value) -> Result<PullFlow, &'static str> {
         } else {
             Some(timestamp(&pr["mergedAt"])?)
         },
+        head: pr["headRefOid"].as_str().map(String::from),
         sha: pr["mergeCommit"]["oid"].as_str().map(String::from),
         draft: pr["isDraft"].as_bool().ok_or(invalid)?,
         partial: timeline["pageInfo"]["hasNextPage"]

@@ -28,7 +28,7 @@ Open the [interactive component gallery](http://localhost:5186/components.html).
 
 The full setup has been tested on macOS. Some integrations use macOS Keychain. Install [rustup](https://rustup.rs/) for the [pinned Rust toolchain](rust-toolchain.toml) and put the `clickhouse` executable on your `PATH`.
 
-For workspace Search, install Meilisearch with `brew install meilisearch`. The Rust API starts its own private process on demand. For optional semantic search, run Ollama on localhost and install the model with `ollama pull all-minilm:22m`. See [Search](docs/workspace.md#search).
+For workspace Search, install Meilisearch with `brew install meilisearch`. The Rust API starts a private process in the background at startup and keeps the keyword indexes current after saves. For optional semantic search, run Ollama on localhost and install the model with `ollama pull all-minilm:22m`. See [Search](docs/workspace.md#search).
 
 Run `npm ci` if you skipped the gallery. Start each service in its own terminal, in order. Wait for each one to be ready before starting the next.
 
@@ -57,7 +57,7 @@ Open [manager Home](http://localhost:5186/?example&role=em#/home). Under **Your 
 2. Open **What if** to try a different deadline or dependency without saving it. For a suggested action, choose **Review action** to see exactly what you would approve. [Action history](docs/agents.md#action-history-and-outcome-checks) tracks the result and shows when you can undo a change.
 3. Scroll to **Project health** and select **Payment migration**. The bottom-right preview lists open tasks, risks and upcoming deadlines. Click outside to close it, then select **Maya Chen** under **Team & 1:1s** to see her open actions and next meeting.
 
-The example works with built-in records. In your personal workspace, you can also [schedule knowledge extraction](docs/agents.md#knowledge-extraction) from synced Slack mentions, Google Meet transcripts and selected Span documents. You choose the sources and agent before extraction starts.
+The example works with built-in records. In your personal workspace, you can also [schedule knowledge extraction](docs/agents.md#knowledge-extraction) from [selected Slack channels and threads](docs/integrations.md#personal-slack-history) or mentions, Google Meet transcripts and selected Span documents. You choose the sources and agent before extraction starts.
 
 ### How should I plan the day?
 
@@ -75,7 +75,11 @@ At 9:40, Home shows that Maya’s 1:1 overlaps the release review by 15 minutes.
   <img src="docs/dora.gif" width="100%" alt="Span switches between deployment frequency, lead time, failure rate, recovery time and rework rate for the same 30 days.">
 </picture>
 
-Open [DORA metrics](http://localhost:5186/?example#/metrics?view=dora) and switch from **Frequency** to **Failure rate**. Find Checkout API `v2.51.0` and open **Elevated checkout latency** to inspect the incident. The [operations guide](docs/operations.md) explains how Span calculates all five metrics.
+Open [DORA metrics](http://localhost:5186/?example#/metrics?view=dora) and switch from **Frequency** to **Failure rate**. Find Checkout API `v2.51.0` and open **Elevated checkout latency** to inspect the incident. Open **Agent → Investigate infrastructure** on the incident to inspect the dependency chain and matching runbook. In your personal EM workspace, open **Extensions → Infrastructure → Integrations** to [discover Kubernetes services](docs/operations.md#connect-live-infrastructure) and add Argo CD, VictoriaMetrics and Grafana signals. Use the Telemetry and AWS tabs to [investigate with logs, traces, routes and cloud health](docs/operations.md#investigate-with-logs-traces-routing-and-aws).
+
+### Infrastructure extension
+
+[Open the example topology](http://127.0.0.1:5186/?example&role=em&infra=expanded#/infrastructure?view=topology). **Infrastructure → Topology** shows the same graph as Knowledge with the Infrastructure tabs and filters in place. Select a service to inspect dependencies, owners and runbooks or investigate alerts. In the personal EM workspace, enable the extension to monitor up to eight Kubernetes context and namespace pairs. Filter the map by environment or cluster, and pause or disconnect each source independently. [Setup and limits](docs/operations.md#connect-live-infrastructure).
 
 ## Keyboard shortcuts
 
@@ -86,6 +90,7 @@ Open [DORA metrics](http://localhost:5186/?example#/metrics?view=dora) and switc
 | Create a task | <kbd>C</kbd> |
 | Create a project or document | <kbd>N</kbd> then <kbd>P</kbd> or <kbd>D</kbd> |
 | Go to Projects | <kbd>G</kbd> then <kbd>P</kbd> |
+| Go to Profile | <kbd>G</kbd> then <kbd>M</kbd> |
 
 ## Guides
 

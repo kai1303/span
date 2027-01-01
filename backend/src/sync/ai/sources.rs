@@ -13,7 +13,7 @@ use std::collections::HashMap;
 
 pub(super) const CHANGED: &str = "Connection changed. Review the selected sources and run again.";
 pub(super) const INVALID: &str = "Could not read the selected data. Check access and sync again.";
-pub(super) const APPS: [&str; 13] = [
+pub(super) const APPS: [&str; 18] = [
     "gmail",
     "slack",
     "github",
@@ -26,7 +26,12 @@ pub(super) const APPS: [&str; 13] = [
     "googledrive",
     "googlecalendar",
     "grafana",
+    "sentry",
+    "datadog",
     "pagerduty",
+    "asana",
+    "clickup",
+    "todoist",
 ];
 
 pub(super) struct Access {
@@ -37,6 +42,7 @@ pub(super) struct Access {
     // Only the Keychain entry ID or GitHub viewer ID. Never serialized to MCP.
     identity: String,
     cached: Value,
+    failed: bool,
     store: Store,
 }
 
@@ -48,7 +54,7 @@ pub(super) async fn load(store: &Store, id: &str) -> Result<Option<Access>> {
         .stream::<Value>(&stream_name(id))
         .await
         .map_err(|_| "Connection status unavailable.")?;
-    from_head(store, id, data)
+    from_head(store, id, data, true)
 }
 fn stream_name(id: &str) -> String {
     match id {
@@ -57,10 +63,11 @@ fn stream_name(id: &str) -> String {
         _ => format!("apps/{id}"),
     }
 }
-fn from_head(store: &Store, id: &str, mut data: Value) -> Result<Option<Access>> {
+fn from_head(store: &Store, id: &str, mut data: Value, knowledge: bool) -> Result<Option<Access>> {
     if data["paused"] != false {
         return Ok(None);
     }
+    let history = knowledge && id == "slack" && data["options"]["slackHistory"].is_object();
     let (identity, settings, scope) = if id == "github" {
         let Some(repos) = data["selection"]["repos"]
             .as_array()
@@ -100,6 +107,24 @@ fn from_head(store: &Store, id: &str, mut data: Value) -> Result<Option<Access>>
                 str_at(settings, "/email"),
                 str_at(settings, "/label")
             ),
+            "slack" if history => {
+                let selection: crate::sync::apps::slack::Selection =
+                    serde_json::from_value(settings["slackHistory"].clone())
+                        .map_err(|_| INVALID)?;
+                if !selection.valid() {
+                    return Err(INVALID);
+                }
+                let mut parts = vec!["Channel history".to_owned()];
+                if !selection.channels.is_empty() {
+                    parts.push(selection.channels.join(", "));
+                }
+                match selection.threads.len() {
+                    0 => (),
+                    1 => parts.push("1 pinned thread".into()),
+                    n => parts.push(format!("{n} pinned threads")),
+                }
+                parts.join(" · ")
+            }
             "slack" if settings["fields"][0] != true => return Ok(None),
             "slack" => "Recent mentions".into(),
             "linear" => "Assigned issues".into(),
@@ -108,8 +133,12 @@ fn from_head(store: &Store, id: &str, mut data: Value) -> Result<Option<Access>>
                 str_at(settings, "/site"),
                 str_at(settings, "/project")
             ),
-            "gitlab" => format!("Project {}", str_at(settings, "/project")),
+            "todoist" if str_at(settings, "/project").is_empty() => "All active tasks".into(),
+            "clickup" => format!("List {}", str_at(settings, "/project")),
+            "gitlab" | "asana" | "todoist" => format!("Project {}", str_at(settings, "/project")),
             "grafana" => str_at(settings, "/site").into(),
+            "sentry" => format!("Sentry organization {}", str_at(settings, "/project")),
+            "datadog" => "US1 monitors".into(),
             "pagerduty" => "Incidents and rotations".into(),
             "googlemeet" | "googledrive" => "Last successful import".into(),
             "notion" => "Shared pages".into(),
@@ -136,21 +165,70 @@ fn from_head(store: &Store, id: &str, mut data: Value) -> Result<Option<Access>>
         identity: identity.to_owned(),
         settings,
         store: store.clone(),
-        cached: data["rows"].take(),
+        failed: !data["error"].is_null(),
+        cached: data[if history { "history" } else { "rows" }].take(),
     }))
 }
 pub(super) async fn available(store: &Store) -> Result<HashMap<String, Access>> {
+    Ok(catalog(store).await?.0)
+}
+
+// Use one snapshot for both selectors. General AI sync can only see mentions,
+// even when the user has selected channel history for Knowledge.
+pub(super) async fn catalog(store: &Store) -> Result<(HashMap<String, Access>, Option<Source>)> {
     let names = APPS.map(stream_name);
     let mut heads = store.stream_heads(&names).await.map_err(|_| INVALID)?;
     let mut results = HashMap::new();
+    let mut slack = None;
     for (id, name) in APPS.into_iter().zip(names) {
-        if let Some(data) = heads.remove(&name) {
-            if let Some(access) = from_head(store, id, data)? {
+        if let Some(mut data) = heads.remove(&name) {
+            if id == "slack" {
+                // Selector metadata requires the binding, never the excerpts.
+                data["history"].take();
+                let metadata =
+                    json!({"key":data["key"],"options":data["options"],"paused":data["paused"]});
+                slack = from_head(store, id, metadata, true)?.map(|a| a.source);
+            }
+            if let Some(access) = from_head(store, id, data, false)? {
                 results.insert(id.to_owned(), access);
             }
         }
     }
-    Ok(results)
+    Ok((results, slack))
+}
+
+// The same gate serves the selector, scheduled refresh and each MCP read.
+fn page_rows(id: &str, settings: &Value, cached: &Value) -> Vec<Row> {
+    use crate::sync::apps::model::{notion_link, Setup, APPS as INTEGRATIONS};
+    let Some(app) = INTEGRATIONS.into_iter().find(|app| app.id == id) else {
+        return vec![];
+    };
+    let Ok(setup) = serde_json::from_value::<Setup>(json!({"options": settings})) else {
+        return vec![];
+    };
+    let options = &setup.options;
+    if !options.page_evidence(id) || setup.validate(app, Some(options)).is_err() {
+        return vec![];
+    }
+    let prefix = format!("{}/wiki/pages/viewpage.action?pageId=", options.site);
+    cached
+        .as_array()
+        .into_iter()
+        .flatten()
+        .filter_map(|value| serde_json::from_value::<Row>(value.clone()).ok())
+        .filter(|row| match id {
+            "notion" => notion_link(&row.url).is_some(),
+            "confluence" => row.url.strip_prefix(&prefix).is_some_and(|page| {
+                page.bytes().all(|b| b.is_ascii_digit()) && page.parse::<u64>().is_ok_and(|n| n > 0)
+            }),
+            _ => false,
+        })
+        .filter_map(|mut row| {
+            row.body = row.body.trim().chars().take(1400).collect();
+            (!row.body.is_empty()).then_some(row)
+        })
+        .take(6)
+        .collect()
 }
 
 impl Access {
@@ -167,15 +245,42 @@ impl Access {
             settings: Value::Null,
             identity: String::new(),
             cached: Value::Null,
+            failed: false,
         }
+    }
+
+    pub(super) fn slack_history(&self) -> bool {
+        self.source.id == "slack" && self.settings["slackHistory"].is_object()
     }
 
     pub(super) fn knowledge_ready(&self) -> bool {
         match self.source.id.as_str() {
-            "slack" => self.settings["fields"][0] == true,
+            "slack" => self.settings["fields"][0] == true || self.slack_history(),
             "googlemeet" => self.settings["fields"][1] == true,
+            id @ ("notion" | "confluence") => {
+                !self.failed && !page_rows(id, &self.settings, &self.cached).is_empty()
+            }
             _ => false,
         }
+    }
+
+    pub(super) fn imported(&self) -> Result<Vec<Row>> {
+        if self.slack_history() {
+            let saved: Option<crate::sync::apps::slack::History> =
+                serde_json::from_value(self.cached.clone()).map_err(|_| INVALID)?;
+            return Ok(saved.unwrap_or_default().rows());
+        }
+        if matches!(self.source.id.as_str(), "notion" | "confluence") {
+            if self.failed {
+                return Err(CHANGED);
+            }
+            return Ok(page_rows(&self.source.id, &self.settings, &self.cached));
+        }
+        let mut rows: Vec<Row> =
+            serde_json::from_value(self.cached.clone()).map_err(|_| INVALID)?;
+        rows.retain(|row| !row.body.trim().is_empty());
+        rows.truncate(if self.source.id == "slack" { 40 } else { 5 });
+        Ok(rows)
     }
 
     pub async fn collect(
@@ -185,7 +290,7 @@ impl Access {
         calendar_details: bool,
     ) -> Result<Vec<Row>> {
         if let Some(scope) = &self.knowledge {
-            return scope.read(&self.store, &self.source, &self.cached).await;
+            return scope.read(&self.store, self).await;
         }
         let id = self.source.id.as_str();
         if id == "googlecalendar" {
@@ -197,13 +302,23 @@ impl Access {
             )
             .await;
         }
+        let task_import = matches!(id, "asana" | "clickup" | "todoist");
+        if task_import && self.failed {
+            return Err(CHANGED);
+        }
         if isolated
+            || task_import
             || matches!(id, "googlemeet" | "googledrive")
             || (id == "gmail" && mail.is_none())
         {
             return serde_json::from_value::<Vec<Row>>(self.cached.clone())
                 .map(|mut rows| {
                     rows.truncate(6);
+                    if id == "notion" || task_import {
+                        for row in &mut rows {
+                            row.body.clear();
+                        }
+                    }
                     rows
                 })
                 .map_err(|_| INVALID);
@@ -214,6 +329,10 @@ impl Access {
         let http = google::http().map_err(|_| INVALID)?;
         let mut options: Options =
             serde_json::from_value(self.settings.clone()).map_err(|_| INVALID)?;
+        // Page text is a separate import and Knowledge permission, not a general AI tool.
+        if id == "notion" {
+            options.notion_page_text = None;
+        }
         if id == "gmail" {
             return super::mail::messages(&http, mail.ok_or(INVALID)?, &options).await;
         }
@@ -221,7 +340,8 @@ impl Access {
             .await
             .map_err(|_| "Allow access to the connected app in Keychain.")?;
         match id {
-            "slack" | "gitlab" | "jira" | "notion" | "confluence" | "grafana" | "pagerduty" => {
+            "slack" | "gitlab" | "jira" | "notion" | "confluence" | "grafana" | "sentry"
+            | "datadog" | "pagerduty" => {
                 use crate::sync::apps::providers;
                 let mut rows = if id == "jira" {
                     providers::jira(&http, &key, &options, true).await?
@@ -363,6 +483,78 @@ fn linear(v: &Value) -> Result<Vec<Row>> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[tokio::test]
+    async fn task_imports_only_share_current_scoped_metadata() {
+        let store = Store::disconnected(crate::store::Role::Manager);
+        for id in ["asana", "clickup", "todoist"] {
+            let task = json!({"title":"Review","detail":"Due tomorrow","body":"private","url":""});
+            let mut head = json!({
+                "options":{"project":"42","fields":[true,true,false]},
+                "paused":false,"key":"fixture","rows":vec![task; 10]
+            });
+            let access = from_head(&store, id, head.clone(), false).unwrap().unwrap();
+            let rows = access.collect(false, None, false).await.unwrap();
+            assert_eq!(rows.len(), 6);
+            assert!(rows
+                .iter()
+                .all(|r| r.body.is_empty() && r.detail == "Due tomorrow"));
+            head["options"]["project"] = json!("43");
+            let changed = from_head(&store, id, head.clone(), false).unwrap().unwrap();
+            assert_ne!(changed.source.binding, access.source.binding);
+            head["error"] = json!("Refresh failed");
+            let failed = from_head(&store, id, head.clone(), false).unwrap().unwrap();
+            assert!(failed.collect(false, None, false).await.is_err());
+            head["paused"] = json!(true);
+            assert!(from_head(&store, id, head, false).unwrap().is_none());
+        }
+    }
+
+    #[test]
+    fn pages_require_provider_settings_both_permissions_and_a_safe_link() {
+        for id in ["notion", "confluence"] {
+            let app = crate::sync::apps::page_fixture(id);
+            let settings = &app["options"];
+            let rows = &app["rows"];
+            let allowed = page_rows(id, settings, rows);
+            assert_eq!(allowed.len(), 1);
+            assert_eq!(allowed[0].body, "Payment migration depends on Ledger.");
+            let mut disabled = settings.clone();
+            disabled["fields"][1] = json!(false);
+            assert!(page_rows(id, &disabled, rows).is_empty());
+            disabled = settings.clone();
+            if id == "notion" {
+                disabled.as_object_mut().unwrap().remove("notionPageText");
+            } else {
+                disabled["fields"][2] = json!(false);
+            }
+            assert!(page_rows(id, &disabled, rows).is_empty());
+            let mut foreign = settings.clone();
+            if id == "notion" {
+                foreign["site"] = json!("https://demo.atlassian.net");
+            } else {
+                foreign["notionPageText"] = json!(true);
+            }
+            assert!(page_rows(id, &foreign, rows).is_empty());
+            let mut invalid = rows.clone();
+            invalid[0]["body"] = json!("  ");
+            assert!(page_rows(id, settings, &invalid).is_empty());
+            for link in [
+                "",
+                "javascript:alert(1)",
+                "https://demo.atlassian.net/wiki/pages/viewpage.action?pageId=1&token=x",
+                "https://wrong.atlassian.net/wiki/pages/viewpage.action?pageId=1",
+                "https://name:pw@www.notion.so/12345678123442348234123456789abc",
+                "https://www.notion.so.example.org/12345678123442348234123456789abc",
+                "http://www.notion.so/12345678123442348234123456789abc",
+                "https://www.notion.so/login",
+            ] {
+                invalid = rows.clone();
+                invalid[0]["url"] = json!(link);
+                assert!(page_rows(id, settings, &invalid).is_empty());
+            }
+        }
+    }
+
     #[test]
     fn github_limits_reads_to_original_repository_and_account() {
         let data = json!({"viewer":{"id":"viewer"},"repository":{"nameWithOwner":"demo/tools","pullRequests":{"nodes":[

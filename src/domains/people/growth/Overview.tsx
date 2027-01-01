@@ -1,6 +1,8 @@
+import { TwoToneIcon } from '../../../design-system/TwoToneIcon'
+import { workspaceGlyphs } from '../../../design-system/workspaceGlyphs'
 import { SkillsPanel } from './skills/SkillsPanel'
 import { useState } from 'react'
-import { CalendarDays, ChevronRight, Compass, Pencil, Plus, Star, Target } from 'lucide-react'
+import { ChevronRight, Pencil, Plus } from 'lucide-react'
 import { Button, Collapse, Panel } from '../../../design-system/primitives'
 import { shortDate } from '../../../collections/labels'
 import type { ViewProps } from './types'
@@ -20,7 +22,7 @@ export function Overview(props: ViewProps) {
       <Panel className="oo-section">
         <div className="line">
           <h2 className="line">
-            <Compass />
+            <TwoToneIcon {...workspaceGlyphs.initiatives} size="auto" />
             Career development
           </h2>
           <Button variant="quiet" className="end" onClick={() => edit(person)}>
@@ -39,7 +41,7 @@ export function Overview(props: ViewProps) {
       <Panel className="oo-section" data-record-group>
         <div className="line">
           <h2 className="line">
-            <Target />
+            <TwoToneIcon {...workspaceGlyphs.objectives} size="auto" />
             Growth goals <small>{data.goals.length}</small>
           </h2>
           <Button variant="quiet" className="end" onClick={() => add('Growth goal')}>
@@ -70,7 +72,7 @@ export function Overview(props: ViewProps) {
       <Panel className="oo-section">
         <div className="line">
           <h2 className="line">
-            <Star />
+            <TwoToneIcon {...workspaceGlyphs.recognition} size="auto" />
             Recent feedback
           </h2>
           <Button
@@ -98,7 +100,7 @@ export function Overview(props: ViewProps) {
       <Panel className="oo-section">
         <div className="line">
           <h2 className="line">
-            <CalendarDays />
+            <TwoToneIcon {...workspaceGlyphs.calendar} size="auto" />
             Next review
           </h2>
           <Button

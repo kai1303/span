@@ -157,6 +157,14 @@
 .vx-tabs {
   padding: 0 0 8px;
 }
+.dm .vx-tabs > .ds-switcher[data-fit] {
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  scrollbar-width: thin;
+}
+.vx-tabs .ds-segment:focus-visible {
+  outline-offset: -2px;
+}
 .vx-tabs > small,
 .vx-edit small,
 .vx-heading small {

@@ -94,7 +94,7 @@ export function TaskComposer({ initial, items, mentions, save, close }: TaskComp
   }
   return (
     <DraftDialog
-      title="Create issue"
+      title="New task"
       size="task"
       expanded={expanded}
       className="tc-form"
@@ -102,11 +102,11 @@ export function TaskComposer({ initial, items, mentions, save, close }: TaskComp
       disabled={reading}
       close={close}
       onContinue={more ? next : undefined}
-      action="Create issue"
+      action="Create task"
       onSave={() => {
         if (!task.title.trim()) {
           title.current?.focus()
-          throw Error('Enter an issue title.')
+          throw Error('Enter a task title.')
         }
         if (link && !['http:', 'https:'].includes(URL.parse(link)?.protocol ?? ''))
           throw Error('Enter an HTTP or HTTPS link.')
@@ -181,8 +181,8 @@ export function TaskComposer({ initial, items, mentions, save, close }: TaskComp
           data-initial
           autoComplete="off"
           maxLength={500}
-          aria-label="Issue title"
-          placeholder="Issue title"
+          aria-label="Task title"
+          placeholder="Task title"
           required
           value={task.title}
           onChange={(e) => update({ title: e.target.value.replace(/[\r\n]+/g, ' ') })}
@@ -196,7 +196,7 @@ export function TaskComposer({ initial, items, mentions, save, close }: TaskComp
         <div className="tc-description">
           <RichTextEditor
             key={task.id}
-            label="Issue description"
+            label="Task description"
             placeholder="Add description…"
             templates={[]}
             mentions={mentions}

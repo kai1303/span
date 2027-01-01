@@ -1,22 +1,24 @@
 import type { ReactNode } from 'react'
-import { ChevronRight, Plus, type LucideIcon } from 'lucide-react'
+import { ChevronRight, Plus } from 'lucide-react'
+import { TwoToneIcon } from '../../../design-system/TwoToneIcon'
+import { workspaceGlyphs } from '../../../design-system/workspaceGlyphs'
 import { Button, Panel as Surface, Tooltip, EmptyState } from '../../../design-system/primitives'
 
 type PanelProps = {
   title: string
-  icon: LucideIcon
+  icon: keyof typeof workspaceGlyphs
   count: number
   onOpen?: () => void
   onAdd?: () => void
   action?: string
-  empty: string
+  empty: ReactNode
   children: ReactNode
 }
 
-export function Panel({ title, icon: Icon, count, onOpen, onAdd, action, empty, children }: PanelProps) {
+export function Panel({ title, icon, count, onOpen, onAdd, action, empty, children }: PanelProps) {
   const label = (
     <>
-      <Icon />
+      <TwoToneIcon {...workspaceGlyphs[icon]} />
       {title}
       {count > 0 && <small>{count}</small>}
       {onOpen && <ChevronRight />}

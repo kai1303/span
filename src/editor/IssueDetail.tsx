@@ -1,3 +1,6 @@
+import { ScanSearch } from 'lucide-react'
+import { isContributor } from '../domains/workspace/identity'
+import { TaskContext } from '../domains/workspace/TaskContext'
 import { useLayoutEffect, useRef, useState } from 'react'
 import { motion } from 'motion/react'
 import { Button, MotionButton, Notice } from '../design-system/primitives'
@@ -7,7 +10,7 @@ import { IssueIcon } from '../design-system/detail/IssueIcon'
 import { InlineText } from '../design-system/detail'
 import { TaskProperties } from '../design-system/TaskProperties'
 import { ConfirmDialog } from '../design-system/ConfirmDialog'
-import { RecordList } from '../collections/RecordList'
+import { EditableRecordList } from '../collections/RecordList'
 import type { DetailProps } from '../domains/contracts'
 import { related } from '../domains/workspace/domain'
 import { Notes } from './Notes'
@@ -19,12 +22,25 @@ import './issue-detail.css'
 
 type Props = DetailProps & {
   draft: Draft
+  investigateIssue?: () => void
   save: (row: DetailProps['item']) => Promise<void>
   remove: (row: DetailProps['item']) => Promise<void>
   show: () => void
   back: () => void
 }
-export function IssueDetail({ draft, items, item, edit, open, today, show, back, save, remove }: Props) {
+export function IssueDetail({
+  draft,
+  items,
+  item,
+  edit,
+  open,
+  today,
+  show,
+  back,
+  save,
+  remove,
+  investigateIssue,
+}: Props) {
   const { update, commit, error } = draft
   const { interactive, reveal } = useControlMotion()
   const viewport = useRef<HTMLDivElement>(null)
@@ -48,7 +64,7 @@ export function IssueDetail({ draft, items, item, edit, open, today, show, back,
     root.focus({ preventScroll: true })
     return () => observer.disconnect()
   }, [])
-  const list = { items, open, today }
+  const list = { items, open, today, save }
   const project = items.find((row) => row.id === item.projectId && row.kind === 'project')
   const children = items.filter((row) => row.kind === 'issue' && row.sourceId === item.id)
   const others = items.filter(
@@ -62,7 +78,7 @@ export function IssueDetail({ draft, items, item, edit, open, today, show, back,
   function begin() {
     add(true)
     requestAnimationFrame(() =>
-      viewport.current?.querySelector<HTMLInputElement>('[aria-label="Sub-issue title"]')?.focus(),
+      viewport.current?.querySelector<HTMLInputElement>('[aria-label="Subtask title"]')?.focus(),
     )
   }
   function due() {
@@ -127,8 +143,8 @@ export function IssueDetail({ draft, items, item, edit, open, today, show, back,
           <div className="it-title">
             <InlineText
               heading
-              label="Issue title"
-              placeholder="Issue title"
+              label="Task title"
+              placeholder="Task title"
               value={item.title}
               onChange={(title) => update({ title })}
               onCommit={draft.finish}
@@ -146,7 +162,7 @@ export function IssueDetail({ draft, items, item, edit, open, today, show, back,
             <div className="it-clip">
               <div className="it-description">
                 <Notes
-                  label="Issue description"
+                  label="Task description"
                   placeholder="Add description…"
                   {...{ item, items, today }}
                   onChange={(body) => update({ body })}
@@ -154,11 +170,18 @@ export function IssueDetail({ draft, items, item, edit, open, today, show, back,
                 />
               </div>
             </div>
-            <IssueTools data={item} update={update} />
+            <IssueTools data={item} update={update}>
+              {investigateIssue && (
+                <Button variant="quiet" onClick={investigateIssue}>
+                  <ScanSearch /> Investigate with AI
+                </Button>
+              )}
+            </IssueTools>
+            {isContributor && <TaskContext draft={draft} items={items} />}
             <div className="it-links">
               <MotionButton {...interactive} ref={addButton} className="it-add" onClick={begin}>
                 <IssueIcon name="plus" />
-                Add sub-issues
+                Add subtasks
               </MotionButton>
               {adding && (
                 <SubIssue
@@ -170,13 +193,13 @@ export function IssueDetail({ draft, items, item, edit, open, today, show, back,
                   }}
                 />
               )}
-              {!!children.length && <RecordList rows={children} {...list} />}
+              {!!children.length && <EditableRecordList rows={children} {...list} />}
               {!!others.length && (
                 <>
                   <h3>
                     Related <small>{others.length}</small>
                   </h3>
-                  <RecordList rows={others} {...list} />
+                  <EditableRecordList rows={others} {...list} />
                 </>
               )}
             </div>
@@ -186,7 +209,7 @@ export function IssueDetail({ draft, items, item, edit, open, today, show, back,
       </div>
       {confirm && (
         <ConfirmDialog
-          title="Delete issue?"
+          title="Delete task?"
           action="Delete"
           pendingLabel="Deleting…"
           pending={deleting}

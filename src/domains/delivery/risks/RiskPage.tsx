@@ -1,6 +1,8 @@
 import { AnimatePresence } from 'motion/react'
 import { Fragment, useId, useMemo, useRef, useState } from 'react'
-import { Network, Plus, X } from 'lucide-react'
+import { Plus, X } from 'lucide-react'
+import { TwoToneIcon } from '../../../design-system/TwoToneIcon'
+import { workspaceGlyphs } from '../../../design-system/workspaceGlyphs'
 import { Button, useView, useViewMotion, EmptyState } from '../../../design-system'
 import type { RecordItem } from '../../../workspace'
 import type { SummaryProps } from '../../contracts'
@@ -109,7 +111,7 @@ export function RiskPage({ items, today, open, create, edit, save }: Props) {
         >
           {!visible.length ? (
             <EmptyState>
-              {map && <Network />}
+              {map && <TwoToneIcon {...workspaceGlyphs.infrastructure} size="auto" />}
               <h2>
                 {!result.total
                   ? map
@@ -143,7 +145,7 @@ export function RiskPage({ items, today, open, create, edit, save }: Props) {
           ) : (
             <div className="rk-view">
               {layout === 'List' ? (
-                <RiskList {...view} {...{ sort, order }} />
+                <RiskList {...view} {...{ sort, order, change, busy }} />
               ) : layout === 'Board' ? (
                 <RiskBoard {...view} {...{ change, busy }} />
               ) : (

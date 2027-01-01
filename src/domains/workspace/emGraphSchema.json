@@ -1,0 +1,280 @@
+{
+  "domains": {
+    "Architecture": [
+      "component",
+      "api",
+      "database",
+      "microservice",
+      "queue",
+      "cache",
+      "data flow",
+      "external dependency"
+    ],
+    "Infrastructure": [
+      "cluster",
+      "namespace",
+      "workload",
+      "route",
+      "cloud resource",
+      "application",
+      "environment",
+      "pod",
+      "node",
+      "container",
+      "vpc",
+      "load balancer",
+      "dns"
+    ],
+    "Operations": [
+      "alert",
+      "runbook",
+      "symptom",
+      "resolution",
+      "slo",
+      "sla",
+      "error budget",
+      "root cause",
+      "postmortem",
+      "on-call rotation"
+    ]
+  },
+  "relationships": [
+    {
+      "id": "comprisesMicroservice",
+      "verb": "includes",
+      "aliases": ["contains"],
+      "from": ["service"],
+      "to": ["microservice"]
+    },
+    {
+      "id": "microserviceApi",
+      "verb": "exposes",
+      "aliases": ["provides"],
+      "from": ["microservice"],
+      "to": ["api"]
+    },
+    {
+      "id": "microserviceRepo",
+      "verb": "is implemented in",
+      "aliases": ["lives in"],
+      "from": ["microservice"],
+      "to": ["repository"]
+    },
+    {
+      "id": "publishesTo",
+      "verb": "publishes to",
+      "aliases": ["writes to"],
+      "from": ["service", "microservice", "component", "api"],
+      "to": ["queue"]
+    },
+    {
+      "id": "consumesFrom",
+      "verb": "consumes from",
+      "aliases": ["reads from"],
+      "from": ["service", "microservice", "component", "api"],
+      "to": ["queue"]
+    },
+    {
+      "id": "usesCache",
+      "verb": "uses",
+      "aliases": ["caches in"],
+      "from": ["service", "microservice", "component", "api"],
+      "to": ["cache"]
+    },
+    {
+      "id": "requiresExternal",
+      "verb": "relies on",
+      "aliases": ["calls", "uses"],
+      "from": ["service", "microservice", "component", "api"],
+      "to": ["external dependency"]
+    },
+    {
+      "id": "flowOrigin",
+      "verb": "starts at",
+      "aliases": ["reads from"],
+      "from": ["data flow"],
+      "to": ["service", "microservice", "component", "api", "database", "queue", "external dependency"]
+    },
+    {
+      "id": "flowDestination",
+      "verb": "ends at",
+      "aliases": ["writes to"],
+      "from": ["data flow"],
+      "to": ["service", "microservice", "component", "api", "database", "queue", "external dependency"]
+    },
+    {
+      "id": "maintainsResource",
+      "verb": "maintains",
+      "aliases": [],
+      "from": ["team", "person", "role"],
+      "to": [
+        "microservice",
+        "queue",
+        "cache",
+        "data flow",
+        "external dependency",
+        "cluster",
+        "vpc",
+        "load balancer",
+        "dns",
+        "runbook",
+        "slo",
+        "on-call rotation"
+      ]
+    },
+    {
+      "id": "inVpc",
+      "verb": "runs in",
+      "aliases": ["is in"],
+      "from": ["cluster", "node", "load balancer", "cloud resource"],
+      "to": ["vpc"]
+    },
+    {
+      "id": "inCluster",
+      "verb": "belongs to",
+      "aliases": ["is part of"],
+      "from": ["node"],
+      "to": ["cluster"]
+    },
+    {
+      "id": "managesPod",
+      "verb": "manages",
+      "aliases": ["runs"],
+      "from": ["workload"],
+      "to": ["pod"]
+    },
+    {
+      "id": "podNamespace",
+      "verb": "runs in",
+      "aliases": [],
+      "from": ["pod"],
+      "to": ["namespace"]
+    },
+    {
+      "id": "scheduledOn",
+      "verb": "runs on",
+      "aliases": ["is scheduled on"],
+      "from": ["pod"],
+      "to": ["node"]
+    },
+    {
+      "id": "containsContainer",
+      "verb": "contains",
+      "aliases": ["runs"],
+      "from": ["pod"],
+      "to": ["container"]
+    },
+    {
+      "id": "runsService",
+      "verb": "runs",
+      "aliases": [],
+      "from": ["container"],
+      "to": ["microservice", "service"]
+    },
+    {
+      "id": "dnsTarget",
+      "verb": "resolves to",
+      "aliases": ["points to"],
+      "from": ["dns"],
+      "to": ["load balancer", "route", "external dependency"]
+    },
+    {
+      "id": "forwardsTraffic",
+      "verb": "routes to",
+      "aliases": ["forwards to"],
+      "from": ["load balancer"],
+      "to": ["service", "route", "workload"]
+    },
+    {
+      "id": "serviceTarget",
+      "verb": "has an slo",
+      "aliases": ["has slo", "is measured by"],
+      "from": ["service", "microservice"],
+      "to": ["slo"]
+    },
+    {
+      "id": "serviceAgreement",
+      "verb": "is covered by",
+      "aliases": ["has an sla"],
+      "from": ["service", "external dependency"],
+      "to": ["sla"]
+    },
+    {
+      "id": "slaObjective",
+      "verb": "specifies",
+      "aliases": ["includes"],
+      "from": ["sla"],
+      "to": ["slo"]
+    },
+    {
+      "id": "errorBudget",
+      "verb": "has an error budget of",
+      "aliases": ["has error budget", "defines"],
+      "from": ["slo"],
+      "to": ["error budget"]
+    },
+    {
+      "id": "consumesBudget",
+      "verb": "consumed",
+      "aliases": ["exhausted"],
+      "from": ["incident"],
+      "to": ["error budget"]
+    },
+    {
+      "id": "monitorsTarget",
+      "verb": "monitors",
+      "aliases": [],
+      "from": ["alert"],
+      "to": ["slo", "error budget", "pod", "node", "container", "load balancer", "queue", "cache"]
+    },
+    {
+      "id": "incidentCause",
+      "verb": "was caused by",
+      "aliases": ["has root cause"],
+      "from": ["incident"],
+      "to": ["root cause"]
+    },
+    {
+      "id": "addressesCause",
+      "verb": "addresses",
+      "aliases": ["corrects"],
+      "from": ["resolution"],
+      "to": ["root cause"]
+    },
+    {
+      "id": "reviewsIncident",
+      "verb": "reviews",
+      "aliases": ["investigates"],
+      "from": ["postmortem"],
+      "to": ["incident"]
+    },
+    {
+      "id": "identifiesCause",
+      "verb": "identifies",
+      "aliases": ["confirmed"],
+      "from": ["postmortem"],
+      "to": ["root cause"]
+    },
+    {
+      "id": "documentsPostmortem",
+      "verb": "documents",
+      "aliases": [],
+      "from": ["document"],
+      "to": ["postmortem"]
+    },
+    {
+      "id": "rotationCoverage",
+      "verb": "covers",
+      "aliases": [],
+      "from": ["on-call rotation"],
+      "to": ["service", "microservice"]
+    },
+    {
+      "id": "rotationMember",
+      "verb": "participates in",
+      "aliases": ["is on"],
+      "from": ["person", "team"],
+      "to": ["on-call rotation"]
+    }
+  ]
+}

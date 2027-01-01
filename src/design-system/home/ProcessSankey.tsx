@@ -1,12 +1,14 @@
 import { useId, useState, type ReactNode, type CSSProperties } from 'react'
-import { motion } from 'motion/react'
+import { motion, useReducedMotion } from 'motion/react'
 import { Tooltip } from '../primitives'
-import { useChartReveal } from '../ChartMotion'
+import { useChartReveal, useChartSweep } from '../ChartMotion'
 import type { processLayout, Segment } from './processFlow'
 import './process-sankey.css'
 
 type Props = {
   label: string
+  dotted?: boolean
+  showValues?: boolean
   layout: ReturnType<typeof processLayout>
   selected: string
   onSelect: (key: string) => void
@@ -15,9 +17,22 @@ type Props = {
   active?: number
   captions?: string[]
 }
-export function ProcessSankey({ label, layout, selected, onSelect, icons, action, active, captions }: Props) {
+export function ProcessSankey({
+  label,
+  layout,
+  selected,
+  onSelect,
+  icons,
+  action,
+  active,
+  captions,
+  showValues = true,
+  dotted = false,
+}: Props) {
   const prefix = useId()
+  const reduced = useReducedMotion()
   const reveal = useChartReveal()
+  const sweep = useChartSweep()
   const [hover, point] = useState('')
   const { width, height, main, sources, stops, streams, groups } = layout
   const current = groups.find((g) => g.key === (hover || selected))
@@ -43,7 +58,7 @@ export function ProcessSankey({ label, layout, selected, onSelect, icons, action
     <motion.div
       role="group"
       aria-label={label}
-      {...reveal}
+      {...(dotted ? {} : reveal)}
       className="ds-process"
       onKeyDown={(e) => {
         if (e.key === 'Escape') {
@@ -58,6 +73,7 @@ export function ProcessSankey({ label, layout, selected, onSelect, icons, action
             {main.map((g, i) => (
               <Tooltip
                 key={g.key}
+                {...(dotted ? interact(g) : {})}
                 className="ds-process-step"
                 hint={captions?.[i] ?? g.label}
                 aria-pressed={action ? active === i : selected === g.key}
@@ -67,17 +83,44 @@ export function ProcessSankey({ label, layout, selected, onSelect, icons, action
               >
                 {icons[i]}
                 <span>{g.label}</span>
-                <small>{captions?.[i] ?? g.ids.length}</small>
+                {showValues && <small>{captions?.[i] ?? g.ids.length}</small>}
               </Tooltip>
             ))}
           </div>
           <div className="ds-process-graph" style={{ height }}>
-            <svg
+            <motion.svg
+              {...(dotted ? sweep(0) : {})}
               viewBox={'0 0 ' + width + ' ' + height}
               preserveAspectRatio="none"
               className="ds-process-svg"
             >
               <defs>
+                {dotted && (
+                  <>
+                    <pattern id={prefix + 'dots'} width={5} height={5} patternUnits="userSpaceOnUse">
+                      <rect width={5} height={5} fill="white" opacity={0.2} />
+                      <circle cx={2.5} cy={2.5} r={1.55} fill="white" />
+                    </pattern>
+                    <mask
+                      id={prefix + 'ribbons'}
+                      maskUnits="userSpaceOnUse"
+                      x="0"
+                      y="0"
+                      width={width}
+                      height={height}
+                    >
+                      <motion.rect
+                        x={-6}
+                        width={width + 12}
+                        height={height}
+                        fill={'url(#' + prefix + 'dots)'}
+                        initial={false}
+                        animate={{ x: current ? 5 : 0 }}
+                        transition={{ duration: reduced ? 0 : 0.3, ease: 'easeOut' }}
+                      />
+                    </mask>
+                  </>
+                )}
                 {streams.map((s, i) => (
                   <linearGradient id={prefix + i} key={s.key}>
                     <stop stopColor={s.from} />
@@ -95,8 +138,16 @@ export function ProcessSankey({ label, layout, selected, onSelect, icons, action
                 />
               ))}
               {streams.map((s, i) => (
-                <path
+                <motion.path
                   key={s.key}
+                  mask={dotted ? 'url(#' + prefix + 'ribbons)' : undefined}
+                  initial={false}
+                  animate={
+                    dotted
+                      ? { opacity: muted(s) ? 0.2 : 1, fillOpacity: current && !muted(s) ? 1 : 0.78 }
+                      : undefined
+                  }
+                  transition={{ duration: reduced ? 0 : 0.2, ease: 'easeOut' }}
                   fill={'url(#' + prefix + i + ')'}
                   d={s.path}
                   role="button"
@@ -123,7 +174,7 @@ export function ProcessSankey({ label, layout, selected, onSelect, icons, action
                   pointerEvents="none"
                 />
               ))}
-            </svg>
+            </motion.svg>
             {[...sources, ...stops].map((p) => {
               const first = p.key.startsWith('source:')
               return (
@@ -143,29 +194,32 @@ export function ProcessSankey({ label, layout, selected, onSelect, icons, action
                   {...interact(p)}
                 >
                   <span className="clip">{'caption' in p ? String(p.caption) : p.label}</span>
-                  <strong>{p.ids.length}</strong>
+                  {showValues && <strong>{p.ids.length}</strong>}
                 </Tooltip>
               )
             })}
-            {main.slice(1).map((p) => (
-              <Tooltip
-                key={p.key}
-                className="ds-process-count"
-                disabled={!p.ids.length}
-                style={{ left: pos(p.x), top: p.y - 18, '--ink': p.color } as CSSProperties}
-                hint={p.label}
-                {...interact(p)}
-              >
-                {p.ids.length}
-              </Tooltip>
-            ))}
+            {showValues &&
+              main.slice(1).map((p) => (
+                <Tooltip
+                  key={p.key}
+                  className="ds-process-count"
+                  disabled={!p.ids.length}
+                  style={{ left: pos(p.x), top: p.y - 18, '--ink': p.color } as CSSProperties}
+                  hint={p.label}
+                  {...interact(p)}
+                >
+                  {p.ids.length}
+                </Tooltip>
+              ))}
           </div>
         </div>
       </div>
       <small className="ds-flow-caption" aria-live="polite">
-        {current
-          ? current.label + ' · ' + current.ids.length
-          : 'Select a ribbon or count to see the matching records.'}
+        {!showValues
+          ? (current?.label ?? 'Select a ribbon or stage to see its sessions.')
+          : current
+            ? current.label + ' · ' + current.ids.length
+            : 'Select a ribbon or count to see the matching records.'}
       </small>
     </motion.div>
   )

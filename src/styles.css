@@ -3,3 +3,191 @@
 @import './controls/records.css';
 @import './controls/dialog.css';
 @import './controls/responsive.css';
+
+/* Light-mode coverage for gallery and app surfaces that keep their own dark component tokens. */
+:root[data-theme='light'] .dm .cp-body:has(.cp-welcome),
+:root[data-theme='light'] .dm .cp-thread,
+:root[data-theme='light'] .dm .cp-compose {
+  --cp-bg: var(--pane);
+  --cp-raised: var(--raised);
+  --cp-control: var(--subtle);
+  --cp-text-rgb: 23 25 31;
+  --cp-text: var(--text);
+  --cp-muted: var(--muted);
+  background: var(--cp-bg);
+  color: var(--cp-text);
+}
+/* Match the session sheet's nested editor rule as well as the standalone composer. */
+:root[data-theme='light'] .dm .cp-window:has(.cp-thread) .cp-editor,
+:root[data-theme='light'] .dm .cp-editor {
+  background: var(--subtle);
+  color: var(--text);
+  border-color: var(--edge);
+}
+:root[data-theme='light'] .dm .cp-message-field .ProseMirror {
+  color: var(--text);
+  caret-color: var(--text);
+}
+:root[data-theme='light'] .dm .cp-message-field::before {
+  color: var(--muted);
+}
+:root[data-theme='light'] .dm .cp-dock .quiet:is(:hover, :focus-visible, [aria-expanded='true']) {
+  color: var(--text);
+  background: var(--subtle-hover);
+}
+:root[data-theme='light'] .dm .it-compose {
+  color: var(--text);
+  background: var(--raised);
+  border-color: var(--stroke);
+}
+:root[data-theme='light'] .dm .it-compose textarea,
+:root[data-theme='light'] .dm .it-compose .ProseMirror,
+:root[data-theme='light'] .dm .it-compose small {
+  color: var(--text);
+}
+:root[data-theme='light'] .dm .ds-date,
+:root[data-theme='light'] .dm .ds-time {
+  color: var(--overlay-text);
+  background: var(--raised);
+  border-color: var(--overlay-edge);
+  --date-edge: var(--overlay-edge);
+}
+:root[data-theme='light'] .dm .ds-date input::placeholder,
+:root[data-theme='light'] .dm .ds-time input::placeholder,
+:root[data-theme='light'] .dm .ds-menu-search::placeholder {
+  color: var(--muted);
+}
+:root[data-theme='light'] .dm .ds-days :is(td, th):is(:first-child, :last-child),
+:root[data-theme='light'] .dm .ds-date button:enabled:hover {
+  background: var(--subtle-hover);
+}
+:root[data-theme='light'] .dm .em-example,
+:root[data-theme='light'] .dm .ops-alert,
+:root[data-theme='light'] .dm .ds-process-count,
+:root[data-theme='light'] .dm .ds-process-end strong,
+:root[data-theme='light'] .dm .hm-slot,
+:root[data-theme='light'] .dm .ds-radar text,
+:root[data-theme='light'] .dm .ds-radar .rp-score,
+:root[data-theme='light'] .dm .ds-radar tspan {
+  color: var(--secondary);
+  fill: var(--secondary);
+}
+:root[data-theme='light'] .dm .metric-values [data-trend='good'] {
+  color: var(--positive);
+}
+:root[data-theme='light'] .dm .metric-values [data-trend='bad'],
+:root[data-theme='light'] .dm .hm-list [data-urgent='true'] small {
+  color: var(--negative);
+}
+:root[data-theme='light'] .dm .hm-slot {
+  background: color-mix(in srgb, var(--tone) 18%, var(--pane));
+  box-shadow: inset 2px 0 var(--tone), inset -1px 0 var(--pane);
+}
+:root[data-theme='light'] .dm .ds-process button:is(:hover, [aria-pressed='true'], :focus-visible) {
+  background: color-mix(in srgb, var(--accent) 12%, transparent);
+  color: var(--text);
+}
+
+:root[data-theme='light'] .dm {
+  .cp-window:has(.cp-thread) {
+    --cp-edge: var(--stroke);
+    --link: #4b45b2;
+  }
+  .ic-logo:is([data-app='github'], [data-app='linear']),
+  .ob-system-icon :is([data-app='github'], [data-app='linear']) {
+    filter: none;
+  }
+  .wa-icon[data-agent='codex'] {
+    filter: brightness(0.15);
+  }
+  .cp-window:has(.cp-thread) .cp-head .quiet {
+    --cp-muted: var(--muted);
+  }
+  .cp-window:has(.cp-thread) .cp-editor,
+  .cp-editor {
+    &::before {
+      background: var(--overlay-edge) border-box;
+    }
+    &:focus-within::before {
+      background: var(--accent) border-box;
+    }
+  }
+  .cp-compose:has(+ .cp-prompts) .cp-editor {
+    box-shadow: 0 0 0 3px var(--raised);
+  }
+  .ar-reply {
+    --activity-text: var(--text);
+    --activity-secondary: var(--muted);
+    --activity-border: var(--stroke);
+  }
+  .ar-tool > .ar-tool-toggle[data-failed] {
+    color: var(--negative);
+  }
+  .ar-shell,
+  .em-estimate,
+  .ov-display button {
+    background: var(--raised);
+  }
+  .ov-display button[aria-pressed='true'] {
+    background: var(--subtle-selected);
+  }
+  .ov-display button:hover {
+    background: var(--subtle-hover);
+  }
+  .cp-mention.cp-reference {
+    background: var(--subtle);
+    color: var(--link);
+  }
+  .cp-mention.cp-reference:is(:hover, :focus-visible) {
+    background: var(--subtle-selected);
+  }
+  .cp-actions .quiet:enabled:has(.lucide-arrow-up) {
+    color: var(--accent-text);
+    background: var(--accent);
+  }
+  .cp-actions .quiet:enabled:has(.lucide-arrow-up):hover {
+    background: var(--accent-hover);
+  }
+  .cp-actions .quiet:is(:disabled, :has(.lucide-square)) {
+    box-shadow: inset 0 0 0 var(--hairline) var(--edge);
+  }
+  .cp-prompts {
+    background: var(--raised);
+  }
+  .cp-prompts .pill {
+    color: var(--text);
+  }
+  .cp-prompts .pill:is(:hover, :focus-visible) {
+    background: var(--subtle-hover);
+  }
+  .cp-prompts .clip {
+    background: none;
+    -webkit-text-fill-color: currentColor;
+  }
+  .cp-prompt-detail {
+    color: var(--muted);
+  }
+  :is(.it-tools, .it-activity, .it-child, .it-page) {
+    --it-muted: var(--muted);
+    --it-icon: var(--muted);
+    --it-text: var(--text);
+    --it-line: var(--stroke);
+    --it-fill: var(--raised);
+  }
+  .ds-radar-pair [data-side='0'] {
+    --rp-ink: var(--link);
+  }
+  .ds-radar-pair [data-side='1'] {
+    --rp-ink: var(--unread);
+  }
+  :is(.hm-next, .hm-capacity) .hm-line span {
+    color: var(--link);
+  }
+  .ds-flow-node strong {
+    color: color-mix(in srgb, var(--node-color) 45%, var(--text));
+  }
+  .ds-radial-branch-name tspan {
+    color: var(--secondary);
+    fill: currentColor;
+  }
+}

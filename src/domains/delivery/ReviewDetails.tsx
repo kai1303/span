@@ -1,5 +1,5 @@
 import { ArrowUpRight } from 'lucide-react'
-import { Status } from '../../design-system/WorkflowStatus'
+import { Status, type StatusEdit } from '../../design-system/WorkflowStatus'
 import { MotionButton } from '../../design-system/primitives'
 import { DependencyRow, useControlMotion } from '../../design-system'
 import { shortDate } from '../../collections/labels'
@@ -9,7 +9,7 @@ import type { Review } from './review'
 import { UpdateComposer } from './UpdateComposer'
 import './review-details.css'
 
-type Props = {
+type Props = Partial<StatusEdit> & {
   current: Review
   today: string
   editing: boolean
@@ -19,7 +19,7 @@ type Props = {
   save: (item: RecordItem) => Promise<void>
 }
 
-export function ReviewDetails({ current, today, editing, edit, open, follow, save }: Props) {
+export function ReviewDetails({ current, today, editing, edit, open, follow, save, change, busy }: Props) {
   const { interactive } = useControlMotion()
   return (
     <>
@@ -47,7 +47,11 @@ export function ReviewDetails({ current, today, editing, edit, open, follow, sav
       {current.reason && <small className="pr-reason">{current.reason}</small>}
       <div className="pr-property">
         <small>Status</small>
-        <Status stage={current.project.status} />
+        {change ? (
+          <Status item={current.project} change={change} busy={busy || editing} />
+        ) : (
+          <Status stage={current.project.status} />
+        )}
       </div>
       <UpdateComposer review={current} {...{ today, save, editing, edit }} />
       {open && (

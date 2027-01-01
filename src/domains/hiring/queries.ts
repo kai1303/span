@@ -1,5 +1,18 @@
+import type { RecordItem } from '../../workspace.ts'
 import { active, current, pipeline, sources, type Candidate, type Interview, type Position } from './model.ts'
 import { sankeyLayout, type RibbonPath } from '../../design-system/home/sankey.ts'
+
+export function needsFollowUp(row: Candidate, today: string) {
+  return active(row) && !!row.candidate.followUp && row.candidate.followUp <= today
+}
+
+export function hiringCounts(records: RecordItem[], today: string) {
+  const candidates = records.filter((r): r is Candidate => r.kind === 'candidate' && !!r.candidate)
+  return {
+    active: candidates.filter(active).length,
+    due: candidates.filter((row) => needsFollowUp(row, today)).length,
+  }
+}
 
 export const days = (start: string, end: string) =>
   Math.round((Date.parse(end) - Date.parse(start)) / 86400000)

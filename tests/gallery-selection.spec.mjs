@@ -87,6 +87,63 @@ demo('Toaster', 'undo the archive notification', async ({ b, page }) => {
   await b('Undo', page).click()
   await expect(page.getByText('Task restored', { exact: true }).first()).toBeVisible()
 })
+demo(
+  'SpanLoading',
+  'animate the workspace logo without hover and stop when loaded',
+  async ({ b, role, page }) => {
+    const toggle = b('Preview loading')
+    const logo = role('status', 'Loading sample workspace')
+    const canvas = logo.locator('canvas')
+    // Exercise both ends of the random selection without relying on chance.
+    for (const [sample, effect] of [
+      [0, 'relief'],
+      [0.99, 'constellation'],
+    ]) {
+      await toggle.evaluate(async (button, value) => {
+        const random = Math.random
+        try {
+          Math.random = () => value
+          button.click()
+          await Promise.resolve()
+        } finally {
+          Math.random = random
+        }
+      }, sample)
+      await expect(canvas).toHaveAttribute('data-effect', effect)
+      const frame = () => canvas.evaluate((el) => el.toDataURL())
+      const first = await frame()
+      await expect.poll(async () => (await frame()) !== first).toBe(true)
+      await expect(canvas).toHaveAttribute('data-effect', effect)
+      await toggle.click()
+      await expect(logo).toHaveCount(0)
+    }
+
+    await page.emulateMedia({ reducedMotion: 'reduce' })
+    await page.reload()
+    await toggle.click()
+    await expect(logo).toBeVisible()
+    await expect(canvas).toHaveCount(0)
+  },
+)
+demo('LoadingIndicator', 'show the animated icon only while pending', async ({ b, role, page }) => {
+  const toggle = b('Preview loading')
+  const indicator = role('status', 'Loading sample projects')
+  await toggle.click()
+  await expect(indicator.locator('svg')).toBeVisible()
+  await expect(indicator).toHaveText('')
+  await expect
+    .poll(() => indicator.locator('span').evaluate((el) => getComputedStyle(el).transform))
+    .not.toMatch(/^(none|matrix\(1, 0, 0, 1, 0, 0\))$/)
+  await toggle.press('Space')
+  await expect(indicator).toHaveCount(0)
+
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await page.reload()
+  await toggle.click()
+  await expect(indicator.locator('svg')).toBeVisible()
+  await expect(indicator.locator('span')).toHaveCSS('transform', 'none')
+  await expect.poll(() => indicator.evaluate((el) => el.getAnimations({ subtree: true }).length)).toBe(0)
+})
 demo('Notice', 'recover from a simulated failure', async ({ b, s }) => {
   await b('Preview error').click()
   await expect(s).toContainText('Sample update failed')
@@ -115,6 +172,20 @@ demo('DataTable', 'filter a table and verify cells in the remaining row', async 
   await expect(role('row')).toHaveCount(2)
   await expect(role('cell', 'In Progress')).toBeVisible()
 })
+demo('CodeBlock', 'copy highlighted source', async ({ b, page }) => {
+  await page.evaluate(() =>
+    Object.defineProperty(navigator, 'clipboard', {
+      value: {
+        writeText: async (text) => {
+          window.copiedSource = text
+        },
+      },
+    }),
+  )
+  await b('Copy').click()
+  await expect(b('Copied')).toBeVisible()
+  expect(await page.evaluate(() => window.copiedSource)).toContain('projects.filter')
+})
 demo('Radio', 'sort projects by name', async ({ role }) => {
   await role('radio', 'Name').click()
   await expect(role('radio', 'Name')).toBeChecked()
@@ -136,9 +207,18 @@ demo('Switcher', 'filter by date using arrow keys', async ({ tab, role }) => {
   await expect(role('status')).toHaveText('2 projects')
 })
 demo('LayoutIcon', 'switch from board to timeline using icon tabs', async ({ tab, role }) => {
-  await tab('Board').click()
+  const row = role('tablist', 'Project layout')
+  const cards = role('tablist', 'Project layout cards')
+  for (const group of [row, cards]) {
+    for (const name of ['List', 'Board', 'Timeline']) {
+      const icon = tab(name, group).locator(':scope > .ds-two-tone')
+      await expect(icon).toBeVisible()
+      await expect(icon).toHaveAttribute('aria-hidden', 'true')
+    }
+  }
+  await tab('Board', row).click()
   await expect(role('tabpanel', 'Board')).toBeVisible()
-  await tab('Timeline').click()
+  await tab('Timeline', cards).click()
   await expect(role('tabpanel', 'Timeline')).toBeVisible()
 })
 demo('Collapse', 'reveal then unmount the previous update', async ({ b, text }) => {
@@ -147,4 +227,41 @@ demo('Collapse', 'reveal then unmount the previous update', async ({ b, text }) 
   await expect(copy).toBeVisible()
   await b('Previous updates').click()
   await expect(copy).toHaveCount(0)
+})
+demo('FileChanges', 'preview and expand the file list', async ({ b, s, key }) => {
+  const header = b('Edited 4 files')
+  const totals = header.locator('.ar-change-stats')
+  await header.hover()
+  await expect(totals).toBeHidden()
+  await b('Show 1 more file').click()
+  await expect(totals).toHaveText('+4-0')
+  await expect(totals).toBeVisible()
+  await b('docs/tasks.md').hover()
+  const preview = s.locator('.ar-change-preview')
+  await expect(preview).toContainText('# Search tasks')
+  await key('Escape')
+  await expect(preview).toHaveCount(0)
+  await b('Collapse files').click()
+  await expect(b('docs/tasks.md')).toHaveCount(0)
+})
+
+demo('ChangeStats', 'compare the last file’s line counts with the totals', async ({ b }) => {
+  const file = b('docs/tasks.md').locator('.ar-change-stats')
+  await expect(file).toHaveCount(0)
+  await b('Show 1 more file').click()
+  await expect(file).toBeVisible()
+  await expect(file.locator('span')).toHaveText(['+1', '-0'])
+  const totals = b('Edited 4 files').locator('.ar-change-stats')
+  await expect(totals).toBeVisible()
+  await expect(totals.locator('span')).toHaveText(['+4', '-0'])
+})
+
+demo('FileDiff', 'inspect a document with the keyboard', async ({ b, s, key }) => {
+  await b('docs/research.md').focus()
+  await key('Tab')
+  await expect(b('docs/spec.md')).toBeFocused()
+  await expect(s.locator('.ar-change-preview')).toContainText('# Search spec')
+  await key('Enter')
+  await expect(s.locator('.ar-change-preview')).toHaveCount(0)
+  await expect(s.locator('#sample-changes .ar-file-diff [data-change="add"]')).toContainText('# Search spec')
 })

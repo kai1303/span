@@ -7,6 +7,8 @@ export type Selection = {
   insights: boolean
   people?: boolean
   flow?: boolean
+  personal?: boolean
+  engineering?: boolean
 }
 export type GitHubUser = { id: string; login: string }
 export type Contribution = {
@@ -16,7 +18,33 @@ export type Contribution = {
   author: GitHubUser
   reviews: { user: GitHubUser; at: number }[]
 }
+export type PersonalPull = {
+  number: number
+  title: string
+  author: string | null
+  mine: boolean
+  draft: boolean
+  updated: number
+  requestedAt: number | null
+  requests: number
+  decision: string | null
+  checks: string | null
+  merge: string
+}
+export type EngineeringActivity = {
+  number: number
+  mine: boolean
+  reviewed: number[]
+  earlierReviews: boolean
+  decision: string | null
+  head: string | null
+  state: string | null
+  checks: { name: string; state: string }[]
+  moreChecks: boolean
+}
 export type Sample = {
+  engineering?: EngineeringActivity[]
+  personal?: { pulls: PersonalPull[]; partial: boolean }
   flow?: import('../insights/flowTypes.ts').PullFlow[]
   history?: Contribution[]
   repo: string

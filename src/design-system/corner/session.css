@@ -1,0 +1,238 @@
+.dm .cp-window:has(.cp-thread:is([data-fit-height='session'], [data-conversation])),
+.dm .cp-compose:has(.cp-team) {
+  --cp-raised: #222;
+  .cp-editor {
+    background: #282828;
+  }
+}
+
+/* A stage session includes the recorded transcript and the live chat that follows it. */
+.dm .cp-window:has(.cp-thread:is([data-fit-height='session'], [data-conversation])) {
+  --cp-bg: #181818;
+  --cp-control: #333;
+  --cp-text: #dfdfdf;
+  --cp-muted: #999;
+  --cp-edge: rgb(255 255 255 / 8%);
+  --cp-tracking: normal;
+  --cp-turn-gap: 32px;
+  --ar-step-gap: 4px;
+  --link: #339cff;
+  border-color: var(--cp-edge);
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+
+  .cp-head {
+    border-color: var(--cp-edge);
+    padding-left: 16px;
+  }
+  .cp-head .clip {
+    min-width: 0;
+    color: var(--cp-text);
+  }
+  /* Keep width queries active while the transcript sets the panel height. */
+  &[data-auto-height] .cp-body:not(:has(.cp-compose[data-expanded])) {
+    container-type: inline-size;
+  }
+  .cp-thread {
+    padding-block: 16px 20px;
+  }
+  .cp-log {
+    gap: var(--cp-turn-gap);
+    font-size: 14px;
+    line-height: 1.625;
+  }
+  .cp-log > :has(> .cp-message:only-child) + :has(> .cp-message) {
+    margin-top: calc(8px - var(--cp-turn-gap));
+  }
+  .cp-message {
+    margin-right: 0;
+    max-width: 70%;
+  }
+  .cp-message > :is(.cp-question, .cp-file-list) {
+    padding: 10px 16px;
+    border-radius: 22px;
+    box-shadow: none;
+    line-height: inherit;
+  }
+  .ar-reply {
+    margin-top: var(--cp-reply-gap, 16px);
+    --activity-text: var(--cp-text);
+    --activity-secondary: var(--cp-muted);
+    --activity-border: var(--cp-edge);
+  }
+  .cp-log :is(.ar-markdown, .ar-activity, .ar-tool) {
+    font: inherit;
+    letter-spacing: normal;
+  }
+  .ar-response[data-section='live'] .ar-tool :is(.ar-tool-details, .ar-shell) {
+    margin-bottom: 0;
+  }
+  .ar-response[data-section='activity']:has(> .ar-tool) > .ar-markdown {
+    padding-inline-start: calc(var(--ar-tool-icon) + var(--ar-tool-gap));
+  }
+  .ar-tool > .ar-tool-toggle:not([data-failed]) {
+    color: var(--cp-muted);
+  }
+  .ar-tool > .ar-tool-toggle:not([data-failed]):is(:hover, :focus-visible, [aria-expanded='true']),
+  .ar-activity > .quiet:focus-visible {
+    color: var(--cp-text);
+  }
+  .cp-editor {
+    padding: 12px;
+    border-radius: 22px;
+    box-shadow: none;
+  }
+  .cp-editor::before {
+    background: var(--cp-edge);
+    opacity: 1;
+  }
+  .cp-editor:focus-within::before {
+    background: rgb(255 255 255 / 19%);
+  }
+  .cp-message-field .ProseMirror,
+  .cp-message-field::before {
+    font:
+      400 14px/1.5 -apple-system,
+      BlinkMacSystemFont,
+      'Segoe UI',
+      sans-serif;
+    letter-spacing: normal;
+  }
+  .cp-message-field::before {
+    color: var(--cp-muted);
+  }
+  .cp-attachment,
+  .cp-actions :is(.wa-picker, .wa-model, .wa-effort) {
+    font-family: inherit;
+  }
+  .cp-actions .quiet:enabled:has(.lucide-arrow-up) {
+    color: var(--cp-bg);
+    background: var(--cp-text);
+  }
+  .cp-actions .quiet:enabled:has(.lucide-arrow-up):hover {
+    background: white;
+  }
+}
+
+/* Keep recorded steps and follow-up messages in a single conversation. */
+.dm .cp-window:has(.cp-thread[data-conversation]) {
+  --cp-turn-gap: 24px;
+  --cp-column: 680px;
+  --cp-muted: #a6a6a6;
+  .cp-head .clip {
+    font-size: 14px;
+    font-weight: 550;
+  }
+  .cp-log {
+    max-width: var(--cp-column);
+  }
+  .cp-message {
+    max-width: min(85%, 540px);
+  }
+  .cp-message > .cp-question {
+    padding: 8px 14px;
+    border-radius: 18px;
+  }
+  .cp-composer-prompt,
+  .cp-compose {
+    width: min(100%, calc(var(--cp-column) + 24px));
+    padding: 0 12px 12px;
+  }
+  .cp-composer-prompt {
+    padding-top: 8px;
+  }
+  .cp-attachments {
+    padding: 0 2px 6px;
+  }
+  .cp-attachment {
+    max-width: 100%;
+    width: fit-content;
+    gap: 6px;
+    padding-inline: 7px 3px;
+    border-radius: 8px;
+    background: var(--cp-raised);
+  }
+  .cp-attachment .quiet {
+    opacity: 1;
+  }
+  .cp-editor {
+    padding: 13px 10px 9px;
+  }
+  .cp-message-field {
+    margin-inline-start: 4px;
+  }
+  .cp-actions {
+    gap: 4px;
+    margin-top: 12px;
+  }
+  .cp-actions .wa-chat-pickers {
+    margin-left: 0;
+    min-width: 0;
+  }
+  .cp-actions > .quiet:not(.wa-picker), .cp-actions .cp-action-slot > .quiet {
+    width: 28px;
+    min-width: 28px;
+    height: 28px;
+    border-radius: 50%;
+  }
+  .cp-actions .quiet:has(.lucide-arrow-up):disabled {
+    color: var(--cp-muted);
+    background: var(--cp-control);
+    opacity: 1;
+  }
+  .cp-actions .quiet:has(.lucide-square) {
+    color: var(--cp-bg);
+    background: var(--cp-text);
+  }
+  .cp-actions .quiet:has(.lucide-square):hover {
+    background: white;
+  }
+  .cp-actions .quiet:focus-visible,
+  .cp-attachment .quiet:focus-visible {
+    outline: 2px solid var(--cp-text);
+    outline-offset: 1px;
+  }
+}
+
+.dm .cp-window:has(.cp-thread[data-conversation]) {
+  .cp-mode-change .quiet,
+  .cp-mode-change .pill {
+    min-height: 28px;
+    padding-inline: 8px;
+    font-size: 12px;
+  }
+  .cp-mode-change small {
+    font-size: 12px;
+  }
+  @media (max-height: 540px) {
+    .cp-thread {
+      padding-block: 8px;
+    }
+    .cp-composer-prompt {
+      padding-block: 4px;
+    }
+    .cp-compose {
+      padding-bottom: 6px;
+    }
+    .cp-editor {
+      padding-block: 7px 5px;
+    }
+    .cp-actions {
+      margin-top: 5px;
+    }
+    .cp-mode-change {
+      gap: 2px 6px;
+      padding-bottom: 3px;
+    }
+  }
+  @media (pointer: coarse), (max-width: 480px) {
+    .cp-head .quiet,
+    .ar-tools .quiet {
+      min-width: 36px;
+      min-height: 36px;
+    }
+    .cp-actions > .quiet:not(.wa-picker), .cp-actions .cp-action-slot > .quiet {
+      min-width: 34px;
+      min-height: 34px;
+    }
+  }
+}

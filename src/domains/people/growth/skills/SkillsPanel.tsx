@@ -1,5 +1,7 @@
+import { TwoToneIcon } from '../../../../design-system/TwoToneIcon'
+import { workspaceGlyphs } from '../../../../design-system/workspaceGlyphs'
 import { useState } from 'react'
-import { ArrowRight, GitCompareArrows, Pencil, Plus, Radar, X } from 'lucide-react'
+import { ArrowRight, GitCompareArrows, Pencil, Plus, X } from 'lucide-react'
 import { Button, Panel, Select, Switcher } from '../../../../design-system/primitives'
 import { RadarChart } from '../../../../design-system/RadarChart'
 import { useRadarFocus } from '../../../../design-system/useRadarFocus'
@@ -47,7 +49,7 @@ export function SkillsPanel(props: Props) {
     <Panel className="oo-section skill-panel" onKeyDown={focus.escape}>
       <div className="line">
         <h2 className="line">
-          <Radar /> Rating comparison
+          <TwoToneIcon {...workspaceGlyphs.teamInsights} size="auto" /> Rating comparison
         </h2>
         {comparing ? (
           <>

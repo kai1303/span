@@ -1,6 +1,6 @@
 import { ArrowUpRight, Pencil } from 'lucide-react'
 import { Button, DetailsPane, TrendChart } from '../../../design-system'
-import { Status } from '../../../design-system/WorkflowStatus'
+import { Status, type StatusEdit } from '../../../design-system/WorkflowStatus'
 import type { RecordItem } from '../../../workspace'
 import type { SummaryProps } from '../../contracts'
 import { investmentReturn } from '../domain'
@@ -15,7 +15,9 @@ export function RecordPanel({
   open,
   edit,
   close,
-}: Common & { item: RecordItem; close: () => void }) {
+  change,
+  busy,
+}: Common & StatusEdit & { item: RecordItem; close: () => void }) {
   const budget = item.kind === 'budget'
   function link(id?: string) {
     const r = index.links.get(id ?? '')
@@ -58,7 +60,7 @@ export function RecordPanel({
           ) : (
             <>
               <small>Status</small>
-              <Status stage={item.status} />
+              <Status item={item} change={change} busy={busy} />
               <small>Owner</small>
               {link(item.owner)}
               <small>Objective</small>

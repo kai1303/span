@@ -1,6 +1,8 @@
+import { TwoToneIcon } from '../TwoToneIcon'
+import { workspaceGlyphs } from '../workspaceGlyphs'
 import { useCallback, useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
 import { motion } from 'motion/react'
-import { Check, ChevronDown, UsersRound } from 'lucide-react'
+import { Check, ChevronDown } from 'lucide-react'
 import { useControlMotion } from '../motion'
 import { Popover, Layer } from './Popover'
 import { CheckMark } from './controlIcons'
@@ -14,6 +16,7 @@ export type MenuOption<T extends string = string> = {
   count?: number
   submenu?: { label: string; options: readonly MenuOption<T>[]; value: T }
   divider?: boolean
+  unread?: boolean
   disabled?: boolean
 }
 type MenuProps<T extends string> = {
@@ -21,6 +24,7 @@ type MenuProps<T extends string> = {
   options: readonly MenuOption<T>[]
   disabled?: boolean
   placeholder?: string
+  searchable?: boolean
   allowCreate?: boolean
 }
 type ListProps<T extends string> = MenuProps<T> & {
@@ -36,6 +40,7 @@ export function MenuList<T extends string>({
   choose,
   allowCreate,
   placeholder,
+  searchable,
 }: ListProps<T>) {
   const id = useId()
   const list = useRef<HTMLDivElement>(null)
@@ -48,7 +53,8 @@ export function MenuList<T extends string>({
     expand(undefined)
     if (restore) list.current?.focus({ preventScroll: true })
   }, [])
-  const search = mode !== 'menu'
+  // A menu can opt into filtering without turning its actions into selectable options.
+  const search = mode !== 'menu' || searchable
   const multi = mode === 'multiple'
   const [query, filter] = useState('')
   const [active, highlight] = useState<T | undefined>(mode === 'single' ? selected[0] : undefined)
@@ -132,10 +138,10 @@ export function MenuList<T extends string>({
           maxLength={allowCreate ? 100 : undefined}
           size={1}
           autoComplete="off"
-          role="combobox"
-          aria-label={'Change ' + label.toLowerCase()}
-          aria-autocomplete="list"
-          aria-expanded="true"
+          role={mode === 'menu' ? 'searchbox' : 'combobox'}
+          aria-label={(mode === 'menu' ? 'Search ' : 'Change ') + label.toLowerCase()}
+          aria-autocomplete={mode === 'menu' ? undefined : 'list'}
+          aria-expanded={mode === 'menu' ? undefined : true}
           aria-controls={id}
           aria-activedescendant={descendant}
           placeholder={placeholder ?? 'Change ' + label.toLowerCase() + '…'}
@@ -151,7 +157,7 @@ export function MenuList<T extends string>({
         ref={list}
         id={id}
         className="ds-menu-list"
-        role={search ? 'listbox' : 'menu'}
+        role={mode === 'menu' ? 'menu' : 'listbox'}
         aria-label={label}
         aria-multiselectable={multi || undefined}
         tabIndex={search ? undefined : 0}
@@ -167,15 +173,18 @@ export function MenuList<T extends string>({
               className="ds-menu-row"
               tabIndex={-1}
               data-divider={(row.divider && !!i) || undefined}
+              data-unread={row.unread || undefined}
               data-active={row === current || undefined}
-              role={search ? 'option' : 'menuitem'}
-              aria-label={row.label}
-              aria-selected={search ? checked : undefined}
+              role={mode === 'menu' ? 'menuitem' : 'option'}
+              aria-label={row.unread ? 'Unread, ' + row.label : row.label}
+              aria-selected={mode === 'menu' ? undefined : checked}
               aria-disabled={row.disabled}
               aria-haspopup={row.submenu ? 'dialog' : undefined}
               aria-expanded={row.submenu ? expanded === row.value : undefined}
               onPointerEnter={(e) => {
-                if (e.pointerType === 'mouse') hover(row)
+                // A keyboard-opened menu can appear under a stationary pointer.
+                // Plain actions update on movement below. Branches also need their hover timer.
+                if (e.pointerType === 'mouse' && (mode !== 'menu' || row.submenu || expanded)) hover(row)
               }}
               onPointerLeave={() => window.clearTimeout(timer.current)}
               onPointerMove={() => {
@@ -386,7 +395,9 @@ export function MultiSelect<T extends string>({
       valueLabel={names}
       trigger={
         <>
-          {(chosen.length === 1 && chosen[0].icon) || icon || <UsersRound />}
+          {(chosen.length === 1 && chosen[0].icon) || icon || (
+            <TwoToneIcon {...workspaceGlyphs.team} size={16} />
+          )}
           <span className="clip">{names || props.label}</span>
         </>
       }

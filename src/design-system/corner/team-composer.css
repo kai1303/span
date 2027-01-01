@@ -1,0 +1,261 @@
+.cp-team {
+  container: composer-prompt / inline-size;
+}
+.dm .cp-window .cp-compose:has(.cp-team) .cp-editor {
+  border-radius: 0 0 11px 11px;
+  padding-top: 10px;
+}
+.cp-compose:has(.cp-team) .cp-editor::before {
+  opacity: 1;
+}
+.cp-compose[data-expanded] .cp-team {
+  display: none;
+}
+.team-extension {
+  background: var(--cp-raised);
+  border-radius: 12px 12px 0 0;
+  box-shadow: 0 0 0 1px var(--cp-edge, rgb(255 255 255 / 8%));
+}
+.team-summary {
+  position: relative;
+}
+.dm .team-summary .team-toggle {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  width: 100%;
+  gap: 10px;
+  border-radius: 12px 12px 0 0;
+  height: 37px;
+  padding-inline: 12px;
+  background: transparent;
+  color: var(--cp-text);
+  font-size: 13px;
+}
+.dm .team-summary .team-toggle:is(:hover, :focus-visible),
+.dm .team-summary .team-back:is(:hover, :focus-visible) {
+  background: color-mix(in srgb, var(--text) 4%, transparent);
+}
+.team-summary .team-toggle[aria-expanded='true'] {
+  box-shadow: inset 0 -1px var(--cp-edge, var(--stroke));
+}
+.team-toggle small > span + span {
+  margin-left: 4px;
+}
+.team-toggle strong {
+  font-weight: 500;
+  white-space: nowrap;
+}
+.team-toggle small {
+  font-size: 12px;
+  color: var(--cp-muted);
+  overflow: hidden;
+  display: flex;
+  flex-wrap: wrap;
+  height: 18px;
+  line-height: 18px;
+  min-width: 0;
+  white-space: nowrap;
+}
+.dm .team-toggle svg {
+  margin-left: auto;
+  flex-shrink: 0;
+  width: 14px;
+  height: 14px;
+  color: var(--cp-muted);
+}
+.dm .team-summary .team-back {
+  position: absolute;
+  right: 36px;
+  top: 6px;
+  height: 25px;
+  padding: 0 7px;
+  gap: 5px;
+  font-size: 12px;
+  color: var(--cp-text);
+}
+.dm .team-summary .team-back svg {
+  width: 13px;
+  height: 13px;
+}
+.team-summary:has(.team-back) .team-toggle small {
+  margin-right: 96px;
+}
+.team-extension [data-status='working'] {
+  color: var(--positive);
+}
+.team-extension [data-status='waiting'] {
+  color: var(--warning);
+}
+.team-toggle [data-status='error'] {
+  color: var(--negative);
+}
+.team-extension [data-status='stopped'] {
+  color: var(--accent-icon);
+}
+.team-extension [data-status='done'] {
+  color: color-mix(in srgb, var(--positive) 68%, var(--cp-muted));
+}
+.team-toggle .mini {
+  display: flex;
+  flex: 0 0 64px;
+  height: 12px;
+  mask:
+    repeating-linear-gradient(to right, black 0 2px, transparent 2px 4px),
+    repeating-linear-gradient(to bottom, black 0 5px, transparent 5px 7px);
+  mask-composite: intersect;
+}
+.team-toggle .mini:not(:has(i:not([data-empty]))) {
+  display: none;
+}
+/* The same counts drive the text and the width of each color band. */
+.team-toggle .mini i {
+  position: relative;
+  flex-basis: 0;
+  min-width: 4px;
+  background: color-mix(in srgb, currentColor 42%, transparent);
+}
+.team-toggle .mini i[data-empty] {
+  min-width: 0;
+  opacity: 0;
+}
+/* Keep the right edge steady while the highlight moves across the left. */
+.team-toggle .mini i:is([data-status='error'], [data-status='waiting']) {
+  --edge: 25%;
+  background: linear-gradient(to right, color-mix(in srgb, currentColor 38%, transparent), currentColor);
+}
+.team-toggle .mini i[data-status='done'] {
+  color: #37c57b;
+  background: currentColor;
+  --duration: 4.8s;
+}
+.team-toggle .mini i:not([data-status='stopped'])::before {
+  content: '';
+  position: absolute;
+  inset: 0 var(--edge, 0%) 0 0;
+  background: linear-gradient(
+    to right,
+    transparent 26%,
+    currentColor 44%,
+    color-mix(in srgb, currentColor 45%, var(--text)) 50%,
+    currentColor 56%,
+    transparent 74%
+  ) 50% 0 / 300% 100%;
+}
+@keyframes team-mini-flow {
+  from { background-position-x: 100%; }
+  to { background-position-x: 0%; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .team-extension:not([data-paused]) .mini i:not([data-status='stopped'])::before {
+    animation: team-mini-flow var(--duration, 2.2s) linear var(--delay, 0s) infinite;
+  }
+  .team-extension:not([data-paused]) .ds-team-row b {
+    transition: color 320ms ease-out;
+  }
+  .team-extension:not([data-paused]) .mini i {
+    transition:
+      flex-grow 460ms ease-in-out,
+      min-width 460ms ease-in-out,
+      opacity 460ms ease-in-out;
+  }
+  .team-extension:not([data-paused]) .mini i[data-empty]::before {
+    animation-play-state: paused;
+  }
+  .team-toggle .mini i:is([data-status='error'], [data-status='waiting']) {
+    --delay: -0.6s;
+  }
+}
+.team-scroll {
+  max-height: clamp(94px, calc(min(var(--cp-panel-height), var(--cp-full-height)) * 0.44), 340px);
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: 0 5px 6px;
+}
+.cp-body:has(.cp-composer-prompt:not(:empty)) .team-scroll {
+  max-height: 112px;
+}
+.dm .team-extension .ds-team,
+.team-extension .ds-team .ds-trace-body {
+  background: none;
+  box-shadow: none;
+  padding: 0;
+  max-width: none;
+  width: 100%;
+}
+.team-extension .ds-team ul {
+  margin: 0;
+  gap: 0;
+  max-height: none;
+  overflow: visible;
+}
+.team-extension .ds-team li {
+  padding: 6px 9px 7px;
+  border-radius: 8px;
+}
+.team-extension .ds-team li[data-state='waiting'] {
+  background: transparent;
+}
+.team-extension .ds-team .ds-team-open {
+  width: 100%;
+  height: 100%;
+}
+.team-extension .ds-team .ds-team-row {
+  font-size: 13px;
+  min-height: 22px;
+}
+.team-extension .ds-team-row b {
+  margin-right: 5px;
+}
+.team-extension .ds-team-row > svg {
+  margin: 0;
+  flex-shrink: 0;
+}
+.team-extension .ds-team-row small {
+  font-size: 12px;
+  white-space: nowrap;
+}
+.team-extension .ds-team-row small.draft {
+  color: var(--cp-muted);
+  font-style: italic;
+}
+.team-extension .ds-team-detail {
+  padding: 7px 0 2px;
+  gap: 6px;
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+.team-extension .ds-team-detail span {
+  color: var(--cp-text);
+  line-height: 1.5;
+}
+.team-extension .ds-team-detail button {
+  position: relative;
+}
+.dm .team-extension .ds-team li[data-highlighted],
+.team-extension .ds-team li[data-highlighted] .ds-team-open:hover {
+  box-shadow: none;
+  background: transparent;
+}
+.team-extension .ds-team li[data-highlighted] b {
+  color: var(--positive);
+}
+.team-extension .ds-team li[data-highlighted][data-state='waiting'] b {
+  color: var(--warning);
+}
+.team-extension .ds-team li[data-highlighted][data-state='error'] b {
+  color: var(--negative);
+}
+@container composer-prompt (max-width:460px) {
+  .team-toggle .mini {
+    flex-basis: 48px;
+  }
+  .dm .team-summary .team-toggle {
+    gap: 7px;
+  }
+}
+@container composer-prompt (max-width:340px) {
+  .team-summary:has(.team-back) .team-toggle .mini {
+    display: none;
+  }
+}

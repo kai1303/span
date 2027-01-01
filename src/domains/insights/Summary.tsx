@@ -3,7 +3,7 @@ import { lazy, Suspense } from 'react'
 import { Collection } from '../../collections/Collection'
 import type { SummaryProps } from '../contracts'
 import type { RecordItem } from '../../workspace'
-import { Panel } from '../../design-system'
+import { Panel, SpanLoading } from '../../design-system'
 import { Period } from './Period'
 import { Overview } from './Overview'
 import { Reports } from './Reports'
@@ -24,27 +24,21 @@ type Props = SummaryProps & {
 export function Summary({ query, save, classify, ...props }: Props) {
   const { page, items } = props
   const view = { ...props, ...insightView(page, query, props.today) }
-  if (page === 'metrics' || page === 'insights') {
+  if (page === 'metrics' || page === 'health') {
+    const Dashboard = page === 'metrics' ? MetricsDashboard : Health
+    const label = page === 'metrics' ? 'Loading metrics' : 'Loading team health'
     return (
-      <div className="ins-page">
-        {page === 'metrics' ? (
-          <Suspense fallback={<small role="status">Loading metrics…</small>}>
-            <MetricsDashboard {...view} />
-          </Suspense>
-        ) : (
-          <>
-            <Overview {...view} save={save} classify={classify} />
-          </>
-        )}
-      </div>
+      <Suspense fallback={<SpanLoading label={label} />}>
+        <div className="ins-page">
+          <Dashboard {...view} />
+        </div>
+      </Suspense>
     )
   }
-  if (page === 'health')
+  if (page === 'insights')
     return (
       <div className="ins-page">
-        <Suspense fallback={<small role="status">Loading team health…</small>}>
-          <Health {...view} />
-        </Suspense>
+        <Overview {...view} save={save} classify={classify} />
       </div>
     )
   return (

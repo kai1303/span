@@ -85,14 +85,14 @@ export function TaskExtras({ plan, change, estimate, link, setLink }: Props) {
             required
             maxLength={500}
             data-extra="child"
-            aria-label={'Sub-issue ' + (i + 1)}
-            placeholder="Sub-issue title"
+            aria-label={'Subtask ' + (i + 1)}
+            placeholder="Subtask title"
             value={value}
             onChange={(e) => change({ children: children.map((v, j) => (i === j ? e.target.value : v)) })}
           />
           <Button
             variant="quiet"
-            aria-label={'Remove sub-issue ' + (i + 1)}
+            aria-label={'Remove subtask ' + (i + 1)}
             onClick={() => change({ children: children.filter((_, j) => j !== i) })}
           >
             <X />

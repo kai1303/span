@@ -19,8 +19,11 @@ const fn app(
         scope,
     }
 }
-pub const APPS: [App; 11] = [
+pub const APPS: [App; 16] = [
     app("linear", &["My tasks", "Projects"], None),
+    app("asana", &["My tasks", "Projects"], None),
+    app("clickup", &["My tasks", "Projects"], None),
+    app("todoist", &["My tasks"], None),
     app("slack", &["My tasks"], None),
     app("jira", &["Projects", "Delivery"], None),
     app(
@@ -37,6 +40,8 @@ pub const APPS: [App; 11] = [
     app("confluence", &["Documents", "Projects"], None),
     app("notion", &["Documents"], None),
     app("grafana", &["Insights"], None),
+    app("sentry", &["Insights"], None),
+    app("datadog", &["Insights"], None),
     app("pagerduty", &["Insights", "Team"], None),
     app(
         "gmail",
@@ -48,6 +53,18 @@ pub const APPS: [App; 11] = [
 #[derive(Clone, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Options {
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        rename = "slackHistory"
+    )]
+    pub slack_history: Option<super::slack::Selection>,
+    #[serde(
+        default,
+        rename = "notionPageText",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub notion_page_text: Option<bool>,
     pub fields: [bool; 3],
     pub targets: Vec<String>,
     #[serde(default)]
@@ -59,18 +76,94 @@ pub struct Options {
     #[serde(default, skip_serializing_if = "String::is_empty")]
     pub label: String,
 }
+impl Options {
+    pub fn page_evidence(&self, id: &str) -> bool {
+        self.fields[1]
+            && match id {
+                "notion" => self.notion_page_text == Some(true),
+                "confluence" => self.fields[2],
+                _ => false,
+            }
+    }
+}
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Setup {
     pub options: Options,
     #[serde(default)]
     pub token: String,
+    #[serde(default, rename = "apiKey")]
+    pub api_key: String,
+    #[serde(default, rename = "applicationKey")]
+    pub application_key: String,
 }
 impl Setup {
     pub fn validate(&self, app: App, old: Option<&Options>) -> Outcome<()> {
         let o = &self.options;
-        if !o.fields.contains(&true)
-            || o.targets.is_empty()
+        if app.id != "datadog" && (!self.api_key.is_empty() || !self.application_key.is_empty()) {
+            return Err(Problem::invalid("Datadog keys are only valid for Datadog."));
+        }
+        if app.id == "sentry" {
+            if !o.site.is_empty()
+                || o.project.len() > 50
+                || o.project.is_empty()
+                || !o
+                    .project
+                    .as_bytes()
+                    .first()
+                    .is_some_and(|b| b.is_ascii_lowercase() || b.is_ascii_digit())
+                || !o
+                    .project
+                    .bytes()
+                    .all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'-' || b == b'_')
+                || (self.token.is_empty() && old.is_none())
+            {
+                return Err(Problem::invalid(
+                    "Enter a valid Sentry organization slug and bearer token.",
+                ));
+            }
+            if old.is_some_and(|prev| prev.project != o.project) && self.token.is_empty() {
+                return Err(Problem::invalid(
+                    "Provide a new Sentry token to change the organization.",
+                ));
+            }
+        }
+        if app.id == "datadog" {
+            if !self.token.is_empty() {
+                return Err(Problem::invalid(
+                    "Datadog uses separate API and application keys.",
+                ));
+            }
+            let valid = |key: &str| {
+                !key.is_empty() && key.len() <= 4096 && key.bytes().all(|b| b.is_ascii_graphic())
+            };
+            if (!self.api_key.is_empty() || !self.application_key.is_empty())
+                && (!valid(&self.api_key) || !valid(&self.application_key))
+            {
+                return Err(Problem::invalid(
+                    "Enter both Datadog keys, or leave both blank to keep them.",
+                ));
+            }
+            if old.is_none() && (!valid(&self.api_key) || !valid(&self.application_key)) {
+                return Err(Problem::invalid(
+                    "Enter both Datadog API and application keys.",
+                ));
+            }
+        }
+        if app.id != "notion" && o.notion_page_text.is_some() {
+            return Err(Problem::invalid(
+                "Notion Page text is only valid for Notion.",
+            ));
+        }
+        let history = o.slack_history.is_some();
+        if o.slack_history
+            .as_ref()
+            .is_some_and(|h| app.id != "slack" || !h.valid())
+        {
+            return Err(Problem::invalid("Select up to five Slack channel IDs and five thread links. Direct messages are excluded."));
+        }
+        if (!history && !o.fields.contains(&true) && o.notion_page_text != Some(true))
+            || (o.targets.is_empty() && (!history || o.fields[0]))
             || o.targets.len() > app.destinations.len()
             || o.targets
                 .iter()
@@ -82,7 +175,10 @@ impl Setup {
         if self.token.len() > 4096
             || self.token.bytes().any(|b| !b.is_ascii_graphic())
             || (app.scope.is_some() && !self.token.is_empty())
-            || (app.scope.is_none() && old.is_none() && self.token.is_empty())
+            || (app.scope.is_none()
+                && app.id != "datadog"
+                && old.is_none()
+                && self.token.is_empty())
         {
             return Err(Problem::invalid(
                 "Provide the correct credential for this app.",
@@ -102,14 +198,21 @@ impl Setup {
             }
             return Ok(());
         }
+        if app.id == "todoist"
+            && (o.project.len() > 64 || !o.project.bytes().all(|c| c.is_ascii_alphanumeric()))
+        {
+            return Err(Problem::invalid(
+                "Use a Todoist project ID or leave it blank.",
+            ));
+        }
         let atlassian = matches!(app.id, "jira" | "confluence");
-        if matches!(app.id, "gitlab" | "confluence") {
+        if matches!(app.id, "gitlab" | "confluence" | "asana" | "clickup") {
             if o.project.starts_with('0')
                 || !o.project.bytes().all(|c| c.is_ascii_digit())
                 || o.project.parse::<i64>().is_err()
             {
                 return Err(Problem::invalid(
-                    "Enter a positive numeric project or space ID.",
+                    "Enter a positive numeric project, list or space ID.",
                 ));
             }
             if app.id == "gitlab" && !o.fields[0] && !o.fields[1] {
@@ -117,8 +220,13 @@ impl Setup {
             }
         }
         if !o.label.is_empty()
-            || !atlassian && (!o.email.is_empty() || (app.id != "gitlab" && !o.project.is_empty()))
-            || !atlassian && app.id != "grafana" && !o.site.is_empty()
+            || !atlassian
+                && (!o.email.is_empty()
+                    || (!matches!(
+                        app.id,
+                        "gitlab" | "sentry" | "asana" | "clickup" | "todoist"
+                    ) && !o.project.is_empty()))
+            || !atlassian && !matches!(app.id, "grafana" | "sentry") && !o.site.is_empty()
         {
             return Err(Problem::invalid("Unexpected connection fields."));
         }
@@ -174,11 +282,36 @@ impl Setup {
 pub struct Snapshot {
     pub key: String,
     pub options: Option<Options>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub history: Option<super::slack::History>,
     pub rows: Vec<Row>,
     pub synced: i64,
     pub next: i64,
     pub paused: bool,
     pub error: Option<String>,
+}
+
+// Only the page URLs produced by the connectors, never arbitrary HTTPS links.
+pub fn notion_link(link: &str) -> Option<uuid::Uuid> {
+    let url = Url::parse(link).ok()?;
+    if link.len() >= 2048
+        || url.as_str() != link
+        || url.scheme() != "https"
+        || !matches!(url.domain(), Some("www.notion.so" | "notion.so"))
+        || !url.username().is_empty()
+        || url.password().is_some()
+        || url.port().is_some()
+        || url.query().is_some()
+        || url.fragment().is_some()
+    {
+        return None;
+    }
+    let slug = url.path().strip_prefix('/')?;
+    if slug.contains('/') {
+        return None;
+    }
+    let id = slug.rsplit('-').next()?;
+    uuid::Uuid::parse_str(id).ok().filter(|id| !id.is_nil())
 }
 
 #[derive(Serialize, Deserialize)]
@@ -213,6 +346,8 @@ pub fn row(title: &str, detail: Vec<String>, url: &str) -> Row {
 #[cfg(test)]
 pub(super) fn sample() -> Options {
     Options {
+        slack_history: None,
+        notion_page_text: None,
         fields: [true, true, true],
         targets: vec![],
         email: String::new(),
@@ -226,9 +361,13 @@ fn refuses_unsafe_links_and_wrong_destination() {
     let mut setup = Setup {
         token: "demo".into(),
         options: sample(),
+        api_key: String::new(),
+        application_key: String::new(),
     };
     setup.options.targets = vec!["My tasks".into()];
-    assert!(setup.validate(APPS[2], None).is_err());
+    assert!(setup
+        .validate(*APPS.iter().find(|a| a.id == "jira").unwrap(), None)
+        .is_err());
     for link in [
         "javascript:alert(1)",
         "http://example.org",
@@ -236,4 +375,44 @@ fn refuses_unsafe_links_and_wrong_destination() {
     ] {
         assert!(row("", vec![], link).url.is_empty())
     }
+}
+
+#[test]
+fn validates_sentry_and_datadog_provider_fields() {
+    let sentry_app = APPS.iter().find(|app| app.id == "sentry").copied().unwrap();
+    let datadog_app = APPS
+        .iter()
+        .find(|app| app.id == "datadog")
+        .copied()
+        .unwrap();
+    let mut sentry = Setup {
+        options: sample(),
+        token: "token".into(),
+        api_key: String::new(),
+        application_key: String::new(),
+    };
+    sentry.options.targets = vec!["Insights".into()];
+    sentry.options.project = "-bad".into();
+    assert!(sentry.validate(sentry_app, None).is_err());
+    sentry.options.project = "acme".into();
+    sentry.options.site = "https://evil.example".into();
+    assert!(sentry.validate(sentry_app, None).is_err());
+    let datadog = |token: &str, api_key: &str, application_key: &str| Setup {
+        options: Options {
+            targets: vec!["Insights".into()],
+            site: String::new(),
+            project: String::new(),
+            ..sample()
+        },
+        token: token.into(),
+        api_key: api_key.into(),
+        application_key: application_key.into(),
+    };
+    assert!(datadog("token", "api", "app")
+        .validate(datadog_app, None)
+        .is_err());
+    assert!(datadog("", "api", "").validate(datadog_app, None).is_err());
+    assert!(datadog("", "api", "app")
+        .validate(datadog_app, None)
+        .is_ok());
 }

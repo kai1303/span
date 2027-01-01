@@ -1,7 +1,9 @@
+import { TwoToneIcon } from './TwoToneIcon'
+import { recordGlyphs } from './workspaceGlyphs'
 import { useCallback, useEffect, useId, useRef, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { AnimatePresence } from 'motion/react'
-import { Box, FileText, Link2, Plus, ArrowUpRight } from 'lucide-react'
+import { Plus, ArrowUpRight } from 'lucide-react'
 import { Button, MotionButton, Dropdown, ProgressBar } from './primitives'
 import { Layer } from './primitives/Popover'
 import { HealthIndicator } from './HealthIndicator'
@@ -98,7 +100,7 @@ export function ProjectHoverCard({
                 className="vx-preview"
               >
                 <span className="line">
-                  <Box />
+                  <TwoToneIcon {...recordGlyphs.project} size={15} />
                   <strong className="clip">{title}</strong>
                 </span>
                 <span className="line">
@@ -144,8 +146,12 @@ export function ResourceList({
           trigger={<Plus />}
           className="quiet end"
           options={[
-            { label: 'Document', value: 'document', icon: <FileText /> },
-            { label: 'Link', value: 'link', icon: <Link2 /> },
+            {
+              label: 'Document',
+              value: 'document',
+              icon: <TwoToneIcon {...recordGlyphs.document} size={16} />,
+            },
+            { label: 'Link', value: 'link', icon: <TwoToneIcon {...recordGlyphs.link} size={16} /> },
           ]}
           onSelect={add}
         />
@@ -157,7 +163,7 @@ export function ResourceList({
           className="line vx-resource"
           onClick={() => open(item.id)}
         >
-          {item.kind === 'link' ? <Link2 /> : <FileText />}
+          <TwoToneIcon {...recordGlyphs[item.kind]} size={15} />
           <span className="clip">{item.title}</span>
           <small className="clip end">{item.subtitle ?? item.kind}</small>
           <ArrowUpRight />

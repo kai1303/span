@@ -10,6 +10,9 @@ export const featuredCount = featured.length
 export const setupHints: Record<IntegrationId, string> = {
   googlecalendar: 'See meetings and find time to focus.',
   github: 'Find pull requests waiting for review.',
+  asana: 'Review open tasks from one project.',
+  clickup: 'Follow task status in a list.',
+  todoist: 'See active tasks and priorities.',
   linear: 'See issues assigned to you.',
   jira: 'Follow your sprint and spot blockers.',
   slack: 'Turn mentions into follow-up tasks.',
@@ -21,4 +24,6 @@ export const setupHints: Record<IntegrationId, string> = {
   notion: 'Keep shared pages close to your work.',
   grafana: 'Check alerts from your services.',
   pagerduty: 'Track on-call shifts and incidents.',
+  sentry: 'Review unresolved issues and their last-seen state.',
+  datadog: 'Check monitor states and actionable monitor links.',
 }

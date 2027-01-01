@@ -1,6 +1,8 @@
+import { TwoToneIcon } from '../../design-system/TwoToneIcon'
+import { workspaceGlyphs } from '../../design-system/workspaceGlyphs'
 import { memberPath } from './memberRoutes'
 import { useState } from 'react'
-import { CalendarDays, CalendarPlus, ChevronRight, History, Sprout } from 'lucide-react'
+import { CalendarPlus, ChevronRight, Sprout } from 'lucide-react'
 import { Button, Panel, Select } from '../../design-system/primitives'
 import { clock } from '../../design-system/home/schedule'
 import { shortDate } from '../../collections/labels'
@@ -76,11 +78,15 @@ export function Conversation({ row, items, now, today, open, create, drafts, edi
               label="Meeting"
               value={meeting.id}
               onChange={choose}
-              options={upcoming.map((m) => ({ value: m.id, label: when(m), icon: <CalendarDays /> }))}
+              options={upcoming.map((m) => ({
+                value: m.id,
+                label: when(m),
+                icon: <TwoToneIcon {...workspaceGlyphs.calendar} size="auto" />,
+              }))}
             />
           ) : (
             <span className="line oo-time">
-              <CalendarDays />
+              <TwoToneIcon {...workspaceGlyphs.calendar} size="auto" />
               {when(meeting)}
             </span>
           )}
@@ -89,7 +95,7 @@ export function Conversation({ row, items, now, today, open, create, drafts, edi
         <>
           <div className="line oo-when">
             <span className="line oo-time">
-              <CalendarDays />
+              <TwoToneIcon {...workspaceGlyphs.calendar} size="auto" />
               No upcoming 1:1
             </span>
             <Button
@@ -105,7 +111,7 @@ export function Conversation({ row, items, now, today, open, create, drafts, edi
               <h2>For discussion</h2>
               {growth.map((g) => (
                 <Button key={g.id} className="line oo-row" {...rowProps(g)} onClick={() => open(g)}>
-                  <Sprout />
+                  <TwoToneIcon {...workspaceGlyphs.growth} size="auto" />
                   {g.title}
                 </Button>
               ))}
@@ -116,7 +122,7 @@ export function Conversation({ row, items, now, today, open, create, drafts, edi
       )}
       <Panel className="oo-section" data-record-group>
         <h2 className="line">
-          <History />
+          <TwoToneIcon {...workspaceGlyphs.resume} size="auto" />
           Previous conversations <small>{history.length}</small>
         </h2>
         {!history.length && <small>No previous conversations</small>}

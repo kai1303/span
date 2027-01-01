@@ -2,8 +2,18 @@ import { useReadingView } from '../../readingView'
 import { useViewMotion } from '../../design-system/useViewMotion'
 import { useView } from '../../design-system/Views'
 import { useMemo, useState } from 'react'
-import { Plus, Users } from 'lucide-react'
-import { Button, DataTable, Panel, Switcher, EmptyState, SearchField } from '../../design-system/primitives'
+import { Plus } from 'lucide-react'
+import { TwoToneIcon } from '../../design-system/TwoToneIcon'
+import { workspaceGlyphs } from '../../design-system/workspaceGlyphs'
+import {
+  Anchor,
+  Button,
+  DataTable,
+  Panel,
+  Switcher,
+  EmptyState,
+  SearchField,
+} from '../../design-system/primitives'
 import type { SummaryProps } from '../contracts'
 import { matchesMember, teamRoster, type Member } from './roster'
 import type { RecordItem } from '../../workspace'
@@ -13,23 +23,49 @@ import { TeamIntelligence } from './intelligence/TeamIntelligence'
 import './team.css'
 
 const tabs = ['All members', 'No 1:1 scheduled', 'Off today'] as const
+const tabIcons = {
+  'All members': workspaceGlyphs.team,
+  'No 1:1 scheduled': workspaceGlyphs.unscheduled,
+  'Off today': workspaceGlyphs.away,
+}
 type Tab = (typeof tabs)[number]
 type Props = SummaryProps & { now: Date; save: (person: RecordItem) => Promise<void> }
 
-export function Team(props: Props) {
-  const [mode, set] = useState('Directory')
-  useReadingView(mode === 'Directory' ? undefined : { page: 'team', layout: mode })
+export type PeopleAttention = { hiring: number; onboarding: number; offboarding: number }
+
+export function Team({
+  insights,
+  attention,
+  ...props
+}: Props & {
+  insights: boolean
+  attention?: PeopleAttention
+}) {
+  useReadingView(insights ? { page: 'team', layout: 'Insights' } : undefined)
+  if (insights) return <TeamIntelligence {...props} />
   return (
     <>
-      <div className="line pi-mode">
-        <Switcher
-          label="Team view"
-          options={['Directory', 'People intelligence']}
-          value={mode}
-          onChange={set}
-        />
-      </div>
-      {mode === 'Directory' ? <Directory {...props} /> : <TeamIntelligence {...props} />}
+      {attention && attention.hiring + attention.onboarding + attention.offboarding > 0 && (
+        <div className="line pt-tools">
+          <small>Needs attention</small>
+          {attention.hiring > 0 && (
+            <Anchor className="pill" href="#/hiring?view=overview">
+              {attention.hiring} hiring follow-up{attention.hiring === 1 ? '' : 's'}
+            </Anchor>
+          )}
+          {attention.onboarding > 0 && (
+            <Anchor className="pill" href="#/onboarding">
+              {attention.onboarding} onboarding
+            </Anchor>
+          )}
+          {attention.offboarding > 0 && (
+            <Anchor className="pill" href="#/offboarding">
+              {attention.offboarding} offboarding
+            </Anchor>
+          )}
+        </div>
+      )}
+      <Directory {...props} />
     </>
   )
 }
@@ -83,10 +119,11 @@ function Directory({ items, now, today, open, go, create, save }: Props) {
       <div className="line pt-tools">
         <Switcher
           fit
+          className="ds-stack-icons"
           label="Team members"
           options={tabs}
           value={tab}
-          icon={(name) => name === 'All members' && <Users aria-hidden />}
+          icon={(name) => <TwoToneIcon {...tabIcons[name]} size={16} />}
           count={(name) => matching.filter((m) => inTab(m, name)).length}
           onChange={filter}
         />

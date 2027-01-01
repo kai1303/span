@@ -1,0 +1,115 @@
+.ds-traffic {
+  min-width: 0;
+  overflow-x: auto;
+  font-variant-numeric: tabular-nums;
+}
+.ds-traffic-grid {
+  display: grid;
+  grid-template-columns: minmax(112px, 1fr) minmax(50px, 1fr) minmax(119px, 1fr) minmax(50px, 1fr) minmax(
+      105px,
+      1fr
+    ) minmax(50px, 1fr) minmax(116px, 1fr);
+  min-width: 612px;
+  align-items: end;
+  padding: 4px;
+}
+.ds-traffic-stops {
+  min-width: 0;
+  text-align: center;
+}
+.ds-traffic-stops > small {
+  font-size: 11px;
+}
+.ds-traffic-stops > div {
+  position: relative;
+  height: var(--flow-height);
+  margin-top: 6px;
+}
+.ds-traffic-stops button.quiet {
+  position: absolute;
+  left: 0;
+  transform: translateY(-50%);
+  display: grid;
+  grid-template-columns: 10px minmax(0, 1fr);
+  gap: 2px 8px;
+  align-content: center;
+  height: 44px;
+  width: 100%;
+  padding: 0 9px;
+  border-radius: 9px;
+  text-align: left;
+  background: color-mix(in srgb, var(--stop-hue) 5%, var(--pane));
+  border: 1px solid color-mix(in srgb, var(--stop-hue) 17%, var(--edge));
+  font-size: 12px;
+  line-height: 15px;
+  color: var(--text);
+}
+.ds-traffic-stops i {
+  grid-row: span 2;
+  height: 8px;
+  width: 8px;
+  border-radius: 50%;
+  align-self: center;
+  background: var(--stop-hue);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--stop-hue) 12%, transparent);
+}
+.ds-traffic-stops strong {
+  color: var(--stop-hue);
+  font-size: 11px;
+  font-weight: 500;
+}
+.ds-traffic-stops button.quiet:is(:hover, :focus-visible, [aria-pressed='true']) {
+  border-color: var(--stop-hue);
+  background: color-mix(in srgb, var(--stop-hue) 12%, var(--pane));
+}
+.ds-traffic-grid svg {
+  width: 100%;
+  height: var(--flow-height);
+  fill: none;
+  overflow: visible;
+}
+.ds-traffic-grid g {
+  cursor: pointer;
+  outline: none;
+}
+.ds-traffic-grid [data-dim='true'] {
+  opacity: 0.24;
+}
+.ds-traffic-grid [data-dim='true']:is(:hover, :focus-visible) {
+  opacity: 0.8;
+}
+.ds-traffic-track {
+  opacity: 0.32;
+}
+.ds-traffic-grid[data-inspecting='true'] g[data-dim='false'] .ds-traffic-track {
+  opacity: 0.64;
+}
+.ds-traffic-grid g:is(:hover, :focus-visible, [aria-pressed='true']) .ds-traffic-track {
+  opacity: 1;
+  stroke: var(--text);
+}
+.ds-traffic-pulse {
+  stroke-width: 1.7;
+  stroke-dasharray: 2 11;
+  stroke-linecap: round;
+}
+.ds-traffic-hint {
+  display: block;
+  text-align: center;
+  min-height: 18px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .ds-traffic-grid [data-dim],
+  .ds-traffic-track {
+    transition: opacity 150ms;
+  }
+  .ds-traffic-grid g[data-live='true'] .ds-traffic-pulse {
+    animation: ds-traffic-travel 1.2s linear infinite;
+    stroke: white;
+  }
+}
+@keyframes ds-traffic-travel {
+  to {
+    stroke-dashoffset: -52;
+  }
+}

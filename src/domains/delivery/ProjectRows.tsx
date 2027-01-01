@@ -6,10 +6,12 @@ import {
   ProjectIcon,
   ProjectHoverCard,
   HealthIndicator,
+  Status,
   useControlMotion,
   Tooltip,
 } from '../../design-system'
 import { Initials, MotionButton, ProgressBar } from '../../design-system/primitives'
+import { rowPriority } from '../../design-system/priorityOptions'
 import type { RecordItem } from '../../workspace'
 import { colors } from './colors'
 import { active } from './domain'
@@ -45,6 +47,8 @@ function Progress({ row }: { row: Review }) {
 type Props = {
   visible: Review[]
   open?: (item: RecordItem) => void
+  change?: (item: RecordItem) => void
+  saving: boolean
   selected?: string
   editing: boolean
   today: string
@@ -52,7 +56,17 @@ type Props = {
   review: (id: string, trigger: HTMLButtonElement) => void
 }
 
-export function ProjectRows({ visible, open, selected, editing, today, group, review }: Props) {
+export function ProjectRows({
+  visible,
+  open,
+  change,
+  saving,
+  selected,
+  editing,
+  today,
+  group,
+  review,
+}: Props) {
   const rowProps = useRecordRows()
   const { reduced, transition, interactive, interactiveRow } = useControlMotion()
   return (
@@ -63,16 +77,22 @@ export function ProjectRows({ visible, open, selected, editing, today, group, re
         <span>Health</span>
         <span>Target</span>
         <span>Progress</span>
+        {change && <span className="pr-status-heading">Status</span>}
       </div>
       {visible.map((row, index) => {
         const p = row.project
+        const priority = rowPriority(p, change, saving || editing)
+        const events = editing ? {} : rowProps(p)
+        const state = 'aria-description' in events ? events['aria-description'] : undefined
         const blockers = row.links.filter((l) => l.direction === 'upstream').map((l) => l.record.title)
         const lead = row.owner?.title || 'Unassigned'
         return (
           <div key={p.id} className="pr-entry">
+            {priority.icon}
             <MotionButton
               className="pr-row"
-              {...(!editing && rowProps(p))}
+              {...events}
+              aria-description={[state, priority.description].filter(Boolean).join(', ')}
               aria-current={p.id === selected || undefined}
               disabled={editing}
               {...interactiveRow}
@@ -124,7 +144,7 @@ export function ProjectRows({ visible, open, selected, editing, today, group, re
                 <span className="clip">{lead}</span>
               </span>
               <span className="pr-health">
-                <ReviewHealth row={row} />
+                {change && !active(p) ? <small>—</small> : <ReviewHealth row={row} />}
                 {row.blocked && <small title={'Blocked by ' + blockers.join(', ')}>Blocked</small>}
               </span>
               <span className="pr-target" title={p.target || 'No target'}>
@@ -132,6 +152,7 @@ export function ProjectRows({ visible, open, selected, editing, today, group, re
               </span>
               <Progress row={row} />
             </MotionButton>
+            {change && <Status item={p} change={change} busy={saving || editing} />}
             {open && (
               <Tooltip
                 {...interactive}

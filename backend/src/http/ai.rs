@@ -79,13 +79,39 @@ async fn automation(api: &Api, path: &str, req: Request) -> Outcome<Response> {
     use crate::sync::ai::Action;
     let method = req.method().clone();
     let parts = path.split('/').collect::<Vec<_>>();
+    let profile = parts.get(1) == Some(&"profiles");
+    if let ["", id, "versions"] = parts.as_slice() {
+        if uuid::Uuid::parse_str(id).is_err() {
+            return Err(Problem(404, "Unknown automation resource.".into()));
+        }
+        if method != "GET" {
+            return Err(Problem(405, "Workflow versions are read-only.".into()));
+        }
+        let value = api.ai.workflow_versions(&api.store, id).await?;
+        let rev = api
+            .snapshots
+            .load(&api.store, Space::Personal)
+            .await?
+            .revision;
+        return Ok(tagged(Json(value).into_response(), rev));
+    }
     let id = match parts.as_slice() {
+        ["", "profiles"] => None,
+        ["", "profiles", id] if uuid::Uuid::parse_str(id).is_ok() => Some(id.to_string()),
         [""] => None,
+        ["", id, "approvals", approval]
+            if uuid::Uuid::parse_str(id).is_ok() && uuid::Uuid::parse_str(approval).is_ok() =>
+        {
+            Some(id.to_string())
+        }
         ["", id] | ["", id, "runs"] if uuid::Uuid::parse_str(id).is_ok() => Some(id.to_string()),
         _ => return Err(Problem(404, "Unknown automation resource.".into())),
     };
-    if id.is_none() && method == "GET" {
-        let data = api.ai.automations(&api.store).await?;
+    if method == "GET" && (path.is_empty() || (profile && id.is_some())) {
+        let data = match id.as_deref() {
+            Some(id) => api.ai.profile(&api.store, id).await?,
+            None => api.ai.automations(&api.store).await?,
+        };
         let rev = api
             .snapshots
             .load(&api.store, Space::Personal)
@@ -99,19 +125,51 @@ async fn automation(api: &Api, path: &str, req: Request) -> Outcome<Response> {
         .get("X-Sync-Version")
         .and_then(|h| h.to_str().ok()?.parse::<u64>().ok())
         .ok_or(Problem(428, "Send X-Sync-Version.".into()))?;
-    let (action, status) = match (method.as_str(), id, parts.len()) {
-        ("POST", None, 1) | ("PUT", Some(_), 2) => {
-            let config = serde_json::from_value(request::limited_json(req, 16384).await?)
-                .map_err(|_| Problem::invalid("Check the automation settings."))?;
-            if parts.len() == 1 {
-                (Action::Create(config), StatusCode::CREATED)
-            } else {
-                (Action::Replace(parts[1].to_owned(), config), StatusCode::OK)
+    let (action, status) = if profile {
+        match (method.as_str(), id.as_deref()) {
+            ("POST", None) | ("PUT", Some(_)) => {
+                let input = serde_json::from_value(request::limited_json(req, 3_500_000).await?)
+                    .map_err(|_| Problem::invalid("Check the agent profile."))?;
+                let status = if id.is_none() {
+                    StatusCode::CREATED
+                } else {
+                    StatusCode::OK
+                };
+                (Action::Profile(id, Some(input)), status)
             }
+            ("DELETE", Some(id)) => (Action::Profile(Some(id.to_owned()), None), StatusCode::OK),
+            _ => return Err(Problem(405, "Unsupported method.".into())),
         }
-        ("POST", Some(id), 3) => (Action::Run(id), StatusCode::ACCEPTED),
-        ("DELETE", Some(id), 2) => (Action::Delete(id), StatusCode::OK),
-        _ => return Err(Problem(405, "Unsupported method.".into())),
+    } else {
+        match (method.as_str(), id, parts.len()) {
+            ("POST", None, 1) | ("PUT", Some(_), 2) => {
+                let config = serde_json::from_value(request::limited_json(req, 32768).await?)
+                    .map_err(|_| Problem::invalid("Check the automation settings."))?;
+                if parts.len() == 1 {
+                    (Action::Create(config), StatusCode::CREATED)
+                } else {
+                    (Action::Replace(parts[1].to_owned(), config), StatusCode::OK)
+                }
+            }
+            ("POST" | "DELETE", Some(rule), 4) => {
+                let approve = method == "POST";
+                (
+                    Action::Decide {
+                        rule,
+                        approval: parts[3].to_owned(),
+                        approve,
+                    },
+                    if approve {
+                        StatusCode::ACCEPTED
+                    } else {
+                        StatusCode::OK
+                    },
+                )
+            }
+            ("POST", Some(id), 3) => (Action::Run(id), StatusCode::ACCEPTED),
+            ("DELETE", Some(id), 2) => (Action::Delete(id), StatusCode::OK),
+            _ => return Err(Problem(405, "Unsupported method.".into())),
+        }
     };
     let _guard = api.writer.lock().await;
     let rev = api

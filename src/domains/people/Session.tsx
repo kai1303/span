@@ -1,6 +1,8 @@
+import { TwoToneIcon } from '../../design-system/TwoToneIcon'
+import { workspaceGlyphs } from '../../design-system/workspaceGlyphs'
 import { useSaveStatus } from '../../design-system/useSaveStatus'
 import type { ReactNode } from 'react'
-import { Check, NotebookPen, Pencil } from 'lucide-react'
+import { Check, Pencil } from 'lucide-react'
 import { Notes } from '../../editor/Notes'
 import { Button, Panel } from '../../design-system/primitives'
 import type { Draft } from '../../editor/drafts'
@@ -47,7 +49,7 @@ export function Session({ draft, items, today, growth, children, followUps, edit
       <Panel className="oo-section">
         <div className="line">
           <h2 className="line">
-            <NotebookPen />
+            <TwoToneIcon {...workspaceGlyphs.reports} size="auto" />
             Meeting notes
           </h2>
           <small role="status" className="end oo-save">

@@ -1,8 +1,9 @@
+import { TwoToneIcon } from '../../design-system/TwoToneIcon'
+import { workspaceGlyphs } from '../../design-system/workspaceGlyphs'
 import { captureSave } from '../../design-system/primitives/inlineEdit'
 import { useSaveStatus } from '../../design-system/useSaveStatus'
 import { PublishButton } from './Publish'
 import { useState, useRef } from 'react'
-import { Box, LockKeyhole } from 'lucide-react'
 import {
   EventDetailPanel,
   type CalendarEntry,
@@ -101,7 +102,7 @@ export function MeetingPanel({ event, events, items, close, inspect, edit, open,
               </span>
             ) : (
               <small className="line ev-private" role="status">
-                <LockKeyhole />
+                <TwoToneIcon {...workspaceGlyphs.lock} size="auto" />
                 {saveStatus || (dirty ? 'Unsaved changes' : 'Notes saved locally')}
               </small>
             )}
@@ -121,7 +122,7 @@ export function MeetingPanel({ event, events, items, close, inspect, edit, open,
           }
         >
           <div className="line ev-project">
-            <Box />
+            <TwoToneIcon {...workspaceGlyphs.projects} size={16} />
             Project
             <Select
               label="Project"

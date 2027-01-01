@@ -1,6 +1,6 @@
 use super::{
     ledger, matching, mcp, now, persist,
-    schedule::{meeting_key, Config, Frequency, Job, Report, Rule},
+    schedule::{meeting_key, Approval, Config, Frequency, Job, Report, Rule},
     sources, Ledger, Plan, Service, STORAGE,
 };
 use crate::sync::job::Job as SyncJob;
@@ -12,10 +12,16 @@ use serde_json::{json, Value};
 use std::time::Duration;
 
 pub enum Action {
+    Profile(Option<String>, Option<super::profiles::Update>),
     Create(Config),
     Replace(String, Config),
     Delete(String),
     Run(String),
+    Decide {
+        rule: String,
+        approval: String,
+        approve: bool,
+    },
 }
 
 impl Service {
@@ -48,9 +54,13 @@ impl Service {
         let mut rules = json!(l.rules);
         for r in rules.as_array_mut().unwrap() {
             r.as_object_mut().unwrap().remove("meetings");
+            r.as_object_mut().unwrap().remove("cursor");
+            if let Some(approval) = r.get_mut("approval").and_then(Value::as_object_mut) {
+                approval.remove("events");
+            }
         }
         Ok(
-            json!({"rules":rules,"version":version,"active":active,"stage":stage,"available":available,"pending":l.pending.len(),"offset":chrono::Local::now().format("%:z").to_string()}),
+            json!({"rules":rules,"profiles":l.profiles,"version":version,"active":active,"stage":stage,"available":available,"pending":l.pending.len(),"offset":chrono::Local::now().format("%:z").to_string()}),
         )
     }
 
@@ -70,7 +80,13 @@ impl Service {
                 .position(|r| r.id == id)
                 .ok_or(Problem(404, "Automation not found.".into()))
         };
+        let mut previous = None;
+        let mut archive = true;
         let id = match action {
+            Action::Profile(id, profile) => {
+                let id = super::profiles::save(store, v, &mut l, id, profile).await?;
+                return Ok(json!({"id":id, "version":v+1}));
+            }
             Action::Create(config) => {
                 if l.rules.len() >= 16 {
                     return Err(Problem::invalid("Keep up to 16 automations."));
@@ -78,6 +94,8 @@ impl Service {
                 validate(store, &config).await?;
                 let id = uuid::Uuid::new_v4().to_string();
                 l.rules.push(Rule {
+                    cursor: super::triggers::cursor(store, &config).await?,
+                    approval: None,
                     id: id.clone(),
                     next: config.next(at),
                     config,
@@ -95,13 +113,24 @@ impl Service {
                     validate(store, &config).await?;
                 }
                 let rule = &mut l.rules[i];
+                rule.approval = None;
                 rule.next = config.next(at);
                 if rule.config.sources != config.sources
                     || rule.config.frequency != config.frequency
                 {
                     rule.meetings.clear();
                 }
-                rule.config = config;
+                if rule.config.enabled != config.enabled
+                    || rule.config.frequency != config.frequency
+                    || rule.config.sources != config.sources
+                {
+                    rule.cursor = super::triggers::cursor(store, &config).await?;
+                }
+                if rule.config != config {
+                    previous = Some(std::mem::replace(&mut rule.config, config));
+                } else {
+                    archive = false;
+                }
                 id
             }
             Action::Delete(id) => {
@@ -109,8 +138,45 @@ impl Service {
                 l.rules.remove(i);
                 id
             }
+            Action::Decide {
+                rule: id,
+                approval,
+                approve,
+            } => {
+                let i = index(&id)?;
+                let rule = &mut l.rules[i];
+                let waiting = rule
+                    .approval
+                    .take()
+                    .filter(|a| {
+                        a.id == approval && rule.config.enabled && rule.config.require_approval
+                    })
+                    .ok_or(Problem(
+                        409,
+                        "This approval is no longer pending. Refresh the workflow.".into(),
+                    ))?;
+                if approve {
+                    validate(store, &rule.config).await?;
+                    if !rule.config.briefing && l.pending.len() > 92 {
+                        return Err(Problem(409, "Review outstanding suggestions first.".into()));
+                    }
+                    self.launch(store, guard, v, l, i, at, waiting.events, true)
+                        .await?;
+                    return Ok(json!({"id":id}));
+                }
+                remember_meetings(rule, waiting.events.as_deref());
+                rule.next = rule.config.next(at);
+                archive = false;
+                id
+            }
             Action::Run(id) => {
                 let i = index(&id)?;
+                if l.rules[i].approval.is_some() {
+                    return Err(Problem(
+                        409,
+                        "Approve or skip the pending run first.".into(),
+                    ));
+                }
                 let cfg = &l.rules[i].config;
                 validate(store, cfg).await?;
                 if !cfg.briefing && l.pending.len() > 92 {
@@ -120,7 +186,11 @@ impl Service {
                 return Ok(json!({"id":id}));
             }
         };
-        persist(store, v, &l).await?;
+        if archive {
+            super::versions::save(store, v, &l, &id, previous, at).await?;
+        } else {
+            persist(store, v, &l).await?;
+        }
         Ok(json!({"id":id}))
     }
 
@@ -136,7 +206,10 @@ impl Service {
             .filter(|&i| {
                 let r = &l.rules[i];
                 r.config.enabled
-                    && (r.config.frequency == Frequency::Meeting || r.next.is_some_and(|t| t <= at))
+                    && r.approval.is_none()
+                    && (r.config.frequency.event()
+                        || r.config.frequency == Frequency::Meeting
+                        || r.next.is_some_and(|t| t <= at))
             })
             .collect::<Vec<_>>();
         candidates.sort_by_key(|&i| l.rules[i].last.as_ref().map(|r| r.at));
@@ -144,6 +217,13 @@ impl Service {
             let rule = &mut l.rules[i];
             let check = async {
                 validate(store, &rule.config).await?;
+                if rule.config.frequency.event() {
+                    let cursor = super::triggers::cursor(store, &rule.config).await?;
+                    if cursor == rule.cursor {
+                        return Ok(Some(Vec::new()));
+                    }
+                    rule.cursor = cursor;
+                }
                 if l.pending.len() > 92 && !rule.config.briefing {
                     return Err(Problem(
                         409,
@@ -158,6 +238,15 @@ impl Service {
             .await;
             match check {
                 Ok(Some(keys)) if keys.is_empty() => continue,
+                Ok(events) if rule.config.require_approval => {
+                    rule.approval = Some(Approval {
+                        id: uuid::Uuid::new_v4().to_string(),
+                        at,
+                        events,
+                    });
+                    rule.next = None;
+                    return persist(store, v, &l).await;
+                }
                 Ok(keys) => return self.launch(store, guard, v, l, i, at, keys, true).await,
                 Err(Problem(503, _)) => return Err(Problem(503, STORAGE.into())),
                 Err(Problem(_, message)) => {
@@ -200,12 +289,7 @@ impl Service {
         if scheduled {
             rule.next = rule.config.next(at);
         }
-        if let Some(keys) = &job.events {
-            rule.meetings.extend(keys.iter().cloned());
-            if rule.meetings.len() > 64 {
-                rule.meetings.drain(..rule.meetings.len() - 64);
-            }
-        }
+        remember_meetings(rule, job.events.as_deref());
         // Claim the occurrence before any agent call. A restart must not resubmit it.
         rule.last = Some(Report::failed(
             at,
@@ -225,9 +309,14 @@ impl Service {
                 gmail_text: false,
                 calendar_details: job.config.calendar_details,
             };
+            let started = std::time::Instant::now();
             let report = match service.run(&store, plan, None, &mut l, Some(&job)).await {
                 Ok(report) => report,
-                Err(message) => Report::failed(now(), message),
+                Err(message) => {
+                    let mut failed = Report::failed(now(), message);
+                    failed.trace.push(json!({"step":"Workflow","input":format!("{} selected sources",job.config.sources.len()),"output":"Stopped","error":message,"ms":started.elapsed().as_millis()}));
+                    failed
+                }
             };
             if scheduled && report.error.is_some() && report.items.is_empty() {
                 l.rules[i].config.enabled = false;
@@ -241,14 +330,29 @@ impl Service {
         Ok(())
     }
 }
+fn remember_meetings(rule: &mut Rule, events: Option<&[String]>) {
+    if let Some(keys) = events {
+        rule.meetings.extend_from_slice(keys);
+        if rule.meetings.len() > 64 {
+            rule.meetings.drain(..rule.meetings.len() - 64);
+        }
+    }
+}
+
 async fn validate(store: &Store, config: &Config) -> Outcome<()> {
     config.validate()?;
     let all = sources::available(store)
         .await
         .map_err(|_| Problem(503, STORAGE.into()))?;
     matching(all, &config.sources).map_err(|e| Problem(412, e.into()))?;
-    if !store.isolated() && config.agent.executable().is_none() {
-        return Err(Problem::invalid(config.agent.unavailable()));
+    if !store.isolated() {
+        for agent in std::iter::once(config.agent).chain(config.branch.iter().flat_map(|b| {
+            std::iter::once(b.profile.agent).chain(b.otherwise.as_ref().map(|p| p.agent))
+        })) {
+            if agent.executable().is_none() {
+                return Err(Problem::invalid(agent.unavailable()));
+            }
+        }
     }
     Ok(())
 }

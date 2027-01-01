@@ -1,5 +1,7 @@
+import { TwoToneIcon } from '../../design-system/TwoToneIcon'
+import { recordGlyphs } from '../../design-system/workspaceGlyphs'
 import { memberPath } from '../people/memberRoutes'
-import { CalendarPlus, CheckSquare, GitBranch } from 'lucide-react'
+import { CalendarPlus } from 'lucide-react'
 import { Button, Panel } from '../../design-system/primitives'
 import type { DetailProps } from '../contracts'
 import { commitmentsFor, engagement } from './domain'
@@ -28,11 +30,11 @@ export function StakeholderDetail({ item, items, today, open, create, go }: Deta
             View 1:1s
           </Button>
           <Button variant="pill" onClick={() => create('decision', common)}>
-            <GitBranch />
+            <TwoToneIcon {...recordGlyphs.decision} size={16} />
             Decision
           </Button>
           <Button variant="pill" onClick={() => create('commitment', common)}>
-            <CheckSquare />
+            <TwoToneIcon {...recordGlyphs.commitment} size={16} />
             Commitment
           </Button>
           <Button

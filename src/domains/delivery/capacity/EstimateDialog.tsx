@@ -1,5 +1,6 @@
+import { TwoToneIcon } from '../../../design-system/TwoToneIcon'
+import { workspaceGlyphs } from '../../../design-system/workspaceGlyphs'
 import { useState } from 'react'
-import { Bot, CodeXml } from 'lucide-react'
 import { Button, Field, Input, Modal, Panel, Select, Switcher } from '../../../design-system/primitives'
 import { suggestedFields, type Suggestions } from './suggestions'
 import { effort, hours, projectedLoad, type Estimate, type Forecast } from './model'
@@ -123,7 +124,8 @@ export function EstimateDialog({ initial, previous, matches, title, members, app
         )}
         <Panel className="cap-method" data-selected={row.mode === 'assisted'}>
           <div className="line">
-            <CodeXml /> AI-assisted <small className="end">{total(assisted)}</small>
+            <TwoToneIcon {...workspaceGlyphs.code} size="auto" /> AI-assisted{' '}
+            <small className="end">{total(assisted)}</small>
           </div>
           <div className="cap-inputs">
             {field('build', 'Implementation')}
@@ -132,7 +134,8 @@ export function EstimateDialog({ initial, previous, matches, title, members, app
         </Panel>
         <Panel className="cap-method" data-selected={row.mode === 'delegated'}>
           <div className="line">
-            <Bot /> Agent-led <small className="end">{total(agent)}</small>
+            <TwoToneIcon {...workspaceGlyphs.agent} size="auto" /> Agent-led{' '}
+            <small className="end">{total(agent)}</small>
           </div>
           <div className="cap-inputs">
             {field('prep', 'Preparation')}

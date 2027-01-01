@@ -102,7 +102,7 @@ export function NextUpCalendar({
         <div className="nu-list">
           {planning ? (
             <>
-              <h2>Issues</h2>
+              <h2>Tasks</h2>
               {available.length ? (
                 available.map((t) => (
                   <Button
@@ -118,7 +118,7 @@ export function NextUpCalendar({
                   </Button>
                 ))
               ) : (
-                <p>No issues to schedule</p>
+                <p>No tasks to schedule</p>
               )}
             </>
           ) : (
@@ -198,7 +198,7 @@ export function NextUpCalendar({
             <>
               <h2>{choosing ? 'Selected opening' : 'Longest opening'}</h2>
               <strong>{span(opening.start, opening.end)}</strong>
-              <p>{task ? 'Choose a shorter issue.' : duration(opening.minutes) + ' available'}</p>
+              <p>{task ? 'Choose a shorter task.' : duration(opening.minutes) + ' available'}</p>
             </>
           ) : choosing ? (
             <>

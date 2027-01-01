@@ -37,21 +37,19 @@
   border-top: 1px solid var(--stroke);
   color: var(--secondary);
 }
-.rk-row .state {
-  min-width: 0;
-  gap: 5px;
-  font-size: 12px;
+.rk-row:has([data-row-title][aria-expanded='true']) {
+  background: var(--subtle-selected);
 }
 .rk-late {
   display: none;
 }
 @container risks (max-width:720px) {
   .rk-grid {
-    grid-template-columns: minmax(0, 1fr) 69px 88px 87px 78px;
+    grid-template-columns: minmax(0, 1fr) 69px 88px 106px 78px;
     padding: 0 6px;
     gap: 7px;
   }
-  .rk-grid .state,
+  .rk-grid .row-status,
   .rk-grid .rk-due,
   .rk-grid .rk-owner,
   .rk-grid .rv-health {
@@ -73,10 +71,10 @@
   .rk-row {
     padding: 10px 6px;
   }
-  .rk-grid .state {
+  .rk-grid .row-status {
     grid-area: status;
   }
-  .rk-grid .rk-name {
+  .rk-grid [data-row-title] {
     grid-area: name;
   }
   .rk-grid .rk-due {

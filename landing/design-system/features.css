@@ -1,0 +1,226 @@
+.feature-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 24px;
+  margin-bottom: clamp(26px, 4vw, 52px);
+}
+.feature-heading h2 {
+  font-size: clamp(37px, 4.3vw, 58px);
+  letter-spacing: -0.045em;
+  line-height: 1.09;
+}
+.feature-heading > div {
+  width: 34%;
+  min-width: 260px;
+}
+.feature-heading p,
+.work-update p {
+  font-size: 16px;
+}
+.feature-heading .action,
+.work-update .action {
+  height: 36px;
+  padding: 0 14px;
+  font-size: 14px;
+  margin-top: 14px;
+}
+.feature-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+.dm .feature-tile,
+.workshop {
+  --illos-dark: 1;
+  --illos-ground: var(--tile);
+  --illos-ink: #dadadc;
+  --illos-accent: var(--accent);
+  --illos-over: var(--slow);
+  container-type: inline-size;
+}
+.dm .feature-tile {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: flex-start;
+  text-align: left;
+  background: var(--illos-ground);
+  border-radius: 20px;
+  overflow: hidden;
+  padding: clamp(18px, 2.1vw, 28px);
+  gap: 9px;
+  min-height: clamp(281px, 29vw, 372px);
+}
+.feature-tile h3 {
+  margin: 0;
+  font-size: clamp(17px, 1.6vw, 21px);
+  letter-spacing: -0.035em;
+  font-weight: 530;
+  line-height: 1.2;
+}
+.tile-copy {
+  color: var(--copy);
+  font-size: clamp(14px, 1.25vw, 16px);
+  line-height: 1.45;
+  max-width: 31ch;
+}
+.feature-tile .ds-agent-workshop,
+.tile-art {
+  display: block;
+  position: absolute;
+  pointer-events: none;
+  left: 0;
+  right: 0;
+  bottom: 2%;
+  height: 58%;
+}
+.tile-art svg,
+.ds-agent-workshop svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.tile-art svg :is(path, ellipse, polygon, circle) {
+  vector-effect: none;
+}
+.feature-tile.pipeline {
+  grid-column: span 2;
+}
+.pipeline .tile-copy {
+  max-width: 40%;
+}
+
+.workshop .ds-agent-workshop {
+  max-width: 680px;
+  margin: 0 auto 16px;
+}
+.workshop .st[data-enabled] {
+  cursor: pointer;
+}
+.work-steps {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 5px;
+}
+.work-steps button {
+  min-height: 42px;
+  border-radius: 8px;
+  font-size: 14px;
+  background: #ffffff08;
+  color: var(--copy);
+}
+.work-steps button[aria-pressed='true'] {
+  background: var(--accent-tint);
+  color: var(--accent);
+}
+.work-update {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  min-height: 106px;
+  padding: 14px 0 0;
+}
+.work-update .action {
+  flex: none;
+  margin: 0;
+}
+@media (max-width: 900px) {
+  .feature-heading p {
+    font-size: 14px;
+  }
+  .feature-grid {
+    gap: 9px;
+  }
+  .feature-tile .ds-agent-workshop,
+  .tile-art {
+    height: 55%;
+  }
+}
+@media (max-width: 760px) {
+  .feature-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .feature-heading {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 16px;
+  }
+  .feature-heading > div {
+    width: 100%;
+    max-width: 420px;
+  }
+  .work-update {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .work-steps button {
+    font-size: 12px;
+  }
+  .work-update p {
+    font-size: 14px;
+  }
+}
+@media (max-width: 540px) {
+  .feature-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .feature-tile.pipeline {
+    grid-column: auto;
+  }
+  .dm .feature-tile {
+    min-height: clamp(296px, 79vw, 355px);
+    padding: 22px;
+  }
+  .pipeline .tile-copy,
+  .tile-copy {
+    max-width: 34ch;
+    font-size: 15px;
+  }
+  .feature-tile h3 {
+    font-size: 19px;
+  }
+  .tile-art,
+  .feature-tile .ds-agent-workshop {
+    height: 59%;
+  }
+}
+.tile-art .lab {
+  display: none;
+}
+.pipeline .tile-art {
+  transform: scaleX(-1);
+  inset: -16% -12% -20% -6%;
+  height: auto;
+}
+.gateway .tile-art {
+  transform: translateX(12%) scale(1.38);
+  bottom: 4%;
+}
+.privacy .tile-art {
+  transform: translateX(12%) scale(1.4);
+  bottom: 4%;
+}
+.history .tile-art {
+  transform: translateX(8%) scale(1.28);
+  bottom: 4%;
+}
+@media (max-width: 540px) {
+  .pipeline .tile-art {
+    inset: 24% 0 -12% -12%;
+  }
+}
+
+/* Keep the timing and keyframes in each bundled SVG. */
+@media (prefers-reduced-motion: no-preference) {
+  .tile-art svg * {
+    animation-iteration-count: infinite !important;
+    animation-play-state: paused !important;
+  }
+  .feature-tile[data-running='true'] .tile-art svg * {
+    animation-play-state: running !important;
+  }
+}

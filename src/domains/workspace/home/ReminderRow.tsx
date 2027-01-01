@@ -1,12 +1,7 @@
-import {
-  AlarmClock,
-  ArrowUpRight,
-  CalendarClock,
-  ChevronDown,
-  Clock3,
-  GitPullRequest,
-  ListTodo,
-} from 'lucide-react'
+import { Glyph } from '../../../controls/Status'
+import { ArrowUpRight, ChevronDown } from 'lucide-react'
+import { TwoToneIcon } from '../../../design-system/TwoToneIcon'
+import { workspaceGlyphs } from '../../../design-system/workspaceGlyphs'
 import type { ReactNode } from 'react'
 import { Button, Collapse } from '../../../design-system/primitives'
 import { useRecordRows } from '../../../collections/useRecordRows'
@@ -36,16 +31,15 @@ export function ReminderRow({
 }) {
   const record = useRecordRows()
   const item = row.reminder
-  const Icon =
+  const overdue = row.day && row.day < today
+  const glyph =
     item.kind === 'meeting'
-      ? CalendarClock
+      ? workspaceGlyphs.calendar
       : item.kind === 'decision'
-        ? GitPullRequest
-        : row.day && row.day < today
-          ? AlarmClock
-          : item.kind === 'issue'
-            ? ListTodo
-            : Clock3
+        ? workspaceGlyphs.decisions
+        : overdue
+          ? workspaceGlyphs.overdue
+          : workspaceGlyphs.time
   return (
     <article>
       <div className="mg-reminder">
@@ -54,7 +48,7 @@ export function ReminderRow({
             {String(index + 1).padStart(2, '0')}
           </small>
           <span className="eb-type">
-            <Icon />
+            {item.kind === 'issue' && !overdue ? <Glyph item={item} /> : <TwoToneIcon {...glyph} size={15} />}
           </span>
           <span className="clip eb-title">{item.title}</span>
           <small className="clip eb-meta">{row.context}</small>

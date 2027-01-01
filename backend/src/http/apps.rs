@@ -30,20 +30,7 @@ pub(super) async fn execute(api: &Api, path: &str, req: Request) -> Outcome<Resp
             let (id, run) = resource
                 .strip_suffix("/runs")
                 .map_or((resource, false), |s| (s, true));
-            if !matches!(
-                id,
-                "linear"
-                    | "slack"
-                    | "jira"
-                    | "gitlab"
-                    | "confluence"
-                    | "gmail"
-                    | "googlemeet"
-                    | "googledrive"
-                    | "notion"
-                    | "grafana"
-                    | "pagerduty"
-            ) {
+            if !api.apps.supports(id) {
                 return Err(Problem(404, "Unknown integration.".into()));
             }
             let method = req.method().clone();

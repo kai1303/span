@@ -8,7 +8,8 @@ export function DonutChart({
   unit = '',
   onSelect,
   selected,
-}: Props & { data: Slice[]; onSelect?: (label: string) => void; selected?: string }) {
+  showValues = true,
+}: Props & { data: Slice[]; onSelect?: (label: string) => void; selected?: string; showValues?: boolean }) {
   const reduced = useReducedMotion()
   const ring = useRef<SVGSVGElement>(null)
   const inView = useInView(ring, { once: true })
@@ -59,11 +60,17 @@ export function DonutChart({
           })}
         </svg>
         <div>
-          <strong>
-            {number(focus?.value ?? total)}
-            {unit}
-          </strong>
-          <small>{focus ? Math.round((focus.value / total) * 100) + '%' : 'Total'}</small>
+          {showValues ? (
+            <>
+              <strong>
+                {number(focus?.value ?? total)}
+                {unit}
+              </strong>
+              <small>{focus ? Math.round((focus.value / total) * 100) + '%' : 'Total'}</small>
+            </>
+          ) : (
+            <small>{focus?.label ?? label}</small>
+          )}
         </div>
       </div>
       <div className="hm-key">
@@ -91,10 +98,12 @@ export function DonutChart({
           >
             <i style={{ background: s.color ?? color(i) }} />
             {s.label}
-            <span>
-              {number(s.value)}
-              {unit}
-            </span>
+            {showValues && (
+              <span>
+                {number(s.value)}
+                {unit}
+              </span>
+            )}
           </MotionButton>
         ))}
       </div>

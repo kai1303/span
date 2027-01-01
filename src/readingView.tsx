@@ -5,6 +5,14 @@ import type { RecordItem } from './workspace'
 export type ReadingView = {
   page: string
   layout: string
+  article?: {
+    id: string
+    title: string
+    publisher: string
+    snapshot: (
+      question: string,
+    ) => ReturnType<typeof import('./domains/workspace/blogs/articleContext').articleSnapshot>
+  }
   rows?: RecordItem[]
   focus?: RecordItem
   selectedClaimId?: string

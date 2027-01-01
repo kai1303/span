@@ -3,6 +3,12 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { draftItem } from '../src/workspace.ts'
 import { knowledgeMap, mapWindow } from '../src/domains/workspace/knowledgeMap.ts'
+import {
+  followNode,
+  graphLinkCounts,
+  previousNode,
+  visibleSelection,
+} from '../src/domains/workspace/knowledgePresentation.ts'
 import { placeNetwork } from '../src/design-system/mapLabels.ts'
 import { radialLayout, networkLayout, directNeighbors } from '../src/design-system/radialLayout.ts'
 import { readRoute, routeFor } from '../src/shell/navigation.ts'
@@ -42,6 +48,33 @@ test('knowledge displays approved sources, directed links and safe record endpoi
   const page = readRoute('#/knowledge').page
   assert.equal(contributorRoute('#/knowledge').page.key, 'knowledge')
   assert.equal(routeFor(items[2], page), 'documents/plan')
+})
+
+test('[documents] Explorer keeps reviewed page provenance on the dependency', () => {
+  const items = [row('project', 'migration'), row('service', 'ledger')]
+  for (const [app, name, url] of [
+    ['notion', 'Notion', 'https://www.notion.so/Plan-12345678123442348234123456789abc'],
+    ['confluence', 'Confluence Cloud', 'https://demo.atlassian.net/wiki/pages/viewpage.action?pageId=7'],
+  ]) {
+    const page = {
+      id: 'spec',
+      app,
+      url,
+      title: 'Delivery spec',
+      quote: 'Payment migration depends on Ledger.',
+      relation: 'dependsOn',
+      subjectId: 'migration',
+      objectId: 'ledger',
+      approved: true,
+    }
+    const graph = knowledgeMap(items, [page])
+    const citation = graph.entries.get('evidence:spec')
+    assert.equal(citation.branch, name)
+    assert.equal(citation.claim.url, url)
+    assert.equal(citation.claim.title, 'Delivery spec')
+    assert.ok(graph.neighbors.get('migration').some((n) => n.id === 'ledger' && n.label === 'Depends on'))
+    assert.equal(knowledgeMap(items, []).entries.has('evidence:spec'), false)
+  }
 })
 
 test('the bounded graph keeps the selected record and neighbors, with deterministic layouts', () => {
@@ -201,7 +234,7 @@ test('focused flow keeps every record and routes cycles, parallel edges and disc
   }
 })
 
-test('ontology projects new types only from certified evidence and excludes private records', async () => {
+test('ontology includes private record positions without exposing their titles', async () => {
   const { catalog } = await import('../src/domains/workspace/ontology.ts')
   const items = [
     row('service', 'ledger'),
@@ -229,18 +262,18 @@ test('ontology projects new types only from certified evidence and excludes priv
   }
   const claims = [claim, { ...claim, id: 'm', app: 'googlemeet' }]
   const draft = catalog(items)
-  assert.equal(draft.Entities.length, 34)
-  assert.equal(draft.Relationships.length, 37)
-  assert.deepEqual(
-    draft.Entities.flatMap((r) => r.samples.map((s) => s.id)),
-    ['ledger'],
-  )
+  assert.equal(draft.Entities.length, 86)
+  assert.equal(draft.Relationships.length, 114)
+  const samples = draft.Entities.flatMap((r) => r.samples)
+  assert.deepEqual(samples.map((s) => s.id).sort(), ['hidden', 'ledger', 'private'])
+  assert.equal(samples.find((s) => s.id === 'hidden').label, 'Private document · 1')
+  assert.equal(samples.find((s) => s.id === 'private').row, undefined)
   const data = catalog(items, {
     claims,
     ontology: [{ id: 'd', pattern, history: [definition], status: 'certified', examples: claims }],
   })
   assert.equal(data.Entities.find((r) => r.id === 'team').samples.length, 1)
-  assert.equal(data.Relationships.length, 37)
+  assert.equal(data.Relationships.length, 114)
   const map = knowledgeMap(items, claims)
   const team = map.all.find((e) => e.type === 'team')
   assert.equal(team.label, 'Platform Team')
@@ -251,4 +284,55 @@ test('ontology projects new types only from certified evidence and excludes priv
   )
   assert.equal(knowledgeMap(items, [{ ...claim, approved: false }]).all.length, 1)
   assert.equal(knowledgeMap(items, [{ ...claim, definition: undefined }]).all.length, 1)
+})
+
+test('graph navigation reverses distinct selections, resets at the root and bounds long trails', () => {
+  const first = followNode({ history: [] }, 'migrate')
+  const second = followNode(first, 'leo')
+  assert.equal(followNode(second, 'leo'), second)
+  const third = followNode(second, 'platform')
+  assert.deepEqual(previousNode(third), second)
+  assert.deepEqual(previousNode(previousNode(third)), first)
+  assert.deepEqual(followNode(third), { id: undefined, history: [] })
+  let current = first
+  for (let i = 0; i < 150; i++) current = followNode(current, String(i))
+  assert.equal(current.history.length, 100)
+  assert.equal(current.history[0], '49')
+  assert.equal(previousNode(current).id, '148')
+})
+
+test('an initial graph link waits for its first snapshot but pruned selections cannot reappear', () => {
+  const initial = { id: 'migrate', pending: true, history: [] }
+  const empty = new Map()
+  assert.equal(visibleSelection(initial, empty), initial)
+  const entries = new Map([
+    ['migrate', {}],
+    ['platform', {}],
+  ])
+  const resolved = visibleSelection(initial, entries)
+  assert.deepEqual(resolved, { id: 'migrate', history: [] })
+  const trail = followNode(followNode(resolved, 'leo'), 'platform')
+  const pruned = visibleSelection(trail, entries)
+  assert.deepEqual(previousNode(pruned), resolved)
+  const removed = visibleSelection(pruned, empty)
+  assert.equal(visibleSelection(removed, entries).id, undefined)
+  assert.deepEqual(removed.history, [])
+  const cycle = followNode(followNode(resolved, 'leo'), 'migrate')
+  assert.deepEqual(visibleSelection(cycle, entries), resolved)
+})
+
+test('projected link counts include parallel and reverse links and count a self-link once', () => {
+  const links = [
+    { from: 'a', to: 'b' },
+    { from: 'a', to: 'b' },
+    { from: 'b', to: 'a' },
+    { from: 'b', to: 'b' },
+  ]
+  assert.deepEqual(
+    [...graphLinkCounts(links)],
+    [
+      ['a', 3],
+      ['b', 4],
+    ],
+  )
 })

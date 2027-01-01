@@ -1,8 +1,9 @@
+import { personalGraph } from './personalGraph.ts'
 import { names, type Kind, type RecordItem } from '../../workspace.ts'
 import type { Definition, Knowledge, Pattern } from './knowledge.ts'
-import { graphTypes, signatures, graphSignature } from './graphSchema.ts'
+import { graphTypeName, graphTypes, signatures, graphSignature } from './graphSchema.ts'
 import { knowledgeGraph, type Relation } from './knowledgeGraph.ts'
-import { branches, knowledgeMap, visibleKnowledge } from './knowledgeMap.ts'
+import { branches, knowledgeMap, recordDomain, visibleKnowledge } from './knowledgeMap.ts'
 import { usableClaims } from './reviewedKnowledge.ts'
 
 const predicates: Record<Exclude<Relation, 'custom'>, [string, string]> = {
@@ -23,9 +24,8 @@ const predicates: Record<Exclude<Relation, 'custom'>, [string, string]> = {
 }
 
 export const typeName = (kind: string) => {
-  if (kind === 'api') return 'API'
   const name = Object.hasOwn(branches, kind) ? names[kind as Kind] : kind
-  return name.charAt(0).toUpperCase() + name.slice(1)
+  return graphTypeName(name)
 }
 
 export function signature(p: Pattern) {
@@ -42,24 +42,38 @@ export type CatalogRow = {
   definition?: Definition
 }
 
-export function catalog(items: RecordItem[], knowledge?: Knowledge) {
+export function catalog(
+  items: RecordItem[],
+  knowledge?: Knowledge,
+  model = personalGraph(knowledgeMap(items, knowledge?.claims ?? []), items),
+) {
   const definitions = knowledge?.ontology ?? []
   const certified = definitions.filter((d) => d.status === 'certified')
-  const model = knowledgeMap(items, knowledge?.claims ?? [])
   const visible = visibleKnowledge(items)
   const claims = usableClaims(visible, knowledge?.claims ?? [])
   const graph = knowledgeGraph(visible)
+  const samplesByType = new Map<string, typeof model.all>()
+  for (const e of model.all) {
+    if (e.claim) continue
+    const kind = e.row?.kind ?? e.privateKind ?? e.type
+    const samples = samplesByType.get(kind)
+    if (samples) samples.push(e)
+    else samplesByType.set(kind, [e])
+  }
   const kinds = new Set([
+    ...samplesByType.keys(),
     ...Object.keys(branches),
     ...graphTypes.keys(),
     ...certified.flatMap((d) => [d.pattern.from, d.pattern.to]),
   ])
   const entities: CatalogRow[] = [...kinds].map((kind) => {
-    const samples = model.all.filter((e) => !e.claim && (e.row?.kind ?? e.type) === kind)
+    const group =
+      graphTypes.get(kind) ?? (Object.hasOwn(branches, kind) ? recordDomain(kind as Kind) : undefined)
+    const samples = samplesByType.get(kind) ?? []
     return {
       id: kind,
       label: typeName(kind),
-      detail: graphTypes.get(kind) ?? (Object.hasOwn(branches, kind) ? 'Workspace record' : 'Certified type'),
+      detail: group ?? samples[0]?.group ?? 'Certified type',
       samples,
     }
   })
@@ -109,7 +123,10 @@ export function catalog(items: RecordItem[], knowledge?: Knowledge) {
     if (!relationship) continue
     const a = model.entries.get(edge.from)!,
       b = model.entries.get(edge.to)!
-    relationship.samples.push({ id: 'evidence:' + edge.evidence[0].id, label: a.label + ' → ' + b.label })
+    relationship.samples.push({
+      id: edge.evidence.length ? 'evidence:' + edge.evidence[0].id : edge.from,
+      label: a.label + ' → ' + b.label,
+    })
   }
   for (const c of claims) {
     const id = c.definition?.builtin === 'alsoKnownAs' ? 'alsoKnownAs' : c.relation

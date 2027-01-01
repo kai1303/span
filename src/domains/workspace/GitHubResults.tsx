@@ -1,20 +1,23 @@
+import { TwoToneIcon } from '../../design-system/TwoToneIcon'
+import { workspaceGlyphs } from '../../design-system/workspaceGlyphs'
 import { useState } from 'react'
 import { motion } from 'motion/react'
-import { ArrowUpRight, GitPullRequest } from 'lucide-react'
+import { ArrowUpRight } from 'lucide-react'
 import { Anchor, Button, Panel, useControlMotion } from '../../design-system'
-import { useGitHubResource, syncDate } from './githubClient'
+import { syncDate } from './githubClient'
+import { useWorkspacePulls } from './developmentSource'
 import { summarize } from './github'
 import './github.css'
 
 export function GitHubResults({ destination }: { destination: 'delivery' | 'insights' }) {
-  const feed = useGitHubResource('/pull-requests')
+  const feed = useWorkspacePulls()
   return <GitHubSummary destination={destination} {...feed} />
 }
 export function GitHubSummary({
   destination,
   data,
   offline,
-}: { destination: 'delivery' | 'insights' } & ReturnType<typeof useGitHubResource<'/pull-requests'>>) {
+}: { destination: 'delivery' | 'insights' } & ReturnType<typeof useWorkspacePulls>) {
   const [limit, show] = useState(5)
   const { reveal } = useControlMotion()
   if (
@@ -28,7 +31,7 @@ export function GitHubSummary({
     <Panel className="gh-results">
       <motion.div {...reveal}>
         <div className="line gh-heading">
-          <GitPullRequest />
+          <TwoToneIcon {...workspaceGlyphs['pull-requests']} size={16} />
           <h2>GitHub pull requests</h2>
           <Anchor className="end" href="#/integrations">
             Integrations

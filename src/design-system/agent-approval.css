@@ -1,0 +1,52 @@
+.ds-agent-approval {
+  --illos-dark: 1;
+  --illos-ground: var(--surface);
+  --illos-ink: var(--secondary);
+  --illos-accent: #3fdec9;
+  --illos-over: var(--warning);
+  min-width: 0;
+}
+:root[data-theme='light'] .ds-agent-approval {
+  --illos-dark: 0;
+  --illos-accent: #1a7569;
+}
+.ds-gate-art svg {
+  display: block;
+  width: min(92%, 340px);
+  height: auto;
+  margin: 4px auto 10px;
+}
+.ds-agent-approval[data-compact='true'] .ds-gate-art svg {
+  width: min(100%, 170px);
+  margin-block: 0;
+}
+.ds-agent-approval dl {
+  display: grid;
+  gap: 6px;
+  margin: 0 2px;
+  padding: 10px;
+  border-radius: 10px;
+  background: var(--trace-tone, var(--subtle-hover));
+  font-size: 12px;
+  line-height: 1.45;
+}
+.ds-agent-approval dl > div {
+  display: grid;
+  grid-template-columns: 68px minmax(0, 1fr);
+  gap: 8px;
+}
+.ds-agent-approval dt {
+  color: var(--muted);
+}
+.ds-agent-approval dd {
+  color: var(--secondary);
+  overflow-wrap: anywhere;
+  margin: 0;
+}
+.ds-gate-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  justify-content: flex-end;
+  margin: 10px 4px;
+}

@@ -3,6 +3,7 @@ import { createRoot } from 'react-dom/client'
 import { MotionConfig } from 'motion/react'
 import './components.css'
 import './styles.css'
+import { SpanLoading } from './design-system/SpanLoading'
 import { entryRole } from './shell/entry'
 import { ChooseRole } from './shell/ChooseRole'
 
@@ -17,13 +18,7 @@ function Span() {
   const role = useSyncExternalStore(subscribe, () => entryRole(location))
   if (!role) return <ChooseRole example={new URLSearchParams(location.search).has('example')} />
   return (
-    <Suspense
-      fallback={
-        <div className="dm em-content" role="status">
-          Opening Span…
-        </div>
-      }
-    >
+    <Suspense fallback={<SpanLoading label="Opening Span" fullScreen />}>
       <App role={role} />
     </Suspense>
   )

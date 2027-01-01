@@ -1,5 +1,7 @@
+import { TwoToneIcon } from '../../../design-system/TwoToneIcon'
+import { workspaceGlyphs } from '../../../design-system/workspaceGlyphs'
 import { useMemo, useState } from 'react'
-import { Bot, CodeXml, Plus, X, Pencil } from 'lucide-react'
+import { Plus, X, Pencil } from 'lucide-react'
 import { Button, EmptyState, Panel, Select, Tooltip } from '../../../design-system/primitives'
 import { effort, estimate, hours, type CapacityPlan, type Estimate, type Forecast } from './model'
 import type { SummaryProps } from '../../contracts'
@@ -65,7 +67,7 @@ export function Scope({ items, open, plan, data, update, exampleHistory }: Props
       {data.work.map((row) => {
         const item = records.get(row.id)!
         const delegated = row.mode === 'delegated'
-        const Icon = delegated ? Bot : CodeXml
+        const glyph = delegated ? workspaceGlyphs.agent : workspaceGlyphs.code
         const cost = effort(row)
         const matches = cost.missing ? suggest(item) : {}
         const proposed = effort({ ...row, ...suggestedFields(row, matches) })
@@ -86,7 +88,7 @@ export function Scope({ items, open, plan, data, update, exampleHistory }: Props
                 ))}
             </Button>
             <Button className="line cap-flow" data-agent={delegated} onClick={() => edit(row)}>
-              <Icon />
+              <TwoToneIcon {...glyph} size="auto" />
               {delegated ? 'Agent-led' : 'AI-assisted'}
             </Button>
             <span className="cap-cost">

@@ -9,6 +9,8 @@ export {
 } from './DaySchedule'
 export { VerticalBarChart, ProjectProgress, CalendarHeatmap, DonutChart, StackedBarChart } from './Charts'
 export { SankeyChart } from './SankeyChart'
+export { TrafficFlow } from './TrafficFlow'
+export { matchesTraffic, trafficRibbons, type TrafficPins } from './traffic'
 export { sankeyLayout, flowSelection, type RibbonPath } from './sankey'
 export { TrendChart } from './TrendChart'
 export type { Meeting } from './schedule'

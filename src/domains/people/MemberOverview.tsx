@@ -1,14 +1,7 @@
+import { TwoToneIcon } from '../../design-system/TwoToneIcon'
+import { workspaceGlyphs } from '../../design-system/workspaceGlyphs'
 import { useState, type ReactNode } from 'react'
-import {
-  UserRoundCheck,
-  Box,
-  CalendarDays,
-  ChevronRight,
-  ClipboardCheck,
-  ListChecks,
-  Plus,
-  Target,
-} from 'lucide-react'
+import { ChevronRight, Plus } from 'lucide-react'
 import { Metrics } from '../../design-system/Metrics'
 import { Button, Collapse, Panel } from '../../design-system/primitives'
 import { useRecordRows } from '../../collections/useRecordRows'
@@ -52,7 +45,7 @@ export function MemberOverview({
       <SkillsPanel key={item.id} person={item} items={items} today={today} open={open} drafts={drafts} />
       <Panel className="mp-dates">
         <Button className="line" onClick={() => select('1:1s')}>
-          <CalendarDays />
+          <TwoToneIcon {...workspaceGlyphs.calendar} size={16} />
           <span>Next 1:1</span>
           <small className="end">
             {next ? shortDate(next.start, today) + ' · ' + next.time : 'Unscheduled'}
@@ -60,7 +53,7 @@ export function MemberOverview({
           <ChevronRight />
         </Button>
         <Button className="line" onClick={() => select('Reviews')}>
-          <ClipboardCheck />
+          <TwoToneIcon {...workspaceGlyphs.reviews} size={16} />
           <span>Next review</span>
           <small className="end">
             {review ? shortDate(review.target, today) || 'Date pending' : 'Unscheduled'}
@@ -70,16 +63,16 @@ export function MemberOverview({
       </Panel>
       {(
         [
-          ['Responsibilities', UserRoundCheck, responsibilities, 'No delegated responsibilities'],
-          ['Projects led', Box, owned, 'No active projects'],
-          ['Active work', ListChecks, work, 'No open tasks or commitments'],
-          ['Growth goals', Target, activeGoals, 'No active goals'],
+          ['Responsibilities', workspaceGlyphs.delegation, responsibilities, 'No delegated responsibilities'],
+          ['Projects led', workspaceGlyphs.projects, owned, 'No active projects'],
+          ['Active work', workspaceGlyphs.tasks, work, 'No open tasks or commitments'],
+          ['Growth goals', workspaceGlyphs.objectives, activeGoals, 'No active goals'],
         ] as const
-      ).map(([title, Icon, records, empty]) => (
+      ).map(([title, glyph, records, empty]) => (
         <Panel className="oo-section" key={title} data-record-group>
           <div className="line">
             <h2 className="line">
-              <Icon />
+              <TwoToneIcon {...glyph} size={16} />
               {title}
             </h2>
             {records === responsibilities && (

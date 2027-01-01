@@ -5,7 +5,7 @@ import { positionLayer, type Placement } from '../placement'
 import './popover.css'
 
 type LayerProps = {
-  anchor: RefObject<HTMLElement | null>
+  anchor: RefObject<HTMLElement | SVGElement | null>
   placement?: Placement
   tooltip?: boolean | 'preview'
   close: (restore?: boolean) => void
@@ -29,6 +29,7 @@ export function Layer({
   tooltip,
 }: LayerProps) {
   const ref = useRef<HTMLDivElement>(null)
+  const exiting = useRef(false)
   const present = useIsPresent()
   const { reveal, reduced } = useControlMotion()
   const transition =
@@ -43,7 +44,14 @@ export function Layer({
   useLayoutEffect(() => {
     const panel = ref.current!,
       button = anchor.current!
-    if (!present) return
+    if (!present) {
+      exiting.current = true
+      return
+    }
+    // A quick reopen can reuse a fading layer underneath a newly opened chat.
+    // Rejoin the native top layer above it, preserving the mounted contents.
+    if (exiting.current && panel.matches(':popover-open')) panel.hidePopover()
+    exiting.current = false
     panel.showPopover()
     function place() {
       const bounds = button.getBoundingClientRect()

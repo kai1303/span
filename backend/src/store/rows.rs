@@ -35,7 +35,13 @@ pub(super) fn decode(bytes: &[u8]) -> Outcome<Snapshot> {
         if row.value.is_empty() {
             continue;
         }
-        if row.id == "@meta" {
+        if let Some(key) = row.id.strip_prefix("@impact/") {
+            let item: Value = serde_json::from_str(&row.value).map_err(|_| unavailable())?;
+            if item["id"] != key {
+                return Err(unavailable());
+            }
+            state.data.impact.insert(key.to_owned(), item);
+        } else if row.id == "@meta" {
             let meta: Metadata = serde_json::from_str(&row.value).map_err(|_| unavailable())?;
             state.data.descriptions = meta.descriptions;
             state.data.actions = meta.actions;
@@ -100,6 +106,16 @@ pub(super) fn encode(old: &Workspace, new: &Workspace, revision: u64) -> Outcome
     }
     for key in previous.keys() {
         push(key, &Value::Null, String::new())?;
+    }
+    for (key, item) in &new.impact {
+        if old.impact.get(key) != Some(item) {
+            push(&format!("@impact/{key}"), &Value::Null, item.to_string())?;
+        }
+    }
+    for key in old.impact.keys() {
+        if !new.impact.contains_key(key) {
+            push(&format!("@impact/{key}"), &Value::Null, String::new())?;
+        }
     }
     if old.actions != new.actions
         || old.descriptions != new.descriptions

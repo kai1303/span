@@ -131,7 +131,7 @@ await isolatedWorkspace(async () => {
     await click('Edit GitHub')
     await page.getByLabel('Access level').fill('Repository read')
     await save('Save checklist')
-    await click('Hiring pipeline')
+    await tab('Hiring 1')
     await tab('Pipeline')
     await click(/^Review offer/)
     await click('Offer accepted')
@@ -422,7 +422,7 @@ await isolatedWorkspace(async () => {
     }
     await page.reload()
     await expect(board).not.toContainText(offer.title)
-    await tab('Active employees')
+    await tab('Confirmed hires')
     await expect(btn(/^Avery Chen Platform engineer/)).toBeVisible()
     assert.equal((await state()).find((p) => p.id === employee.id).onboarding.stage, 6)
     await click(/^Avery Chen Platform engineer/)

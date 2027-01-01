@@ -1,3 +1,8 @@
+.ar-reply,
+.ar-response {
+  --ar-tool-icon: 15px;
+  --ar-tool-gap: 6px;
+}
 .ar-reply {
   margin: 16px 0 0;
   min-width: 0;
@@ -17,6 +22,12 @@
   /* Match Space's paint order for the disclosure and its rounded output border. */
   position: relative;
   display: flow-root;
+  --ar-activity-gap: 2px;
+  margin-bottom: var(--ar-activity-gap);
+}
+/* Animate the inner gap with the content so toggling never shifts the header. */
+.ar-activity-body {
+  padding-top: var(--ar-activity-gap);
 }
 .ar-activity,
 .ar-tool,
@@ -36,14 +47,14 @@
 .dm .ar-activity > .quiet,
 .dm .ar-tool > .ar-tool-toggle {
   display: flex;
-  gap: 6px;
+  gap: var(--ar-tool-gap);
   align-items: center;
   justify-content: flex-start;
   width: fit-content;
   max-width: 100%;
   border: none;
   border-radius: 4px;
-  color: inherit;
+  color: var(--activity-secondary);
   background: none;
   font: inherit;
   letter-spacing: normal;
@@ -56,12 +67,12 @@
   width: 100%;
   white-space: normal;
   text-align: start;
-  margin: 0 0 8px;
+  margin: 0;
   gap: 8px;
   font-size: 14px;
-  color: var(--activity-secondary);
 }
-.dm .ar-activity > .quiet:hover {
+.dm .ar-activity > .quiet:is(:hover, :focus-visible),
+.dm .ar-tool > .ar-tool-toggle:not([data-failed]):is(:hover, :focus-visible) {
   color: var(--activity-text);
 }
 .dm .ar-activity > .quiet:focus-visible,
@@ -84,10 +95,21 @@
   width: 13px;
   height: 13px;
 }
-.dm .ar-tool-toggle > svg {
+.dm .ar-tool-toggle > svg,
+.ar-tool-provider {
   flex: none;
-  width: 15px;
-  height: 15px;
+  width: var(--ar-tool-icon);
+  height: var(--ar-tool-icon);
+}
+.ar-tool-provider {
+  background-color: currentColor;
+  mask-position: center;
+  mask-repeat: no-repeat;
+  mask-size: contain;
+}
+.ar-tool-provider[data-provider='span'] {
+  mask-mode: luminance;
+  mask-size: 120%;
 }
 .dm .ar-tool-toggle .ar-caret svg {
   width: 12px;
@@ -100,10 +122,12 @@
 .ar-response:is([data-section='activity'], [data-section='live']) > :not([data-group]),
 .ar-tool-group > .ar-tool,
 .dm .ar-tool[data-group] > .ar-tool-toggle {
-  margin-bottom: 4px;
+  margin-bottom: var(--ar-step-gap, 4px);
 }
-.ar-response[data-section='live'] > :last-child,
-.ar-response[data-section='live'] > :last-child .ar-tool-group > :last-child {
+.ar-activity .ar-tool :is(.ar-tool-details, .ar-shell),
+.ar-response:is([data-section='activity'], [data-section='live']) > :last-child,
+.ar-response:is([data-section='activity'], [data-section='live']) > :last-child .ar-tool-group > :last-child,
+.dm .ar-response > .ar-tool[data-group]:last-child > .ar-tool-toggle[aria-expanded='false'] {
   margin-bottom: 0;
 }
 .ar-activity p:only-child {
@@ -111,9 +135,6 @@
 }
 .ar-tool summary {
   cursor: pointer;
-}
-.dm .ar-tool > .ar-tool-toggle:is([data-kind='shell'], [data-kind='connector']) {
-  color: var(--activity-secondary);
 }
 .dm .ar-tool > .ar-tool-toggle[data-failed] {
   color: #f28282;
@@ -133,6 +154,12 @@
 }
 .ar-tool-details > * + * {
   margin-top: 6px;
+}
+.ar-tool-name {
+  display: block;
+  color: var(--activity-secondary);
+  font: 12px/1.5 ui-monospace, monospace;
+  overflow-wrap: anywhere;
 }
 .ar-tool-details > [role='region'] {
   display: grid;
@@ -211,8 +238,9 @@
   line-height: 22.5px;
 }
 @media (prefers-reduced-motion: no-preference) and (forced-colors: none) {
-  .ar-reply [data-running] {
-    background: linear-gradient(100deg, #797c81 34%, var(--activity-text) 46% 54%, #797c81 66%) 100% 0 / 300%
+  .ar-reply [data-running],
+  .ar-tool-progress[data-running] {
+    background: linear-gradient(100deg, #797c81 34%, var(--activity-text, var(--text)) 46% 54%, #797c81 66%) 100% 0 / 300%
       100%;
     background-clip: text;
     color: transparent;
@@ -243,7 +271,7 @@
 }
 .ar-tools {
   display: flex;
-  margin: 4px 0 0 -6px;
+  margin-top: 4px;
 }
 .ar-tools .quiet,
 .ar-chart .quiet {

@@ -1,4 +1,4 @@
-import { Box, FileText, ListTodo, Users } from 'lucide-react'
+import { recordGlyphs } from '../workspaceGlyphs'
 import type { AgentEntity } from '../replies/AgentEntityCard'
 import { previewCharts, previewResults, chartExamples, exampleResponse } from './resultExamples'
 import type { AgentTool } from '../replies/response'
@@ -32,7 +32,7 @@ const records: AgentEntity[] = [
     href: '#/projects/payment',
     title: 'Payment migration',
     label: 'Project · PAY-12',
-    icon: Box,
+    glyph: recordGlyphs.project,
     status: 'In Progress',
     tone: 'accent',
     fields: [
@@ -44,7 +44,7 @@ const records: AgentEntity[] = [
     href: '#/tasks/rollback',
     title: 'Verify the rollback plan',
     label: 'Task · ENG-42',
-    icon: ListTodo,
+    glyph: recordGlyphs.issue,
     status: 'Blocked',
     tone: 'warning',
     fields: [
@@ -57,10 +57,15 @@ const records: AgentEntity[] = [
     title: 'Maya Chen',
     label: 'Team member',
     avatar: true,
-    icon: Users,
+    glyph: recordGlyphs.person,
     fields: [['Role', 'Platform engineer']],
   },
-  { href: '#/documents/platform', title: 'Platform roadmap', label: 'Document', icon: FileText },
+  {
+    href: '#/documents/platform',
+    title: 'Platform roadmap',
+    label: 'Document',
+    glyph: recordGlyphs.document,
+  },
 ]
 export const previewActivity = 'Move ENG-5 to In Progress and set its priority to High.'
 const steps: AgentTool[] = [

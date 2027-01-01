@@ -1,6 +1,10 @@
+import { TwoToneIcon } from '../../design-system/TwoToneIcon'
+import { workspaceGlyphs } from '../../design-system/workspaceGlyphs'
+import { runbooks } from './runbooks'
+import { Investigation } from './Investigation'
 import { useId, type ReactNode } from 'react'
 import { motion } from 'motion/react'
-import { ArrowUpRight, Rocket, Siren } from 'lucide-react'
+import { ArrowUpRight } from 'lucide-react'
 import { Anchor, Button, EmptyState, Panel, Select, Switcher } from '../../design-system/primitives'
 import { useControlMotion } from '../../design-system/motion'
 import type { SummaryProps } from '../contracts'
@@ -72,10 +76,10 @@ export function ServiceWorkspace({
             </p>
           </div>
           <Button variant="pill" onClick={report}>
-            <Siren /> New incident
+            <TwoToneIcon {...workspaceGlyphs.incidents} size={16} /> New incident
           </Button>
           <Button variant="primary" onClick={() => deploy()}>
-            <Rocket /> New deployment
+            <TwoToneIcon {...workspaceGlyphs.deployments} size={16} /> New deployment
           </Button>
         </div>
         <Switcher
@@ -168,8 +172,41 @@ export function ServiceWorkspace({
           )}
           {tab === 'Dependencies' && (
             <>
+              <Investigation items={items} focus={service} now={c.now} />
+              <div className="line ops-line">
+                <h2>Runbooks</h2>
+                <Button
+                  variant="pill"
+                  className="end"
+                  onClick={() =>
+                    create('document', {
+                      title: 'Runbook: ' + service.title,
+                      body: [
+                        'Service: ' + id,
+                        'Environment: Production',
+                        '## Symptoms',
+                        '## Diagnostics',
+                        '## Recovery',
+                        '## Verification',
+                      ].join('\n\n'),
+                    })
+                  }
+                >
+                  New runbook
+                </Button>
+              </div>
+              {runbooks(items)
+                .filter((book) => book.service === id)
+                .map((book) => (
+                  <div key={book.id}>
+                    <Anchor className="pill" href={'#/documents/' + book.id}>
+                      {book.title} · {book.environment}
+                      <ArrowUpRight />
+                    </Anchor>
+                  </div>
+                ))}
               <h2>
-                Depends on <small>{dependencies.length}</small>
+                Catalog dependencies <small>{dependencies.length}</small>
               </h2>
               {dependencies.length ? (
                 <Rows page="services" rows={dependencies} {...{ c, open }} />
@@ -179,7 +216,7 @@ export function ServiceWorkspace({
                 </EmptyState>
               )}
               <h2>
-                Used by <small>{dependents.length}</small>
+                Catalog dependents <small>{dependents.length}</small>
               </h2>
               {dependents.length ? (
                 <Rows page="services" rows={dependents} {...{ c, open }} />

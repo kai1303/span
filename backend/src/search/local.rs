@@ -1,3 +1,4 @@
+use super::cache;
 use reqwest::{redirect::Policy, Client, Method};
 use serde_json::{json, Value};
 use std::{
@@ -7,7 +8,22 @@ use std::{
 };
 use tokio::time::sleep;
 
+const MODEL: &str = "all-minilm:22m";
+
+fn embedding_key(uid: &str, q: &str) -> Result<[u8; 32], ()> {
+    // Share query vectors across records and Knowledge in the same access
+    // scope. The mcp_ prefix keeps the public and browser namespaces apart.
+    let (_, space) = uid.split_once('_').ok_or(())?;
+    cache::key(&(MODEL, space, q))
+}
+
 pub(super) struct Local {
+    #[cfg(test)]
+    pub embedded_inputs: std::sync::atomic::AtomicUsize,
+    vectors: cache::Cache<Vec<f32>, 128, 300>,
+    pub background_jobs: tokio::sync::Semaphore,
+    pub document_batches: tokio::sync::Semaphore,
+    pub warm_model: tokio::sync::OnceCell<bool>,
     child: Child,
     _cache: tempfile::TempDir,
     root: String,
@@ -62,6 +78,12 @@ impl Local {
             .spawn()
             .map_err(|_| ())?;
         let mut local = Self {
+            #[cfg(test)]
+            embedded_inputs: Default::default(),
+            vectors: Default::default(),
+            background_jobs: tokio::sync::Semaphore::new(1),
+            document_batches: tokio::sync::Semaphore::new(1),
+            warm_model: Default::default(),
             child,
             _cache: cache,
             root: format!("http://{addr}"),
@@ -80,7 +102,12 @@ impl Local {
         Err(())
     }
 
-    async fn call(&self, method: Method, path: &str, body: Option<&Value>) -> Result<Value, ()> {
+    pub(super) async fn call(
+        &self,
+        method: Method,
+        path: &str,
+        body: Option<&Value>,
+    ) -> Result<Value, ()> {
         let mut request = self
             .client
             .request(method, format!("{}{path}", self.root))
@@ -120,11 +147,45 @@ impl Local {
         Err(())
     }
 
+    pub async fn model_available(&self) -> bool {
+        if std::env::var("SPAN_PREWARM_EMBEDDINGS").as_deref() == Ok("0") {
+            return false;
+        }
+        let Ok(response) = self
+            .client
+            .get("http://127.0.0.1:11434/api/tags")
+            .timeout(Duration::from_secs(2))
+            .send()
+            .await
+        else {
+            return false;
+        };
+        let Ok(tags) = response.json::<Value>().await else {
+            return false;
+        };
+        tags["models"]
+            .as_array()
+            .is_some_and(|list| list.iter().any(|m| m["name"] == MODEL))
+    }
+
+    pub async fn query_vector(&self, uid: &str, q: &str) -> Result<Vec<f32>, ()> {
+        let vector = self
+            .vectors
+            .load(embedding_key(uid, q)?, async {
+                self.embed(&[q.to_owned()]).await?.pop().ok_or(())
+            })
+            .await?;
+        Ok((*vector).clone())
+    }
+
     pub async fn embed(&self, texts: &[String]) -> Result<Vec<Vec<f32>>, ()> {
+        #[cfg(test)]
+        self.embedded_inputs
+            .fetch_add(texts.len(), std::sync::atomic::Ordering::Relaxed);
         let response: Value = self
             .client
             .post("http://127.0.0.1:11434/api/embed")
-            .json(&json!({"model":"all-minilm:22m","input":texts,"truncate":true}))
+            .json(&json!({"model":MODEL,"input":texts,"truncate":true}))
             .send()
             .await
             .map_err(|_| ())?
@@ -140,22 +201,22 @@ impl Local {
         }
         Ok(vectors)
     }
+}
 
-    pub async fn query(&self, uid: &str, text: &str, related: bool) -> Result<Value, ()> {
-        let mut body = json!({"q":text,"matchingStrategy":"all","attributesToRetrieve":["id"],
-            "showRankingScore":true,"limit":10000});
-        if related {
-            let vector = self.embed(&[text.to_owned()]).await?.pop().ok_or(())?;
-            body["vector"] = json!(vector);
-            body["hybrid"] = json!({"embedder":"local","semanticRatio":0.5});
-            body["rankingScoreThreshold"] = json!(0.62);
-        }
-        let mut response = self
-            .call(Method::POST, &format!("/indexes/{uid}/search"), Some(&body))
-            .await?;
-        if !response["hits"].is_array() {
-            return Err(());
-        }
-        Ok(response["hits"].take())
+#[test]
+fn query_vectors_are_scoped_by_access_and_workspace() {
+    let key = |uid| embedding_key(uid, "query").unwrap();
+    assert_eq!(key("span_example"), key("knowledge_example"));
+    for uid in [
+        "span_ic-example",
+        "span_personal",
+        "span_mcp_example",
+        "knowledge_mcp_example",
+    ] {
+        assert_ne!(key("span_example"), key(uid))
     }
+    assert_ne!(
+        key("span_example"),
+        embedding_key("span_example", "other").unwrap()
+    );
 }

@@ -6,14 +6,17 @@ export const sections = {
   'meeting-composer': 'Meeting composer',
   'spatial-charts': '3D charts',
   'isometric-heatmap': 'Isometric heatmap',
+  'illos-charts': 'Illos charts',
   metrics: 'Metrics',
   views: 'Views and filters',
   writing: 'Rich text',
   tracking: 'Project tracking',
   connections: 'Connection map',
+  icons: 'Icons',
   commands: 'Command menu',
   overlays: 'Overlays',
   'corner-popover': 'Agent',
+  'run-examples': 'Run history and sources',
   pickers: 'Menus and dates',
   'time-picker': 'Time picker',
   feedback: 'Toasts and feedback',
@@ -27,13 +30,28 @@ export const sections = {
 
 // Include feature controls imported by the app through their own modules.
 type FeatureControl =
+  | 'RunTrace'
+  | 'AgentTeam'
+  | 'AgentTeamComposer'
+  | 'AgentApproval'
+  | 'SourceDeck'
   | 'RadialMap'
+  | 'AgentComposer'
+  | 'AgentReply'
+  | 'ReferenceText'
+  | 'AgentMarkdown'
+  | 'CopyButton'
   | 'AgentEntityCard'
   | 'AgentEntityList'
   | 'ReorderList'
   | 'KanbanBoard'
   | 'ProcessSankey'
   | 'SpanBrand'
+  | 'TwoToneIcon'
+  | 'FileChanges'
+  | 'ChangeStats'
+  | 'FileDiff'
+  | 'CodeBlock'
   | 'TaskAttachments'
   | 'IssueIcon'
   | 'TaskIcon'
@@ -46,6 +64,15 @@ type ComponentName = Extract<PublicName, Capitalize<PublicName>> | FeatureContro
 type Demo = readonly [section: keyof typeof sections, instruction: string, target?: string]
 
 export const examples = {
+  RunTrace: ['run-examples', 'Select a stage, then preview testing to see the active stage.'],
+  AgentTeamComposer: [
+    'corner-popover',
+    'Open team chat, select Testing, then retry and finish the upload.',
+    'team-composer',
+  ],
+  AgentTeam: ['run-examples', 'Answer Intake or stop and restart a sample agent.', 'team-example'],
+  AgentApproval: ['run-examples', 'Allow or deny a sample request, then reset the gate.', 'approval-example'],
+  SourceDeck: ['run-examples', 'Choose a source to read its details.', 'source-example'],
   Calendar: ['calendar', 'Switch to Month, select a date and toggle the agenda.'],
   NextUpCalendar: [
     'calendar',
@@ -84,6 +111,19 @@ export const examples = {
   Area3D: ['spatial-charts', 'Move across weekly releases to compare values over time.', 'area-preview'],
   Treemap3D: ['spatial-charts', 'Select a budget tile to inspect its allocation.', 'treemap-preview'],
   Network3D: ['spatial-charts', 'Select a launch dependency to trace its connections.', 'network-preview'],
+  RankedTrends: ['illos-charts', 'Select a stage to highlight its rank.', 'ranked-trends'],
+  ReliabilityStrip: ['illos-charts', 'Use the arrows to inspect daily results.', 'reliability-strip'],
+  FleetRollout: ['illos-charts', 'Select a stage and inspect a session with the arrow keys.', 'fleet-rollout'],
+  UsageBudget: ['illos-charts', 'Isolate a stage or drag the budget guide.', 'usage-budget'],
+  ShaderDonut: ['illos-charts', 'Select a slice or its label to see its count.', 'shader-donut'],
+  DottedBars: ['illos-charts', 'Select a segment or toggle a series in the legend.', 'dotted-bars'],
+  ShaderGrid: ['illos-charts', 'Use the arrow keys to compare stage percentages.', 'shader-grid'],
+  ShaderSparkline: ['illos-charts', 'Hover the trend to inspect daily token counts.', 'shader-sparkline'],
+  ProjectionChart: ['illos-charts', 'Compare projected and historical totals with the arrow keys.', 'projection-chart'],
+  AttemptPlot: ['illos-charts', 'Inspect a timing, press Enter to pin it and Escape to clear.', 'attempt-plot'],
+  BucketGrid: ['illos-charts', 'Choose a period to see the duration counts.', 'bucket-grid'],
+  FunnelChart: ['illos-charts', 'Select a step to see its share of all sessions.', 'funnel-chart'],
+  AreaChart: ['illos-charts', 'Drag across days or use Shift and the arrow keys.', 'area-chart'],
   IsometricHeatmap: ['isometric-heatmap', 'Change the palette and inspect a day in the activity surface.'],
   Metrics: ['metrics', 'Select a metric, then change the reporting period.'],
   GroupedBars: [
@@ -108,7 +148,7 @@ export const examples = {
   ],
   BubbleChart: [
     'metrics',
-    'Change the comparison period and inspect a bubble for effort, benefit and cost.',
+    'Change the period or turn on direct labels to compare effort, benefit and cost.',
     'bubble-preview',
   ],
   TrendChart: [
@@ -169,7 +209,22 @@ export const examples = {
   Popover: ['overlays', 'Open Display and change how projects are shown.'],
   ContextMenu: ['overlays', 'Right-click a project row or focus its name and press Shift+F10.'],
   Modal: ['overlays', 'Choose New project. Press Escape to dismiss the dialog.'],
-  AgentEntityCard: ['corner-popover', 'Send Workspace records in Agent, then hover or focus a link to preview it.'],
+  EffortMeter: [
+    'corner-popover',
+    'Open Agent and click the effort meter. Drag or use arrow keys, then press Enter.',
+  ],
+  AgentComposer: [
+    'corner-popover',
+    'Open Agent and choose + → Agent skills. Add context, paste code, expand the editor or try dictation.',
+  ],
+  AgentReply: ['corner-popover', 'Send Task activity in Agent and expand the activity under the reply.'],
+  ReferenceText: ['corner-popover', 'Open Agent, select @ENG-42 and @demo/search, then click either pill.'],
+  AgentMarkdown: ['corner-popover', 'Open Agent, send Preview response and inspect the formatted table.'],
+  CopyButton: ['corner-popover', 'Open Agent, send Preview response and select Copy response.'],
+  AgentEntityCard: [
+    'corner-popover',
+    'Send Workspace records in Agent, then hover or focus a link to preview it.',
+  ],
   AgentEntityList: ['corner-popover', 'Send Record list in Agent and expand the list.'],
   AgentPanel: [
     'corner-popover',
@@ -191,11 +246,25 @@ export const examples = {
   ],
   Tooltip: ['feedback', 'Hover over the star or focus it with Tab. Press Escape to dismiss the hint.'],
   Toaster: ['feedback', 'Try the sample success, error, loading and undo notifications.'],
+  SpanLoading: ['feedback', 'Toggle Preview loading to see the Span logo shimmer.'],
+  LoadingIndicator: ['feedback', 'Toggle Preview loading to show or hide the progress icon.'],
   Notice: ['feedback', 'Choose Preview error, then Retry to return to the normal notice.'],
   EmptyState: ['feedback', 'Search for a nonexistent project and use Clear search to recover.'],
   Disclosure: ['feedback', 'Expand Previous updates, then collapse it with Enter.'],
   SegmentBar: ['feedback', 'Select an open task segment to see its count.'],
   DataTable: ['feedback', 'Filter the rows with the search field or activate a workload segment.'],
+  FileChanges: [
+    'feedback',
+    'Hover over a document to preview its changes, or expand the file list.',
+    'sample-changes',
+  ],
+  ChangeStats: [
+    'feedback',
+    'Expand the file list to compare additions and deletions for tasks.md with the totals.',
+    'sample-changes',
+  ],
+  FileDiff: ['feedback', 'Select a file to inspect its line changes.', 'sample-changes'],
+  CodeBlock: ['feedback', 'Select Copy to copy the TypeScript example.', 'sample-code'],
   Radio: ['form-components', 'Change the sort order and compare the project rows.'],
   Checkbox: ['form-components', 'Clear one status and inspect the mixed state on the parent checkbox.'],
   Toggle: ['form-components', 'Toggle Show completed projects to update the preview.'],
@@ -233,6 +302,11 @@ export const examples = {
     'home-components',
     'Select a category in the time allocation legend to inspect its share.',
     'allocation-preview',
+  ],
+  TrafficFlow: [
+    'home-components',
+    'Trace a stream across columns. Press Escape to clear the route.',
+    'traffic-preview',
   ],
   SankeyChart: [
     'home-components',
@@ -285,4 +359,5 @@ export const examples = {
   ProgressBar: ['controls', 'Change Progress, then choose Update preview to animate the bar.'],
   Collapse: ['feedback', 'Toggle Previous updates to animate the content in and out.'],
   SpanBrand: ['controls', 'Follow the logo next to Project tracking to open that example.'],
+  TwoToneIcon: ['icons', 'Change the icon size and compare My tasks with a task and its workflow states.'],
 } as const satisfies Record<ComponentName, Demo>

@@ -1,5 +1,7 @@
+import { TwoToneIcon } from './TwoToneIcon'
+import { workspaceGlyphs } from './workspaceGlyphs'
 import { useState, type CSSProperties, type ReactNode } from 'react'
-import { CalendarDays, ChevronLeft, ChevronRight, CheckSquare, Search, Video } from 'lucide-react'
+import { ChevronLeft, ChevronRight, Search } from 'lucide-react'
 import { motion } from 'motion/react'
 import { Button, Input, Select, Tooltip } from './primitives'
 import { useControlMotion } from './motion'
@@ -51,8 +53,8 @@ export function EventCard({ event, open, compact, style }: CardProps) {
               {event.location ? ' · ' + event.location : ''}
             </small>
           </span>
-          {event.prepared && <CheckSquare aria-label="Meeting notes" />}
-          {event.joinUrl && <Video aria-label="Video meeting" />}
+          {event.prepared && <TwoToneIcon {...workspaceGlyphs.tasks} size="auto" label="Meeting notes" />}
+          {event.joinUrl && <TwoToneIcon {...workspaceGlyphs.video} size="auto" label="Video meeting" />}
           <ChevronRight />
         </>
       )}
@@ -196,7 +198,7 @@ export function WeekCalendar({ events, today, day, pick, open, now, children }: 
     >
       {children?.(columns.flatMap(ordered), [days[0] + ' – ' + days.at(-1)])}
       <div className="line ec-range">
-        <CalendarDays />
+        <TwoToneIcon {...workspaceGlyphs.calendar} size="auto" />
         <strong aria-live="polite" aria-atomic="true">
           {fmt(week[0])} – {fmt(week[6])}, {week[6].slice(0, 4)}
         </strong>

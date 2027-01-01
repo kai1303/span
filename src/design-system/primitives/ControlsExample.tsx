@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { motion } from 'motion/react'
-import { SlidersHorizontal } from 'lucide-react'
+import { Check, SlidersHorizontal } from 'lucide-react'
 import {
   Anchor,
   Button,
@@ -96,6 +96,7 @@ export function ControlsExample() {
             Reset
           </MotionButton>
           <Button type="submit" variant="primary">
+            <Check aria-hidden />
             Update preview
           </Button>
         </div>

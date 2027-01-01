@@ -1,3 +1,4 @@
+import type { Passage } from './snippets.ts'
 import MiniSearch from 'minisearch'
 import { identifier } from '../../../editor/identifier.ts'
 import { names, type RecordItem } from '../../../workspace.ts'
@@ -35,6 +36,7 @@ function documentFor(row: RecordItem, byId: Map<string, RecordItem>) {
     row,
     people,
     code,
+    text: text.filter((v): v is string => !!v),
     title: row.title.toLowerCase(),
     ids: [row.id, code, code.replaceAll('-', '')].map((id) => id.toLowerCase()),
     content: [...text, ...metadata]
@@ -55,7 +57,7 @@ function documentFor(row: RecordItem, byId: Map<string, RecordItem>) {
 
 export type Entry = ReturnType<typeof documentFor>['entry']
 
-export type Match = { id: string; _rankingScore: number }
+export type Match = { id: string; _rankingScore: number; passage?: Passage }
 
 export function buildEngine(records: RecordItem[]) {
   // Resolve references only after removing private records, including their titles.
@@ -82,15 +84,25 @@ export function buildEngine(records: RecordItem[]) {
   for (const row of byId.values()) entries.set(row.id, documentFor(row, byId).entry)
   function search(value: string, matches?: Match[]) {
     const query = value.trim().toLowerCase()
-    if (!query)
-      return Array.from(entries.values(), (entry) => ({ entry, terms: [] as string[], score: 0, rank: 0 }))
+    if (!query && !matches)
+      return Array.from(entries.values(), (entry) => ({
+        entry,
+        terms: [] as string[],
+        score: 0,
+        rank: 0,
+        passage: undefined,
+      }))
     const phrases = Array.from(query.matchAll(/["“]([^"”]+)["”]/gu), (match) => match[1].trim())
     const text = query.replace(/["“”]/gu, '').trim()
-    const words = text.split(/\s+/)
-    const candidates =
-      matches?.map(({ id, _rankingScore }) => ({ id, terms: words, score: _rankingScore })) ??
-      offline().search(text)
-    return candidates.flatMap(({ id, terms, score }) => {
+    const words = text ? text.split(/\s+/) : []
+    const candidates: { id: string; terms: string[]; score: number; passage?: Passage }[] =
+      matches?.map(({ id, _rankingScore, passage }) => ({
+        id,
+        terms: words,
+        score: _rankingScore,
+        passage,
+      })) ?? offline().search(text)
+    return candidates.flatMap(({ id, terms, score, passage }) => {
       const entry = entries.get(id)
       if (!entry) return []
       // A phrase must occur in one field or one comment, never across their boundaries.
@@ -110,7 +122,7 @@ export function buildEngine(records: RecordItem[]) {
           : words.every((t) => entry.title.includes(t)) || terms.every((t) => entry.title.includes(t))
             ? 2
             : 3
-      return [{ entry, terms, score, rank }]
+      return [{ entry, terms, score, rank, passage }]
     })
   }
   return { byId, search }

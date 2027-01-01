@@ -10,6 +10,9 @@ export const sources = {
     name: 'GitHub',
     detail: '2 open and 3 merged pull requests per repository, with descriptions, status and comments.',
   },
+  asana: { name: 'Asana', detail: 'Up to 6 synced task titles and selected details.' },
+  clickup: { name: 'ClickUp', detail: 'Up to 6 synced task titles and selected details.' },
+  todoist: { name: 'Todoist', detail: 'Up to 6 synced task titles and selected details.' },
   linear: {
     name: 'Linear',
     detail: '6 recently updated assigned issues, with descriptions, due dates and comments.',
@@ -46,6 +49,8 @@ export const sources = {
     name: 'PagerDuty',
     detail: 'Up to 6 recent incidents and on-call entries with selected severity and resolution details.',
   },
+  sentry: { name: 'Sentry', detail: 'Up to 6 unresolved issues with project, level and last-seen details.' },
+  datadog: { name: 'Datadog', detail: 'Up to 6 US1 monitors with state and monitor links.' },
 } as const
 export type SourceId = keyof typeof sources
 export type Source = { id: SourceId; binding: string; scope: string }
@@ -69,6 +74,8 @@ export type SyncState = {
     automation?: string
     briefing?: boolean
     agent?: AgentId
+    secondAgent?: AgentId | null
+    secondProfile?: string | null
     calendarDetails?: boolean
     added: number
     records: number

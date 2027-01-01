@@ -43,7 +43,7 @@ test('every integration can be selected for an explicit multi-source run', () =>
     assert.ok(sources[id].detail)
     return { id, binding: 'connected', scope: 'demo' }
   })
-  assert.equal(planFor({ ...ready, available }, available, false).sources.length, 13)
+  assert.equal(planFor({ ...ready, available }, available, false).sources.length, catalog.length)
 })
 
 test('retry uses current connections and never carries over message consent', () => {

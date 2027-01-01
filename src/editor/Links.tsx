@@ -1,4 +1,7 @@
-import { Box, CircleUserRound, X } from 'lucide-react'
+import { TwoToneIcon } from '../design-system/TwoToneIcon'
+import { recordGlyphs, workspaceGlyphs } from '../design-system/workspaceGlyphs'
+import { Glyph } from '../controls/Status'
+import { X } from 'lucide-react'
 import { Button, Select, MultiSelect, Initials } from '../design-system/primitives'
 import type { FieldProps } from '../domains/contracts'
 import type { Kind } from '../workspace'
@@ -25,10 +28,10 @@ export function ProjectLink({ item, items, update }: FieldProps) {
       label="Project"
       value={item.projectId}
       options={[
-        { value: '', label: 'No project', icon: <Box /> },
+        { value: '', label: 'No project', icon: <TwoToneIcon {...recordGlyphs.project} size={16} /> },
         ...items
           .filter((r) => r.kind === 'project')
-          .map((r) => ({ value: r.id, label: r.title, icon: <Box /> })),
+          .map((r) => ({ value: r.id, label: r.title, icon: <Glyph item={r} /> })),
       ]}
       onChange={(projectId) => update({ projectId })}
     />
@@ -42,7 +45,11 @@ export function OwnerLink({ item, items, update }: FieldProps) {
       label="Owner"
       value={item.owner ?? ''}
       options={[
-        { value: '', label: item.owner ? 'Unassigned' : 'Assign', icon: <CircleUserRound /> },
+        {
+          value: '',
+          label: item.owner ? 'Unassigned' : 'Assign',
+          icon: <TwoToneIcon {...workspaceGlyphs.person} size={16} />,
+        },
         ...items
           .filter((r) => r.kind === 'person' || r.kind === 'stakeholder')
           .map((r) => ({ value: r.id, label: r.title, icon: <Initials name={r.title} /> })),
@@ -107,6 +114,7 @@ export function RelatedLinks({ item, items, update, compact }: FieldProps & { co
               {
                 value: '',
                 disabled: true,
+                icon: <TwoToneIcon {...workspaceGlyphs.person} size={16} />,
                 label: contacts.length ? 'Choose one person' : 'Add a team member first',
               },
               ...contacts.map((r) => ({ value: r.id, label: r.title, icon: <Initials name={r.title} /> })),

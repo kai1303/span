@@ -12,11 +12,50 @@ pub(super) enum Frequency {
     Weekly,
     FourHours,
     Meeting,
+    IssueChanged,
+    PullRequestChanged,
+    IncidentChanged,
+    DeploymentChanged,
+}
+
+#[derive(Serialize, Deserialize, Clone, PartialEq)]
+#[serde(deny_unknown_fields, rename_all = "camelCase")]
+pub(super) struct Branch {
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub mapping: Vec<String>,
+    pub when: Condition,
+    pub profile: super::profiles::Profile,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub otherwise: Option<super::profiles::Profile>,
+}
+
+#[derive(Serialize, Deserialize, Clone, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub(super) enum Condition {
+    Findings,
+    Risk,
+    Empty,
+}
+
+impl Condition {
+    pub(super) fn matches(&self, items: &[Suggestion]) -> bool {
+        match self {
+            Self::Findings => !items.is_empty(),
+            Self::Risk => items.iter().any(|item| item.kind == "Risk"),
+            Self::Empty => items.is_empty(),
+        }
+    }
 }
 
 #[derive(Serialize, Deserialize, Clone, PartialEq)]
 #[serde(deny_unknown_fields, rename_all = "camelCase")]
 pub struct Config {
+    #[serde(default, skip_serializing_if = "std::collections::BTreeMap::is_empty")]
+    pub(super) layout: std::collections::BTreeMap<String, [u16; 2]>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub(super) branch: Option<Branch>,
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub(super) require_approval: bool,
     pub(super) name: String,
     pub(super) instructions: String,
     pub(super) agent: Agent,
@@ -30,6 +69,29 @@ pub struct Config {
 }
 impl Config {
     pub(super) fn validate(&self) -> Outcome<()> {
+        if self.layout.iter().any(|(node, [x, y])| {
+            !matches!(
+                node.as_str(),
+                "trigger" | "sources" | "agent" | "branch" | "otherwise" | "output"
+            ) || *x > 670
+                || *y > 240
+        }) {
+            return Err(Problem::invalid("Invalid workflow layout."));
+        }
+        if let Some(branch) = &self.branch {
+            branch.profile.validate()?;
+            if branch.mapping.len() > 4
+                || branch.mapping.iter().enumerate().any(|(i, field)| {
+                    !matches!(field.as_str(), "kind" | "title" | "detail" | "sources")
+                        || branch.mapping[..i].contains(field)
+                })
+            {
+                return Err(Problem::invalid("Select distinct finding fields."));
+            }
+            if let Some(otherwise) = &branch.otherwise {
+                otherwise.validate()?;
+            }
+        }
         let time = NaiveTime::parse_from_str(&self.time, "%H:%M");
         if self.name.trim().is_empty()
             || self.name.chars().count() > 70
@@ -43,6 +105,11 @@ impl Config {
                 "Check the name, instructions and schedule.",
             ));
         }
+        if self.frequency == Frequency::PullRequestChanged
+            && !self.sources.iter().any(|s| s.id == "github")
+        {
+            return Err(Problem::invalid("Include GitHub for pull request changes."));
+        }
         let calendar = self.sources.iter().any(|s| s.id == "googlecalendar");
         if !(1..=sources::APPS.len()).contains(&self.sources.len())
             || (!calendar && (self.calendar_details || self.frequency == Frequency::Meeting))
@@ -54,7 +121,7 @@ impl Config {
         Ok(())
     }
     pub(super) fn next(&self, at: i64) -> Option<i64> {
-        if !self.enabled || self.frequency == Frequency::Meeting {
+        if !self.enabled || self.frequency == Frequency::Meeting || self.frequency.event() {
             return None;
         }
         if self.frequency == Frequency::FourHours {
@@ -78,7 +145,18 @@ impl Config {
 }
 
 #[derive(Serialize, Deserialize)]
+pub(super) struct Approval {
+    pub id: String,
+    pub at: i64,
+    pub events: Option<Vec<String>>,
+}
+
+#[derive(Serialize, Deserialize)]
 pub(super) struct Rule {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub cursor: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub approval: Option<Approval>,
     pub id: String,
     pub config: Config,
     pub next: Option<i64>,
@@ -87,6 +165,14 @@ pub(super) struct Rule {
 }
 #[derive(Serialize, Deserialize)]
 pub(super) struct Report {
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub trace: Vec<serde_json::Value>,
+    #[serde(
+        default,
+        rename = "secondProfile",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub second_profile: Option<String>,
     pub at: i64,
     pub error: Option<String>,
     pub added: usize,
@@ -96,6 +182,8 @@ impl Report {
     pub fn failed(at: i64, message: &str) -> Self {
         Self {
             at,
+            trace: vec![],
+            second_profile: None,
             error: Some(message.into()),
             items: vec![],
             added: 0,

@@ -69,7 +69,7 @@ const markdownComponents: Components = {
     }
     if (children.props.className?.toLowerCase() === 'language-mermaid') {
       if (completeFence(source.text, node)) return <MermaidDiagram code={code} />
-      if (source.partial) return <div role="status">Drawing diagram…</div>
+      return <div role="status">{source.partial ? 'Drawing diagram…' : 'Couldn’t display this diagram.'}</div>
     }
     return <CodeBlock code={code} language={language} />
   },

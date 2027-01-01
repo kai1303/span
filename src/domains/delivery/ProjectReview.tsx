@@ -177,6 +177,8 @@ export function ProjectReview(props: Props) {
                   {view.grouped((groupRows) => (
                     <ProjectRows
                       visible={groupRows}
+                      change={preview ? undefined : props.change}
+                      saving={!preview && props.saving}
                       {...{ open, selected, editing, group, today }}
                       review={(id, trigger) => {
                         last.current = trigger
@@ -195,7 +197,11 @@ export function ProjectReview(props: Props) {
                       moveFocus={moveFocus}
                       locked={editing}
                     >
-                      <ReviewDetails {...{ current, today, editing, edit, open, follow, save }} />
+                      <ReviewDetails
+                        {...{ current, today, editing, edit, open, follow, save }}
+                        change={preview ? undefined : props.change}
+                        busy={!preview && props.saving}
+                      />
                     </DetailsPane>
                   )}
                 </AnimatePresence>

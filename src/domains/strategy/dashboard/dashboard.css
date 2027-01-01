@@ -44,8 +44,8 @@
   font-size: 12px;
   color: var(--secondary);
 }
-.st-indicators svg {
-  color: var(--muted);
+.st-indicators .ds-two-tone {
+  color: var(--nav-text);
   flex: none;
 }
 .st-indicators strong {

@@ -51,8 +51,9 @@ export function GitHubSetup({ data, disabled, save, refresh, cancel }: Props) {
   const { repos } = choice
   const matches = repositoryChoices(data.discovery?.repos ?? [], repos, input)
   const valid =
+    (!choice.engineering || choice.flow) &&
     (!choice.flow || choice.insights) &&
-    (choice.people || groups.every(([, fields]) => fields.some(([key]) => choice[key])))
+    (choice.personal || choice.people || groups.every(([, fields]) => fields.some(([key]) => choice[key])))
   return (
     <motion.div {...reveal} className="gh-editor">
       {choice.flow && !choice.insights && (
@@ -141,10 +142,43 @@ export function GitHubSetup({ data, disabled, save, refresh, cancel }: Props) {
           </div>
         ))}
       </div>
+      {isContributor && (
+        <>
+          <Field className="line ic-setup-option">
+            <Checkbox
+              checked={!!choice.personal}
+              disabled={disabled}
+              onChange={(e) => choose({ ...choice, personal: e.target.checked })}
+            />
+            My pull requests and review inbox
+          </Field>
+          <small>
+            Show your open PRs and direct review requests in Pull requests and Home. Save titles, authors,
+            request times, checks and merge status locally from the 50 most recently updated open PRs per
+            repository. Enable Flow intelligence and Insights for linked tasks in Knowledge.
+          </small>
+          <Field className="line ic-setup-option">
+            <Checkbox
+              checked={!!choice.engineering}
+              disabled={disabled}
+              onChange={(e) => choose({ ...choice, engineering: e.target.checked })}
+            />
+            CI checks and my review activity
+          </Field>
+          <small>
+            Save the latest PR commit, check names and results, review decision, authorship flag and dates of
+            your submitted reviews. Used in task traces and standups. Requires Flow intelligence and Insights.
+          </small>
+          {choice.engineering && !choice.flow && (
+            <small role="alert">Enable Flow intelligence to sync checks and reviews.</small>
+          )}
+        </>
+      )}
       {choice.flow && (
         <small>
           Save PR numbers, titles, merge commits and review timing locally. Deployment timelines use this
-          sample to link releases with PRs and tasks. Insights samples up to 50 recent open PRs and 50 recent
+          sample to link releases with PRs and tasks. The Knowledge graph and Agent can trace linked PR
+          numbers, review activity and merge commits. Insights samples up to 50 recent open PRs and 50 recent
           merges per repository on each sync. It retains up to 250 merges for 180 days. Review text stays on
           GitHub.
         </small>

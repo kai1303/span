@@ -1,12 +1,12 @@
 import { useMemo } from 'react'
 import type { RecordItem } from '../../workspace'
 import { example } from '../workspace/repository'
-import { useGitHubResource } from '../workspace/githubClient'
+import { useWorkspacePulls } from '../workspace/developmentSource'
 import { sampleFlow } from '../workspace/sampleFlow'
 import type { Transitions } from './flowTypes'
 
 export function useFlowSource(items: RecordItem[], now: number, history?: Transitions) {
-  const feed = useGitHubResource('/pull-requests')
+  const feed = useWorkspacePulls()
   const data = feed.data
   const enabled = example || !!(data?.selection?.flow && data.selection.insights)
   const stale =

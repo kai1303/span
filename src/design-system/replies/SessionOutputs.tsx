@@ -1,5 +1,7 @@
+import { TwoToneIcon } from '../TwoToneIcon'
+import { workspaceGlyphs } from '../workspaceGlyphs'
 import type { RefObject } from 'react'
-import { Download, Folder } from 'lucide-react'
+import { Download } from 'lucide-react'
 import { Anchor, Tooltip } from '../primitives'
 import { replyLink } from './replyLink'
 import { CodeBlock, CopyButton } from './CodeBlock'
@@ -80,7 +82,7 @@ export function SessionOutputs({
       ))}
       {outputs.folder && (
         <div className="line ar-folder">
-          <Folder />
+          <TwoToneIcon {...workspaceGlyphs.folder} size="auto" />
           <span className="clip" title={outputs.folder}>
             Saved changes · {outputs.folder.split('/').at(-1)}
           </span>

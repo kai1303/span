@@ -1,0 +1,172 @@
+.fm-usage {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+  container-type: inline-size;
+}
+.fm-usage button.quiet {
+  font-size: 12px;
+}
+.fm-usage button i {
+  width: 18px;
+  border-top: 1.5px dashed currentColor;
+}
+.fm-usage button[aria-pressed='false'] {
+  color: var(--muted);
+}
+.fm-usage .fm-usage-row {
+  grid-template-columns: 21% minmax(0, 1fr);
+  gap: 18px;
+  align-items: center;
+  padding: 16px 22px 12px;
+}
+.fm-usage-row .ds-illos-field {
+  height: clamp(104px, 15vh, 165px);
+}
+.fm-usage-summary {
+  display: grid;
+  gap: 6px;
+  justify-items: start;
+  min-width: 0;
+}
+.fm-usage-summary h3 {
+  font-size: 14px;
+}
+.fm-usage-summary small {
+  line-height: 1.5;
+}
+.fm-usage-summary b {
+  padding: 2px 5px;
+  margin-right: 3px;
+  border-radius: 5px;
+  background: var(--raised);
+  font-weight: 500;
+  color: var(--text);
+}
+.fm-usage .fm-usage-summary strong {
+  font-size: clamp(18px, 2.55cqw, 28px);
+  font-weight: 540;
+  letter-spacing: -0.025em;
+  overflow-wrap: anywhere;
+}
+.fm-usage-empty {
+  text-align: center;
+  padding: 18px;
+}
+@container (max-width: 680px) {
+  .fm-usage .fm-usage-row {
+    grid-template-columns: minmax(0, 1fr);
+    padding: 14px;
+  }
+  .fm-usage-summary {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .fm-usage-summary h3 {
+    margin-right: auto;
+  }
+}
+
+.fm-budget-note {
+  display: block;
+  margin-top: 12px;
+}
+.fm-overview-plot {
+  --rework: #3fdec9;
+  --cycle: #a6abff;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+  min-width: 0;
+  font-variant-numeric: tabular-nums;
+}
+:root[data-theme='light'] .fm-overview-plot {
+  --rework: #1a8a7b;
+  --cycle: #5551b4;
+}
+.fm-overview-plot[data-cycle='true'] .ds-illos .ds-illos-field {
+  --r1: var(--cycle);
+  --r2: var(--cycle);
+  --r3: var(--cycle);
+}
+.fm-overview-plot .ds-illos-field {
+  height: 190px;
+}
+.fm-overview-plot .fm-time-key {
+  gap: 10px 24px;
+}
+.fm-time-key > div,
+.fm-time-key button.quiet:not(.fm-prior) {
+  display: flex;
+  padding: 4px 0;
+  height: auto;
+  align-items: baseline;
+  gap: 6px;
+  color: var(--secondary);
+  background: transparent;
+  font-size: 12px;
+  white-space: normal;
+  text-align: left;
+}
+.fm-time-key button[data-active='false'] {
+  opacity: 0.56;
+}
+.fm-time-key button.quiet:not(.fm-prior):hover {
+  color: var(--text);
+  opacity: 1;
+}
+.fm-overview-plot .fm-time-key strong {
+  font-size: clamp(19px, 2vw, 25px);
+  color: var(--text);
+  font-weight: 520;
+  letter-spacing: -0.03em;
+  white-space: nowrap;
+}
+.fm-time-key button:not(.fm-prior) i {
+  width: 8px;
+  height: 8px;
+  flex: none;
+  border-radius: 50%;
+  background: var(--rework);
+  align-self: center;
+}
+.fm-time-key button:nth-child(2) i {
+  background: var(--cycle);
+}
+.fm-time-key button[aria-pressed='true']:not(.fm-prior) i {
+  outline: 1px solid currentColor;
+  outline-offset: 2px;
+}
+.fm-time-key .fm-prior {
+  margin-left: auto;
+  font-size: 12px;
+}
+.fm-time-key .fm-prior i {
+  width: 17px;
+  border-top: 1.5px dashed currentColor;
+}
+.fm-time-key .fm-prior[aria-pressed='true'] {
+  color: var(--text);
+}
+.fm-plot-readout {
+  min-height: 24px;
+  overflow-wrap: anywhere;
+}
+.fm-plot-footer {
+  min-height: 30px;
+}
+.fm-plot-footer button.quiet {
+  font-size: 12px;
+}
+.fm-plot-footer button:last-child {
+  margin-left: auto;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .fm-time-key button.quiet {
+    transition:
+      opacity 160ms ease-out,
+      color 160ms ease-out;
+  }
+}

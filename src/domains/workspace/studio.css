@@ -1,0 +1,142 @@
+.studio,
+.studio-grid,
+.studio-card {
+  display: grid;
+  gap: 16px;
+  min-width: 0;
+}
+.studio-grid {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr));
+}
+.studio-tools {
+  flex-wrap: wrap;
+  gap: 9px;
+}
+.studio h2,
+.studio h3 {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 550;
+  overflow-wrap: anywhere;
+}
+.studio-card {
+  padding: 18px;
+  gap: 12px;
+  align-content: start;
+  display: flex;
+  flex-direction: column;
+  align-items: start;
+}
+.studio-card .line {
+  width: 100%;
+  flex-wrap: wrap;
+}
+.studio-card p,
+.studio-result {
+  color: var(--secondary);
+  line-height: 1.55;
+  font-size: 13px;
+  margin: 0;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+.studio-card p {
+  flex: 1;
+}
+.studio small {
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.5;
+}
+.studio .wa-icon {
+  width: 18px;
+  height: 18px;
+}
+.studio-editor button {
+  align-self: flex-start;
+}
+.studio-result {
+  max-height: 240px;
+  overflow: auto;
+}
+@media (min-width: 821px) {
+  .dm .ds-modal[data-size='project']:has(.studio-workspace) {
+    height: 620px;
+  }
+}
+.studio-workspace {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 22px;
+}
+.studio-column {
+  padding-block: 6px;
+  min-height: min(430px, 65dvh);
+}
+.studio-column + .studio-column {
+  padding-left: 22px;
+  border-left: var(--hairline) solid var(--edge);
+}
+.studio-column .auto-field,
+.studio-column textarea {
+  min-width: 0;
+  width: 100%;
+}
+.studio-column > .ds-switcher {
+  margin-bottom: 6px;
+}
+.studio-scope {
+  margin-top: auto;
+  padding-top: 12px;
+  border-top: var(--hairline) solid var(--edge);
+}
+.studio-result {
+  padding: 12px;
+  border-radius: 10px;
+  background: var(--subtle);
+}
+.studio-comparison .studio-column {
+  min-height: 0;
+}
+.studio-comparison .pub-description {
+  max-height: 4.5em;
+}
+.studio-comparison .studio-result {
+  max-height: min(380px, 50dvh);
+}
+@media (max-width: 820px) {
+  .studio-workspace {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+  }
+  .studio-column {
+    min-height: 0;
+  }
+  .studio-column + .studio-column {
+    padding: 16px 0 6px;
+    border-left: 0;
+    border-top: var(--hairline) solid var(--edge);
+  }
+}
+.studio-links {
+  margin-right: auto;
+}
+.studio-analytics .studio-grid {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 180px), 1fr));
+}
+.studio-analytics .studio-grid strong {
+  font-size: 19px;
+  font-variant-numeric: tabular-nums;
+}
+.studio-analytics .auto-field {
+  display: grid;
+  gap: 6px;
+  color: var(--secondary);
+  font-size: 12px;
+  min-width: 0;
+}
+@media (max-width: 540px) {
+  .ds-modal-footer:has(.studio-links) {
+    flex-wrap: wrap;
+  }
+}

@@ -1,3 +1,5 @@
+import { loadingConnection } from './appConnections'
+import { ConnectionStatus } from './ConnectionStatus'
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { motion } from 'motion/react'
 import { ArrowLeft, ArrowRight, Check, ChevronDown, Plus } from 'lucide-react'
@@ -15,7 +17,7 @@ export function IntegrationGuide({ roleLabel, finish }: { roleLabel: string; fin
   const [started, start] = useState(false)
   const { reveal, interactive } = useControlMotion()
   const connected = setupApps.filter(({ id }) => connections[id]?.connected).length
-  const loading = Object.values(connections).some((c) => c.state === 'Loading…')
+  const loading = Object.values(connections).some((c) => c.state === loadingConnection)
   const returning = !started && connected > 0
 
   useEffect(() => {
@@ -71,7 +73,7 @@ export function IntegrationGuide({ roleLabel, finish }: { roleLabel: string; fin
                   </span>
                   <span className="setup-action" data-connected={connected}>
                     {connected ? <Check /> : label === 'Connect' && <Plus />}
-                    {label}
+                    <ConnectionStatus state={label} />
                   </span>
                 </MotionButton>
               )

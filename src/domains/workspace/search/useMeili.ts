@@ -1,54 +1,136 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { endpoint } from '../repository'
+import type { Projection } from './knowledge'
 import type { Match } from './engine'
+import type { Criteria } from './operators'
+import type { Scope } from './query'
+import { pageCache } from './pageCache'
+
+const cache = pageCache()
+
+type Options = {
+  enabled: boolean
+  warm?: boolean
+  projection?: Projection
+  filters?: Criteria
+  scope?: Scope
+  newest?: boolean
+  recent?: string[]
+  page?: number
+  pageSize?: number
+}
 
 type Result = {
-  key: string
+  requestKey: object
+  cached?: boolean
   matches?: Match[]
+  total?: number
+  counts?: Record<Scope, number>
+  more?: () => void
+  loadingMore?: boolean
+  retry?: boolean
   status: 'ready' | 'indexing' | 'fallback'
 }
 
-export function useMeili(query: string, revision: number, related: boolean) {
-  const q = query.trim()
-  const key = JSON.stringify([q, revision, related])
+export function useMeili(query: string, revision: number, related: boolean, options: Options) {
+  const { enabled, warm, projection, page = 1, pageSize = 50, filters, scope, newest } = options
+  const prepare = !enabled && !!warm
+  const params = JSON.stringify({
+    q: enabled ? query.trim() : '',
+    related,
+    pageSize,
+    filters,
+    scope,
+    newest,
+    recent: enabled ? options.recent : undefined,
+    prepare,
+  })
+  const key = JSON.stringify([endpoint, revision, !!projection, params, page])
+  // A new request owns its own pagination callbacks, including when a user
+  // returns to a query whose last request was canceled.
+  const requestKey = useMemo(
+    () => ({ cached: enabled ? cache.get(key, projection) : undefined }),
+    [enabled, key, projection],
+  )
   const [result, setResult] = useState<Result>()
   useEffect(() => {
-    if (!q) {
+    if (!enabled && !prepare) {
       setResult(undefined)
       return
     }
     const controller = new AbortController()
     const { signal } = controller
-    const deadline = window.setTimeout(() => {
-      controller.abort()
-      setResult({ key, status: 'fallback' })
-    }, 30000)
-    let timer = window.setTimeout(search, 65)
-    async function search() {
-      if (signal.aborted) return
+    let timer = window.setTimeout(() => void request(page), prepare ? 120 : 65)
+    let deadline: number
+    let busy = false
+    async function request(number: number, previous?: Result) {
+      if (signal.aborted || busy) return
+      busy = true
+      if (previous) setResult({ ...previous, loadingMore: true, retry: false })
+      const timeout = new AbortController()
+      deadline = window.setTimeout(() => timeout.abort(), 30000)
+      const requestSignal = AbortSignal.any([signal, timeout.signal])
+      let sendRows = false
       try {
-        const response = await fetch(endpoint + '/search', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ q, related }),
-          cache: 'no-store',
-          signal,
-        })
-        if (!response.ok) throw Error()
-        const data = await response.json()
-        if (signal.aborted) return
-        if (data.revision !== revision) throw Error()
-        if (response.status === 202) {
-          setResult({ key, status: 'indexing' })
-          timer = window.setTimeout(search, related ? 300 : 100)
+        const digest = await projection?.digest()
+        while (!requestSignal.aborted) {
+          const knowledge = projection ? { digest, rows: sendRows ? projection.rows : undefined } : undefined
+          const response = await fetch(endpoint + '/search', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'If-Match': '"' + revision + '"' },
+            body: JSON.stringify({ ...JSON.parse(params), page: number, knowledge }),
+            cache: 'no-store',
+            signal: requestSignal,
+          })
+          if (!response.ok) {
+            if (response.status === 412 && !signal.aborted) cache.remove(key)
+            throw Error()
+          }
+          const data = await response.json()
+          if (signal.aborted) return
+          if (data.revision !== revision) throw Error()
+          if (response.status === 202) {
+            if (!prepare && !previous && !requestKey.cached) setResult({ requestKey, status: 'indexing' })
+            if (projection && !sendRows && data.status === 'projection') {
+              sendRows = true
+              continue
+            }
+            if (prepare) return
+            sendRows = false
+            await new Promise<void>((resolve) => {
+              timer = window.setTimeout(resolve, related ? 300 : 100)
+            })
+            continue
+          }
+          if (prepare) return
+          if (
+            data.engine !== 'meilisearch' ||
+            data.page !== number ||
+            !Array.isArray(data.hits) ||
+            !data.counts
+          )
+            throw Error()
+          const batch = { matches: data.hits as Match[], counts: data.counts, total: data.total }
+          if (!previous) cache.put(key, batch, projection)
+          const ready: Result = {
+            ...batch,
+            requestKey,
+            status: 'ready',
+            matches: previous ? [...(previous.matches ?? []), ...batch.matches] : batch.matches,
+          }
+          if (data.hasMore && data.hits.length) ready.more = () => void request(number + 1, ready)
+          setResult(ready)
           return
         }
-        if (data.engine !== 'meilisearch' || !Array.isArray(data.hits)) throw Error()
-        window.clearTimeout(deadline)
-        setResult({ key, status: 'ready', matches: data.hits })
+        throw Error()
       } catch {
+        if (!signal.aborted && !prepare)
+          setResult(
+            previous ? { ...previous, loadingMore: false, retry: true } : { requestKey, status: 'fallback' },
+          )
+      } finally {
+        busy = false
         window.clearTimeout(deadline)
-        if (!signal.aborted) setResult({ key, status: 'fallback' })
       }
     }
     return () => {
@@ -56,11 +138,16 @@ export function useMeili(query: string, revision: number, related: boolean) {
       window.clearTimeout(timer)
       window.clearTimeout(deadline)
     }
-  }, [key, q, revision, related])
-  const current = result?.key === key ? result : undefined
-  const pending = !!q && (!current || current.status === 'indexing')
-  // While Meilisearch builds a new revision, keep the current snapshot usable.
-  return { pending, status: current?.status, matches: pending && !current ? empty : current?.matches }
+  }, [key, requestKey, params, revision, related, enabled, prepare, projection, page])
+  const current: Result | undefined = !enabled
+    ? undefined
+    : result?.requestKey === requestKey
+      ? result
+      : requestKey.cached
+        ? { requestKey, ...requestKey.cached, status: 'ready', cached: true }
+        : undefined
+  const pending = enabled && (!current || current.status === 'indexing')
+  return { ...current, pending, matches: pending && !current ? empty : current?.matches }
 }
 
 const empty: Match[] = []

@@ -8,7 +8,7 @@ import { asksTimeline } from '../domains/workspace/knowledge.ts'
 import { visibleKnowledge } from '../domains/workspace/knowledgeMap.ts'
 import { claimEvidence, usableClaims } from '../domains/workspace/reviewedKnowledge.ts'
 import { hasWorkflow } from '../collections/filters.ts'
-import { agentContext, scopedRows, type AgentSource } from './agentContext.ts'
+import { agentContext, currentArticle, scopedRows, type AgentSource } from './agentContext.ts'
 import { describe, pageFacts } from './agentFacts.ts'
 import { agentGraph, allowTraversal } from './agentGraph.ts'
 import { attachedTrace, resolveMentions } from './agentEntities.ts'
@@ -69,6 +69,7 @@ function reference(row: RecordItem, page: AgentSource['page']) {
 export function evidence(source: AgentSource, question: string, mentions: string[] = []) {
   const scope = agentContext(source)
   if (!scope) return
+  const article = currentArticle(source)?.snapshot(question)
   const { page, today, item } = source
   const details = describe(source)
   const selected = resolveMentions(source, mentions)
@@ -165,7 +166,15 @@ export function evidence(source: AgentSource, question: string, mentions: string
     if (item) focus.add(item.id)
     const origin = trace?.snapshot.origin
     const names = origin ? [origin.title, ...(origin.aliases ?? [])] : []
-    const historical = claimEvidence(dated, focus, [question, ...names].join(' '), undefined, trace?.steps)
+    // Once a trace resolves a subject, a shared destination in the question
+    // (such as Production) must not pull in other subjects' timelines.
+    const historical = claimEvidence(
+      dated,
+      focus,
+      origin ? names.join(' ') : question,
+      undefined,
+      trace?.steps,
+    )
     const asOf = question.match(/\b\d{4}-\d{2}-\d{2}\b/)?.[0]
     if (asOf) {
       const covers = (c: (typeof historical)[number]) =>
@@ -244,12 +253,13 @@ export function evidence(source: AgentSource, question: string, mentions: string
           counts: Object.fromEntries(briefing.map((g) => [g.category, g.items.length])),
           unavailable: source.briefing?.missing,
         }
-      : (view?.summary ?? (item ? undefined : pageFacts(source))),
+      : (article ?? view?.summary ?? (item ? undefined : pageFacts(source))),
     totalCandidates: rows.length,
     records,
     relationships,
     knowledge,
     partial:
+      !!article?.partial ||
       !!trace?.snapshot.partial ||
       !!highlights?.some(
         (s) => s.impact && (s.impact.limited || s.impact.affected.length > 3 || s.impact.roots.length > 2),
@@ -262,6 +272,17 @@ export function evidence(source: AgentSource, question: string, mentions: string
   const limit = 10500
   if (item && JSON.stringify(context).length > limit) {
     context.currentRecord = { ...reference(item, page), node: 0 }
+    // Preserve the reported symptoms when a long thread would otherwise leave just a title.
+    if (trace && 'issueInvestigation' in trace.snapshot && trace.snapshot.issueInvestigation) {
+      const budget = limit - JSON.stringify(context).length - 100
+      let description = item.body.slice(0, 1400)
+      while (description && JSON.stringify(description).length > budget)
+        description = description.slice(0, Math.floor(description.length / 2))
+      Object.assign(context.currentRecord, {
+        description,
+        descriptionTruncated: description.length < item.body.length,
+      })
+    }
     context.partial = true
   }
   let remaining = limit - JSON.stringify(context).length

@@ -79,6 +79,7 @@
 .wa-default {
   color: #abb5ff;
 }
+.wa-install [data-status='Connected'],
 .wa-install [data-status='Verified'] {
   color: #68c8ad;
 }
@@ -88,6 +89,23 @@
 .wa-detail .wa-icon {
   width: 24px;
   height: 24px;
+}
+:root[data-theme='light'] .dm button.wa-install {
+  background: var(--pane);
+  border: var(--hairline) solid var(--stroke);
+  color: var(--text);
+  box-shadow: var(--shadow);
+}
+:root[data-theme='light'] .dm button.wa-install:is(:hover, :focus-visible) {
+  background: var(--subtle-hover);
+  border-color: var(--accent);
+}
+:root[data-theme='light'] .dm .wa-default {
+  color: var(--link);
+}
+:root[data-theme='light'] .dm .wa-install [data-status='Connected'],
+:root[data-theme='light'] .dm .wa-install [data-status='Verified'] {
+  color: var(--positive);
 }
 @container (max-width: 690px) {
   .wa-grid {

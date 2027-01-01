@@ -1,0 +1,140 @@
+.cp-effort {
+  position: relative;
+  display: flex;
+  align-items: center;
+  flex: none;
+  font:
+    400 12px/16px 'Inter Variable',
+    sans-serif;
+  color: var(--cp-muted);
+}
+.dm .cp-actions .cp-effort .wa-effort {
+  display: flex;
+  align-items: center;
+  margin: 0;
+  font: inherit;
+  padding-inline: 5px;
+}
+.cp-effort[data-editing] .wa-effort {
+  visibility: hidden;
+}
+.cp-effort-name {
+  margin-inline: 2px 5px;
+  white-space: nowrap;
+  opacity: 0;
+  visibility: hidden;
+  transition:
+    opacity 0.14s ease,
+    visibility 0.14s;
+}
+.cp-effort:not([data-editing]) > .wa-effort:is(:hover, :focus-visible) + .cp-effort-name {
+  visibility: visible;
+  opacity: 1;
+}
+.cp-effort[data-editing] .cp-effort-name {
+  transition: none;
+}
+.cp-effort:has(:disabled) .cp-effort-meter {
+  opacity: 0.55;
+}
+.dm .cp-effort-default {
+  position: absolute;
+  inset: 0;
+  min-width: max-content;
+  border: none;
+  color: inherit;
+  background: none;
+  font: inherit;
+  border-radius: 6px;
+}
+.cp-effort-default:hover {
+  background: var(--cp-control);
+  color: var(--cp-text);
+}
+.cp-actions:has(.cp-effort) {
+  transition: padding-top 0.3s cubic-bezier(0.24, 0.1, 0.2, 1);
+}
+.cp-actions:has(.cp-effort[data-editing]) {
+  padding-top: 42px;
+}
+.cp-effort-meter {
+  position: absolute;
+  top: calc(50% - 17px);
+  height: 34px;
+  left: 0;
+  pointer-events: none;
+  z-index: 1;
+}
+.cp-effort-track {
+  position: relative;
+  display: flex;
+  align-items: center;
+  height: 100%;
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+.cp-effort[data-editing] .cp-effort-track {
+  pointer-events: auto;
+  cursor: ew-resize;
+  touch-action: none;
+  user-select: none;
+}
+.cp-effort-label {
+  position: absolute;
+  left: calc(100% + 7px);
+  top: 50%;
+  transform: translateY(-50%);
+  white-space: nowrap;
+  color: var(--cp-text);
+}
+.cp-effort[data-dense]:not([data-editing]) {
+  --cp-effort-pitch: 3px;
+}
+.cp-effort-dots {
+  width: 100%;
+  height: 14px;
+  background: color-mix(in srgb, var(--cp-muted) 27%, transparent);
+  mask:
+    repeating-linear-gradient(90deg, #000 0 2px, transparent 2px var(--cp-effort-pitch, 4px)),
+    repeating-linear-gradient(0deg, #000 0 4px, transparent 4px 5px);
+  mask-composite: intersect;
+}
+.cp-effort-dots > div {
+  height: 100%;
+  background: #23998a;
+}
+.cp-effort-dots > [data-wave] {
+  background: linear-gradient(105deg, #198c81 41%, #56f0d2 50%, #198c81 59%) 100% 50% / 250% 100%;
+  animation: cp-effort-wave 2.2s linear infinite;
+}
+@keyframes cp-effort-wave {
+  75%,
+  100% {
+    background-position: 0% 50%;
+  }
+}
+.cp-effort-thumb {
+  position: absolute;
+  transform: translateX(-50%);
+  background: var(--cp-text);
+  width: 6px;
+  height: 26px;
+  border-radius: 3px;
+  box-shadow: 0 0 0 2px var(--cp-raised);
+  opacity: 0;
+  transition: opacity 0.1s;
+}
+.cp-effort[data-editing] .cp-effort-thumb {
+  opacity: 1;
+  transition-delay: 0.14s;
+}
+@media (prefers-reduced-motion: reduce) {
+  .cp-actions:has(.cp-effort),
+  .cp-effort-name,
+  .cp-effort-thumb {
+    transition: none;
+  }
+  .cp-effort-dots > [data-wave] {
+    animation: none;
+  }
+}

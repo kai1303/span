@@ -1,17 +1,6 @@
 import { useState, type RefObject } from 'react'
-import {
-  AlarmClock,
-  Sparkles,
-  CalendarClock,
-  Check,
-  Clock3,
-  GitPullRequest,
-  Mail,
-  MailOpen,
-  Maximize2,
-  Trash2,
-  TriangleAlert,
-} from 'lucide-react'
+import { Check, Clock3, Mail, MailOpen, Maximize2, Trash2 } from 'lucide-react'
+import { notificationIcons } from '../notificationIcons'
 import {
   Button,
   ContextMenu,
@@ -19,20 +8,12 @@ import {
   Initials,
   type ContextTarget,
 } from '../../../design-system/primitives'
+import { TwoToneIcon } from '../../../design-system/TwoToneIcon'
 import { StageIcon } from '../../../design-system/WorkflowStatus'
 import type { RecordItem } from '../../../workspace'
 import type { NotificationRow } from '../notifications'
 import { dayLabel } from '../home/Panel'
 
-const icons = {
-  briefing: Sparkles,
-  overdue: AlarmClock,
-  prep: CalendarClock,
-  risk: TriangleAlert,
-  decision: GitPullRequest,
-  today: Clock3,
-  soon: Clock3,
-}
 export const intervals = [
   { value: 'hour', label: 'In one hour' },
   { value: 'tomorrow', label: 'Tomorrow at 9 AM' },
@@ -58,7 +39,6 @@ export function InboxList({ rows, items, today, selected, select, act, empty, li
       {!rows.length && <EmptyState variant="compact">{empty}</EmptyState>}
       {rows.map((row) => {
         const { r, reason, label, unread, snoozedUntil } = row
-        const Icon = icons[reason]
         const owner = reason === 'briefing' ? undefined : titles.get(r.owner ?? r.people?.[0] ?? '')
         const context = reason === 'briefing' ? undefined : titles.get(r.projectId) || owner
         const when =
@@ -107,7 +87,7 @@ export function InboxList({ rows, items, today, selected, select, act, empty, li
             >
               <span className="ib-avatar" aria-hidden>
                 {owner && <Initials name={owner} />}
-                <Icon />
+                <TwoToneIcon {...notificationIcons[reason]} />
               </span>
               <span className="ib-copy">
                 <span className="line">

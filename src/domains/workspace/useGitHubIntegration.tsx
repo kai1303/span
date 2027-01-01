@@ -1,6 +1,8 @@
+import { ConnectionStatus } from './ConnectionStatus'
 import { isContributor, personalIntegrations } from './identity.ts'
-import { statusTone } from './appConnections'
-import { useState } from 'react'
+import { loadingConnection, statusTone } from './appConnections'
+import { useEffect, useRef, useState } from 'react'
+import { usePullFeed } from './developmentSource'
 import { motion } from 'motion/react'
 import {
   ArrowUpRight,
@@ -25,7 +27,7 @@ import './github.css'
 function label(data: Status | undefined, offline: boolean) {
   if (example) return 'Example'
   if (offline) return 'Unavailable'
-  if (!data) return 'Loading…'
+  if (!data) return loadingConnection
   if (data.busy) return data.activity === 'discover' ? 'Verifying…' : 'Syncing…'
   if (!data.connected) return 'Not connected'
   if (data.error) return 'Needs attention'
@@ -141,6 +143,11 @@ function Settings({ data, pending, run, disconnect }: Props) {
               </div>
             ))}
             <div className="line em-sync-actions">
+              {data.selection?.personal && isContributor && (
+                <Anchor className="pill gh-link" href="#/pull-requests">
+                  View pull requests <ArrowUpRight aria-hidden />
+                </Anchor>
+              )}
               {data.selection?.people && !isContributor && (
                 <Anchor className="pill gh-link" href="#/team">
                   View People <ArrowUpRight aria-hidden />
@@ -174,6 +181,13 @@ function Settings({ data, pending, run, disconnect }: Props) {
 
 export function useGitHubIntegration() {
   const { data, offline, load } = useGitHubResource('')
+  const refreshPulls = usePullFeed()?.load
+  const version = useRef<number>(undefined)
+  useEffect(() => {
+    if (!isContributor || !data) return
+    if (version.current !== undefined && version.current !== data.version) void refreshPulls?.()
+    version.current = data.version
+  }, [data, refreshPulls])
   const [busy, setBusy] = useState(false)
   const [confirm, ask] = useState(false)
   const [error, fail] = useState('')
@@ -219,7 +233,7 @@ export function useGitHubIntegration() {
             ) : state === 'Connected' ? (
               <Check />
             ) : null}
-            {state}
+            <ConnectionStatus state={state} />
           </Pill>
         </motion.span>
       </div>
@@ -263,7 +277,11 @@ export function useGitHubIntegration() {
   )
   const settings = data?.selection
   const targets = settings
-    ? [...(settings.delivery ? ['Delivery'] : []), ...(settings.insights ? ['Insights'] : [])]
+    ? [
+        ...(settings.personal && isContributor ? ['Home'] : []),
+        ...(settings.delivery ? ['Delivery'] : []),
+        ...(settings.insights ? ['Insights'] : []),
+      ]
     : undefined
   return { details, state, busy, targets, connected: !!data?.connected, syncing: !!data?.busy }
 }

@@ -41,6 +41,10 @@
   height: 15px;
   color: var(--muted);
 }
+.vx-resource > .ds-two-tone,
+.vx-preview .ds-two-tone {
+  color: var(--nav-text);
+}
 .vx-stone[data-done='true'] svg {
   color: var(--positive);
 }

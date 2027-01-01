@@ -27,6 +27,8 @@ export const StackedBarChart = memo(function StackedBarChart({
   unit = '',
   height = 225,
   integers = false,
+  animateEntry = true,
+  showValues = true,
   percent = false,
   summary,
   baseline,
@@ -36,6 +38,8 @@ export const StackedBarChart = memo(function StackedBarChart({
     baseline?: number
     height?: number
     integers?: boolean
+    animateEntry?: boolean
+    showValues?: boolean
     percent?: boolean
     onSelect?: (index: number, key: string) => void
   }) {
@@ -75,10 +79,11 @@ export const StackedBarChart = memo(function StackedBarChart({
       <ResponsiveContainer height={height} width="100%" minWidth={0}>
         <BarChart data={columns} margin={{ ...margin, right: series.length === 1 ? 24 : 12 }} title={label}>
           {grid}
-          <XAxis {...axis} dataKey="label" minTickGap={16} />
+          <XAxis {...axis} dataKey="label" minTickGap={16} hide={!showValues} />
           <YAxis
             {...axis}
-            width={percent ? 48 : 38}
+            width={showValues ? (percent ? 48 : 38) : 0}
+            tick={showValues ? axis.tick : false}
             domain={percent ? [0, 100] : undefined}
             allowDataOverflow={percent}
             ticks={percent ? [0, 25, 50, 75, 100] : undefined}
@@ -98,6 +103,7 @@ export const StackedBarChart = memo(function StackedBarChart({
           <Legend
             content={
               <BarReadout
+                showValues={showValues}
                 percent={percent}
                 summary={summary}
                 data={data}
@@ -118,17 +124,21 @@ export const StackedBarChart = memo(function StackedBarChart({
               cursor={onSelect ? 'pointer' : undefined}
               onClick={onSelect ? (_, index) => onSelect(index, s.key) : undefined}
               maxBarSize={30}
-              shape={({ x, y, width, height, index, stackedBarStart, payload }) => (
-                <AnimatedBar
-                  key={payload.label}
-                  label={payload.label}
-                  index={index}
-                  fill={s.color ?? color(i)}
-                  base={barPath(x, stackedBarStart, width, 0, false)}
-                  target={barPath(x, y, width, height, visible.at(-1) === s)}
-                  inView={inView}
-                />
-              )}
+              shape={({ x, y, width, height, index, stackedBarStart, payload }) => {
+                const target = barPath(x, y, width, height, visible.at(-1) === s)
+                // Frequently refreshed charts should never restart from zero.
+                return (
+                  <AnimatedBar
+                    key={payload.label}
+                    label={payload.label}
+                    index={index}
+                    fill={s.color ?? color(i)}
+                    base={animateEntry ? barPath(x, stackedBarStart, width, 0, false) : target}
+                    target={target}
+                    inView={!animateEntry || inView}
+                  />
+                )
+              }}
               fill={s.color ?? color(i)}
               isAnimationActive={false}
             />

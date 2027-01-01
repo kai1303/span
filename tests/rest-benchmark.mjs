@@ -58,6 +58,9 @@ async function exercise(kind, path) {
     body: 'https://example.org/',
   }
   const item = { ...source, id: 'bench-' + kind, title: 'Benchmark ' + kind }
+  if (workspace === 'ic' && kind === 'issue')
+    item.checkpoint = { at: 1770000000000, note: 'Check CI on the active change' }
+  if (workspace === 'ic' && kind === 'document') item.standupThrough = 1770000000000
   if (kind === 'person') item.githubId = 'benchmark-account'
   if (kind === 'candidate') item.candidate = { ...item.candidate, cv: '', cvPdf }
   const target = path + '/' + item.id
@@ -79,11 +82,62 @@ async function exercise(kind, path) {
   await request('GET', target, 404)
 }
 
+async function exerciseImpact(round) {
+  const path = '/impact-entries'
+  const base = { id: 'bench-impact', date: '2026-12-28', note: 'Synthetic outcome. '.repeat(50) }
+  const row = {
+    ...base,
+    ...[
+      { kind: 'entry', title: 'Reduced latency', category: 'Delivery', source: 'task:example', goalId: '' },
+      { kind: 'goal', title: 'Performance analysis', stage: 'Practicing', feedback: 'Keep measuring' },
+      { kind: 'assessment', title: 'Quarterly review', start: '2026-10-01' },
+      { kind: 'focus', planned: 60, actual: 45, interruptions: 2 },
+    ][round % 4],
+  }
+  const target = path + '/' + row.id
+  assert.deepEqual(await request('POST', path, 201, row), row)
+  assert.deepEqual(await request('GET', path, 200), [row])
+  assert.deepEqual(await request('GET', target, 200), row)
+  const edited = { ...row, note: 'Edited outcome' }
+  assert.deepEqual(await request('PUT', target, 200, edited), edited)
+  await request('DELETE', target, 204)
+  await request('GET', target, 404)
+}
+
 async function seedHistory(database) {
   assert.match(database, /^workspace_test_[a-f0-9]{24}(_ic)?$/)
   const samples = Array.from({ length: 4 }, (_, i) => ({
     repo: 'demo/repo-' + i,
-    open: 0,
+    open: workspace === 'ic' ? 50 : 0,
+    ...(workspace === 'ic' && {
+      engineering: Array.from({ length: 100 }, (_, j) => ({
+        number: j + 1,
+        mine: j % 2 === 0,
+        reviewed: j % 2 ? [1769999999] : [],
+        earlierReviews: false,
+        decision: 'APPROVED',
+        head: 'abcdef1'.padEnd(40, '0'),
+        state: 'SUCCESS',
+        checks: Array.from({ length: 10 }, (_, i) => ({ name: 'Test suite ' + i, state: 'SUCCESS' })),
+        moreChecks: false,
+      })),
+      personal: {
+        partial: false,
+        pulls: Array.from({ length: 50 }, (_, j) => ({
+          number: j + 251,
+          title: 'Review open changes ' + j,
+          author: j % 2 ? 'demo' : 'peer',
+          mine: !!(j % 2),
+          draft: false,
+          updated: 1770000000,
+          requestedAt: j % 2 ? null : 1769999999,
+          requests: 1,
+          decision: 'REVIEW_REQUIRED',
+          merge: 'BLOCKED',
+          checks: 'SUCCESS',
+        })),
+      },
+    }),
     merged: 50,
     firstReview: [],
     mergeTime: [],
@@ -120,6 +174,8 @@ async function seedHistory(database) {
     flow: true,
     delivery: false,
     people: true,
+    personal: workspace === 'ic',
+    engineering: workspace === 'ic',
   }
   const payload = JSON.stringify([
     1,
@@ -153,6 +209,10 @@ await isolatedWorkspace(async (restart, database) => {
     const github = '/integrations/github'
     assert.equal((await request('GET', github, 200)).selection.people, true)
     const sample = (await request('GET', github + '/pull-requests', 200)).samples[0]
+    if (workspace === 'ic') {
+      assert.equal(sample.personal.pulls.length, 50)
+      assert.equal(sample.engineering[0].checks.length, 10)
+    }
     assert.equal(sample.history.length, 250)
     assert.equal(sample.flow.length, 250)
     const extra = {
@@ -166,6 +226,7 @@ await isolatedWorkspace(async (restart, database) => {
     const receipt = { updated: extra.updated, reason: 'today', ...(state && { state }) }
     const reads = await request('PATCH', '/notification-reads', 200, { [extra.id]: receipt })
     assert.deepEqual(reads[extra.id], receipt)
+    if (workspace === 'ic') await exerciseImpact(round)
     for (const [kind, path] of Object.entries(resources)) await exercise(kind, '/' + path)
   }
 })

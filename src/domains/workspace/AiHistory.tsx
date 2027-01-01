@@ -1,5 +1,7 @@
 import { Button, Pill, EmptyState } from '../../design-system'
-import { History, RotateCcw } from 'lucide-react'
+import { RotateCcw } from 'lucide-react'
+import { TwoToneIcon } from '../../design-system/TwoToneIcon'
+import { workspaceGlyphs } from '../../design-system/workspaceGlyphs'
 import { agentNames } from './agents'
 import { sources, type SyncRun } from './syncReview'
 
@@ -8,7 +10,7 @@ export function AiHistory({ runs, busy, retry }: Props) {
   if (!runs.length)
     return (
       <EmptyState variant="compact">
-        <History />
+        <TwoToneIcon {...workspaceGlyphs.resume} size="auto" />
         <strong>No runs yet</strong>
         <small>Completed syncs and any errors will appear here.</small>
       </EmptyState>
@@ -40,7 +42,12 @@ export function AiHistory({ runs, busy, retry }: Props) {
               )}
             </div>
             <small>
-              {agentNames[run.agent ?? 'codex']} · {run.records} {run.records === 1 ? 'record' : 'records'} ·{' '}
+              {agentNames[run.agent ?? 'codex']}
+              {run.secondAgent &&
+                ' → ' +
+                  (run.secondProfile ? run.secondProfile + ' · ' : '') +
+                  agentNames[run.secondAgent]}{' '}
+              · {run.records} {run.records === 1 ? 'record' : 'records'} ·{' '}
               {run.briefing
                 ? 'Briefing only'
                 : run.added + ' new ' + (run.added === 1 ? 'suggestion' : 'suggestions')}

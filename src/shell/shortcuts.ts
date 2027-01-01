@@ -11,6 +11,7 @@ export function menuKeys() {
 
 export const projectKeys = ['G', 'then', 'P'] as const
 export const inboxKeys = ['G', 'then', 'I'] as const
+export const profileKeys = ['G', 'then', 'M'] as const
 export const taskKeys = ['O', 'then', 'I'] as const
 const shortcuts = {
   workspaceSearch: ['/'],
@@ -18,9 +19,14 @@ const shortcuts = {
   ...createKeys,
   projects: projectKeys,
   inbox: inboxKeys,
+  profile: profileKeys,
 }
 type Action = keyof typeof shortcuts
 const actions = Object.keys(shortcuts) as Action[]
+
+export function isCreateAction(action: Action): action is CreateKind {
+  return Object.hasOwn(createKeys, action)
+}
 
 export function createShortcutReader() {
   let prefix: { key: string; until: number } | undefined

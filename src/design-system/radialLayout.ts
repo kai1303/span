@@ -1,6 +1,14 @@
 export type MapPoint = { x: number; y: number }
-export type MapNode = { id: string; label: string; group: string; branch: string }
-export type MapLink = { from: string; to: string }
+export type MapNode = {
+  id: string
+  label: string
+  group: string
+  branch: string
+  track?: string
+  flowLabel?: string
+  visitOrder?: number
+}
+export type MapLink = { from: string; to: string; labels?: readonly [forward: string, reverse: string] }
 type Position = MapPoint & { angle: number }
 const turn = Math.PI * 2
 const polar = (angle: number, r: number): Position => ({
@@ -13,8 +21,11 @@ const point = ({ x, y }: MapPoint) => x + ',' + y
 const radius = 278
 
 // Use a partial path so each segment has its own tight interaction bounds.
+function arcSweep(sweep: number, r: number, gap = 4) {
+  return sweep - Math.min(sweep / 4, gap / r)
+}
 function arc(angle: number, sweep: number, r: number, gap = 4) {
-  const half = sweep / 2 - Math.min(sweep / 8, gap / (2 * r))
+  const half = arcSweep(sweep, r, gap) / 2
   const from = point(polar(angle - half, r))
   const to = point(polar(angle + half, r))
   return `M${from}A${r} ${r} 0 ${half * 2 > Math.PI ? 1 : 0} 1 ${to}`
@@ -74,18 +85,32 @@ function bounds(points: MapPoint[], padding: number) {
   }
 }
 
-export function radialLayout(nodes: MapNode[]) {
-  const groups = Array.from(
-    groupBy(nodes, (n) => n.group),
-    ([name, items]) => {
-      const branches = Array.from(
-        groupBy(items, (n) => n.branch),
-        ([label, rows]) => ({ label, rows, weight: Math.max(3, rows.length) + 0.4 }),
-      )
-      const weight = branches.reduce((sum, b) => sum + b.weight, 0)
-      return { name, branches, weight, count: items.length, span: Math.max(16, weight) + 2 }
-    },
-  )
+export function radialLayout(
+  nodes: MapNode[],
+  stages?: readonly { name: string }[],
+  pending?: ReadonlySet<string>,
+) {
+  // Reserve an empty sector so a single record still travels when it changes stage.
+  const visits = nodes[0]?.visitOrder !== undefined
+  const grouped = groupBy(nodes, (n) => n.group)
+  const ordered = stages && new Map(stages.map(({ name }) => [name, grouped.get(name) ?? []]))
+  if (ordered) for (const [name, rows] of grouped) ordered.set(name, rows)
+  const groups = Array.from(ordered ?? grouped, ([name, items]) => {
+    const branches = Array.from(
+      groupBy(items, (n) => n.branch),
+      ([label, rows]) => ({ label, rows, weight: Math.max(3, rows.length) + 0.4 }),
+    )
+    const weight = branches.reduce((sum, b) => sum + b.weight, 0)
+    return {
+      name,
+      branches,
+      weight,
+      count: items.length,
+      // Keep stage centers fixed even when one stage is much busier.
+      span: (visits ? 16 : Math.max(16, weight)) + 2,
+      visible: visits ? items.filter((row) => !pending?.has(row.id)).length : items.length,
+    }
+  })
   const step =
     turn /
     Math.max(
@@ -95,7 +120,12 @@ export function radialLayout(nodes: MapNode[]) {
   let start = -Math.PI / 2
   const positions = new Map<string, Position>()
   const slots = new Map<string, number>()
-  const hubs = groups.map(({ name, branches, weight, span, count }) => {
+  const hubs = groups.map(({ name, branches, weight, span, count, visible }) => {
+    // Start at 22 units per visit, then ease the spacing down as the rim gets
+    // crowded. Every arrival lengthens its own arc, independent of other stages.
+    const length = arcSweep((span - 2) * step, 292) * 292
+    const wanted = visible * 22
+    const fraction = visits ? wanted / Math.hypot(length, wanted) : 1
     const hub = polar(start + (span * step) / 2, 100)
     const first = start + step
     let cursor = first
@@ -103,9 +133,16 @@ export function radialLayout(nodes: MapNode[]) {
     const limbs = branches.map(({ label, rows, weight: w }) => {
       const sweep = ((span - 2) * step * w) / weight
       const joint = polar(cursor + sweep / 2, 301)
-      rows.forEach((node, i) => {
-        const pitch = sweep / rows.length
-        const angle = cursor + pitch * (i + 0.5)
+      // A travelling signal aims at the gap between its neighbors without
+      // taking up space until it lands.
+      if (visits) rows.sort((a, b) => a.visitOrder! - b.visitOrder!)
+      const placed = visits ? visible : rows.length
+      const pitch = visits ? (arcSweep(sweep, 292) * fraction) / Math.max(1, placed) : sweep / placed
+      let rank = 0
+      rows.forEach((node) => {
+        const occupied = visits && pending?.has(node.id) ? 0 : 1
+        const angle = joint.angle + pitch * (rank + occupied / 2 - placed / 2)
+        rank += occupied
         // Each hit target fits its angular slot even at its inner edge.
         slots.set(node.id, Math.min(36, pitch * (radius - 18)))
         positions.set(node.id, polar(angle, radius))
@@ -119,10 +156,14 @@ export function radialLayout(nodes: MapNode[]) {
     return {
       name,
       count,
+      visible,
+      fraction,
       hub,
-      focus: sectorBounds(first, cursor, limbs),
+      focus: sectorBounds(first, count ? cursor : start - step, limbs),
       title: polar(hub.angle, 246),
+      titleWidth: (span - 2) * step * 246,
       band: arc(hub.angle, (span - 2) * step, 263),
+      outer: stages ? arc(hub.angle, (span - 2) * step, 292) : undefined,
       limbs,
     }
   })

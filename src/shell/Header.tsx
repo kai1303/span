@@ -1,12 +1,14 @@
 import type { ReactNode } from 'react'
-import { Button, Anchor, Dropdown, Tooltip, Switcher } from '../design-system/primitives'
-import { Menu, Plus, ChevronDown } from 'lucide-react'
-import { pagePath, type Page } from './navigation'
+import { Button, Anchor, Dropdown, Tooltip, TooltipLink } from '../design-system/primitives'
+import { Menu, Plus, ChevronDown, Ellipsis, LogOut } from 'lucide-react'
+import { pagePath, peopleSection, type Page } from './navigation'
+import { navigationGlyphs } from './navigationGlyphs'
+import { TwoToneIcon } from '../design-system/TwoToneIcon'
 import { navigationRange, insightsPath } from '../domains/insights/view'
 import type { SummaryProps } from '../domains/contracts'
 import { example } from '../domains/workspace/repository'
 import { workspaceLink, type WorkspaceRole } from './entry'
-import { contributorKinds } from './contributorNavigation'
+import { contributorKinds, contributorTaskSection } from './contributorNavigation'
 import { names, kinds } from '../workspace'
 export function Header({
   role,
@@ -21,9 +23,23 @@ export function Header({
   show: () => void
   create: SummaryProps['create']
 }) {
-  const query = page.deploymentQuery ?? page.insightQuery
+  const section = role === 'ic' ? contributorTaskSection(page.key) : peopleSection(page)
+  const title = section ?? page
+  const path = section?.path ?? pagePath(page)
+  const glyph = navigationGlyphs[path]
+  const createName = page.key === 'delegation' ? 'responsibility' : names[page.kind]
+  const query = page.extensionQuery ?? page.deploymentQuery ?? page.insightQuery
+  const exampleMetrics =
+    example && page.key === 'factory' && new URLSearchParams(query).get('view') === 'metrics'
   const dora = page.key === 'metrics' && new URLSearchParams(page.insightQuery).get('view') === 'dora'
   const home = page.key === 'home'
+  const newMenu = (
+    <>
+      <Plus className="em-new-plus" />
+      New
+      <ChevronDown />
+    </>
+  )
   const menu = home
     ? kinds.filter(
         (k) => !['candidate', 'position', 'link'].includes(k) && (role === 'em' || contributorKinds.has(k)),
@@ -36,40 +52,59 @@ export function Header({
       <Button variant="quiet" className="mobile" aria-label="Open navigation" onClick={show}>
         <Menu />
       </Button>
-      <page.icon />
-      <Anchor href={'#/' + pagePath(page) + (query ? '?' + query : '')} className="clip">
-        {page.key === 'insights' && role === 'em' ? 'Insights overview' : page.label}
+      {glyph ? <TwoToneIcon {...glyph} /> : <title.icon aria-hidden />}
+      <Anchor href={'#/' + path + (query ? '?' + query : '')} className="clip">
+        {page.key === 'insights' && role === 'em' ? 'Insights overview' : title.label}
       </Anchor>
-      {page.key === 'metrics' && role === 'em' && (
-        <Switcher
-          label="Metrics view"
-          options={['Library', 'DORA'] as const}
-          value={dora ? 'DORA' : 'Library'}
-          onChange={(v) => {
-            const q = new URLSearchParams(page.insightQuery)
-            q.delete('team')
-            q.delete('service')
-            q.delete('indicator')
-            if (v === 'DORA') q.set('view', 'dora')
-            else q.delete('view')
-            location.hash = '/metrics' + (q.size ? '?' + q : '')
-          }}
-        />
-      )}
       <div className="line end">
+        {exampleMetrics && (
+          <small className="em-example-note">
+            <span>Offline example · Illustrative measurements</span>
+            <span>Example data</span>
+          </small>
+        )}
         {example ? (
-          <Anchor className="quiet em-example" href={workspaceLink(false, role)}>
-            Exit example
-          </Anchor>
+          <TooltipLink
+            className="quiet em-example"
+            href={workspaceLink(false, role)}
+            aria-label="Exit example"
+            hint={
+              exampleMetrics ? 'Offline example · Illustrative measurements · Exit example' : 'Exit example'
+            }
+          >
+            <LogOut aria-hidden />
+            <span>Exit example</span>
+          </TooltipLink>
         ) : (
           home && (
-            <Anchor className="quiet" href={workspaceLink(true, role)}>
-              Explore example
-            </Anchor>
+            <>
+              <Anchor className="quiet em-explore" href={workspaceLink(true, role)}>
+                Explore example
+              </Anchor>
+              <Dropdown
+                label="More Home actions"
+                className="quiet em-home-more"
+                trigger={<Ellipsis />}
+                options={[{ value: 'example', label: 'Explore example' }]}
+                onSelect={() => window.location.assign(workspaceLink(true, role))}
+              />
+            </>
           )
         )}
         {children}
-        {['hiring', 'onboarding', 'offboarding', 'knowledge'].includes(page.key) ||
+        {[
+          'hiring',
+          'onboarding',
+          'offboarding',
+          'knowledge',
+          'pull-requests',
+          'waiting-on',
+          'impact',
+          'blogs',
+          'profile',
+          'action-history',
+        ].includes(page.key) ||
+        page.group === 'Extensions' ||
         dora ||
         (role === 'ic' && page.key === 'insights') ? null : page.key === 'insights' ? (
           <Anchor
@@ -82,13 +117,7 @@ export function Header({
           <Dropdown
             label="Create risk or dependency"
             className="pill"
-            trigger={
-              <>
-                <Plus />
-                New
-                <ChevronDown />
-              </>
-            }
+            trigger={newMenu}
             options={[
               { value: 'Risk', label: 'New risk' },
               { value: 'Dependency', label: 'New dependency' },
@@ -99,11 +128,7 @@ export function Header({
           <Dropdown
             label="Create"
             className="pill"
-            trigger={
-              <>
-                <Plus /> New <ChevronDown />
-              </>
-            }
+            trigger={newMenu}
             options={menu.map((value) => ({
               value,
               label: value === 'budget' ? 'New budget or headcount' : 'New ' + names[value],
@@ -112,9 +137,16 @@ export function Header({
             onSelect={(kind) => create(kind)}
           />
         ) : (
-          <Tooltip hint={'Create new ' + names[page.kind]} variant="pill" onClick={() => create(page.kind)}>
+          <Tooltip
+            hint={'Create new ' + createName}
+            aria-label={'New ' + createName}
+            variant="pill"
+            onClick={() => create(page.kind)}
+          >
             <Plus />
-            New {names[page.kind]}
+            <span>
+              New<span className="em-new-kind"> {createName}</span>
+            </span>
           </Tooltip>
         )}
       </div>

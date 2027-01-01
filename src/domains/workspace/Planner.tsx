@@ -1,8 +1,10 @@
+import { TwoToneIcon } from '../../design-system/TwoToneIcon'
+import { workspaceGlyphs } from '../../design-system/workspaceGlyphs'
 import { useReadingView, type ReadingView } from '../../readingView'
 import { calendarDays } from '../../design-system/dates'
 import { useState } from 'react'
 import { motion } from 'motion/react'
-import { CalendarDays, CalendarOff, RefreshCw } from 'lucide-react'
+import { CalendarDays, RefreshCw } from 'lucide-react'
 import {
   Button,
   Panel,
@@ -186,7 +188,7 @@ export function Planner({ now, items, today, open, edit, save, create, page }: P
             {absences.length > 0 && (
               <div className="line em-days-off">
                 <small className="line">
-                  <CalendarOff aria-hidden /> Off today
+                  <TwoToneIcon {...workspaceGlyphs.away} size="auto" /> Off today
                 </small>
                 {absences.map((entry) => (
                   <Button key={entry.id} variant="pill" onClick={() => select(entry.id)}>

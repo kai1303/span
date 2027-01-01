@@ -1,3 +1,4 @@
+import { mockChat } from './agent-browser-fixture.mjs'
 // After npm run build. Use LIVE_CODEX=1 to run the optional synthetic Codex check.
 // All workspace data and all knowledge GETs are isolated browser fixtures.
 import assert from 'node:assert/strict'
@@ -58,6 +59,7 @@ async function check() {
         json = ++reads === 1 ? claims : claims.filter((c) => c.id !== 'second')
       return route.fulfill({ json, headers: { ETag: '"1"' } })
     })
+    await mockChat(page)
     await page.goto('http://127.0.0.1:5297/?role=em#/knowledge')
     await expect(page.getByRole('tab', { name: 'Graph', exact: true })).toBeVisible()
     await page.keyboard.press('Control+j')

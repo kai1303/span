@@ -1,21 +1,9 @@
+import { LoadingIndicator } from '../../design-system/primitives'
+import { TwoToneIcon } from '../../design-system/TwoToneIcon'
+import { workspaceGlyphs } from '../../design-system/workspaceGlyphs'
 import { useState } from 'react'
 import { motion } from 'motion/react'
-import {
-  ArrowUpRight,
-  CalendarClock,
-  ChartNoAxesCombined,
-  ChevronRight,
-  CircleAlert,
-  CornerDownRight,
-  FileText,
-  LayoutTemplate,
-  X,
-  Play,
-  Plus,
-  RefreshCw,
-  Sunrise,
-  Trash2,
-} from 'lucide-react'
+import { ChevronRight, FileText, LayoutTemplate, X, Play, Plus, RefreshCw, Trash2 } from 'lucide-react'
 import {
   Anchor,
   Button,
@@ -39,12 +27,20 @@ import {
   templates,
   type Template,
 } from './automation'
-import { AutomationEditor } from './AutomationEditor'
+import { example } from './repository'
+import { revise, startHistory, type WorkflowHistory, type DraftChange } from './workflowHistory'
+import { BranchNote } from './WorkflowSteps'
 import { useAutomations } from './useAutomations'
 import './automations.css'
 
-const icons = [Sunrise, CalendarClock, CircleAlert, CornerDownRight, ChartNoAxesCombined]
-const stamp = (at: number) =>
+const icons = [
+  workspaceGlyphs.away,
+  workspaceGlyphs.calendar,
+  workspaceGlyphs.risks,
+  workspaceGlyphs.recurring,
+  workspaceGlyphs.teamInsights,
+]
+export const stamp = (at: number) =>
   new Date(at * 1000).toLocaleString(undefined, {
     month: 'short',
     day: 'numeric',
@@ -52,32 +48,45 @@ const stamp = (at: number) =>
     minute: '2-digit',
   })
 type Dialog =
-  | { type: 'edit'; initial: Config; id?: string }
-  | { type: 'delete' | 'run' | 'report'; rule: Automation }
+  | { type: 'edit'; initial: Config; id?: string; history?: WorkflowHistory }
+  | { type: 'inspect'; id?: string }
+  | { type: 'delete' | 'run'; rule: Automation }
 
 export function useAutomationBoard(syncOpen: boolean, enabled: boolean) {
   const [dialog, show] = useState<Dialog>()
-  const api = useAutomations(!!dialog || syncOpen, enabled)
+  const focused = dialog?.type === 'edit' || dialog?.type === 'inspect'
+  const api = useAutomations((!!dialog && dialog.type !== 'inspect') || syncOpen, enabled)
   const { data, change, reset } = api
   const open = (next?: Dialog) => {
     reset()
     show(next)
   }
   const create = (template?: Template) =>
-    open({ type: 'edit', initial: draftAutomation(defaultAgent(), data?.available ?? [], template) })
+    open({
+      type: 'edit',
+      initial: draftAutomation(example ? 'codex' : defaultAgent(), data?.available ?? [], template),
+    })
   const edit = (rule: Automation) => open({ type: 'edit', id: rule.id, initial: rule.config })
   async function submit(method: 'POST' | 'DELETE' | 'PUT', path: string, config?: Config) {
     if (await change(method, path, config)) open()
   }
-  return { ...api, dialog, open, edit, create, submit }
+  const setDraft = (change: DraftChange, group?: symbol) =>
+    show((prev) =>
+      prev?.type === 'edit'
+        ? { ...prev, history: revise(prev.history ?? startHistory(prev.initial), change, group) }
+        : prev,
+    )
+  return { ...api, dialog, open, edit, create, submit, setDraft, focused }
 }
-type Board = ReturnType<typeof useAutomationBoard>
+export type Board = ReturnType<typeof useAutomationBoard>
 export function Automations({
   review,
   board,
   selected,
   clear,
+  builder = false,
 }: {
+  builder?: boolean
   review: () => void
   board: Board
   selected: string
@@ -87,11 +96,18 @@ export function Automations({
   const { reveal, interactive, interactiveRow, update } = useControlMotion()
   const [templatesOpen, setTemplatesOpen] = useState(false)
   const locked = pending || busy
-  const rule = dialog && dialog.type !== 'edit' ? dialog.rule : undefined
+  if (board.focused) return null
+  const rule = dialog && 'rule' in dialog ? dialog.rule : undefined
+  const decision = rule?.approval && '/' + rule.id + '/approvals/' + rule.approval.id
   return (
     <motion.div {...reveal} className="auto-page" role="group" aria-label="Automations">
       <div className="line auto-heading">
         <h2>Automations</h2>
+        {!builder && (
+          <Anchor className="quiet" href="#/workflow-builder">
+            Workflow Builder
+          </Anchor>
+        )}
         {selected && (
           <Button variant="pill" onClick={clear} aria-label={'Clear ' + selected + ' filter'}>
             {selected}
@@ -132,7 +148,7 @@ export function Automations({
           {error}
         </div>
       )}
-      {!data && !error && <small role="status">Loading automations…</small>}
+      {!data && !error && <LoadingIndicator block label="Loading automations" />}
       {data && (
         <>
           {!data.rules.length && !templatesOpen && <small>Start with a template or create a schedule.</small>}
@@ -161,17 +177,27 @@ export function Automations({
                           <strong>{c.name}</strong>
                           <ChevronRight />
                         </MotionButton>
-                        <Pill tone={running ? 'accent' : c.enabled ? 'positive' : 'neutral'}>
-                          {running ? 'Running' : c.enabled ? 'Active' : 'Paused'}
+                        <Pill
+                          tone={
+                            r.approval ? 'warning' : running ? 'accent' : c.enabled ? 'positive' : 'neutral'
+                          }
+                        >
+                          {r.approval
+                            ? 'Needs approval'
+                            : running
+                              ? 'Running'
+                              : c.enabled
+                                ? 'Active'
+                                : 'Paused'}
                         </Pill>
                         <Button
                           variant="action"
                           className="end"
                           onClick={() => open({ type: 'run', rule: r })}
-                          disabled={locked}
+                          disabled={locked || example}
                         >
                           <Play />
-                          Run now
+                          {r.approval ? 'Review run' : 'Run now'}
                         </Button>
                         <Button
                           variant="quiet"
@@ -198,18 +224,32 @@ export function Automations({
                         <small>
                           {agentNames[c.agent]} · {describe(c)} · {c.briefing ? 'Briefing' : 'Review'}
                         </small>
-                        {c.enabled && <small>{r.next ? 'Next ' + stamp(r.next) : 'Watching Calendar'}</small>}
+                        {r.approval ? (
+                          <small>Waiting since {stamp(r.approval.at)}</small>
+                        ) : (
+                          c.enabled && (
+                            <small>
+                              {r.next
+                                ? 'Next ' + stamp(r.next)
+                                : c.frequency === 'meeting'
+                                  ? 'Watching Calendar'
+                                  : 'Watching for changes'}
+                            </small>
+                          )
+                        )}
+                        {c.requireApproval && !r.approval && <small>Approval required</small>}
                         {r.last && !running && (
                           <Button
                             variant="quiet"
                             className="end auto-report"
-                            onClick={() => open({ type: 'report', rule: r })}
+                            onClick={() => open({ type: 'inspect', id: r.id })}
                           >
                             <FileText />
                             {r.last.error ? 'Check run' : 'View results'} · {stamp(r.last.at)}
                           </Button>
                         )}
                       </div>
+                      <BranchNote config={c} />
                       {r.last?.error && !running && <div className="ai-warning">{r.last.error}</div>}
                     </motion.article>
                   )
@@ -223,7 +263,6 @@ export function Automations({
             </div>
             <div className="auto-templates">
               {templates.map((template, i) => {
-                const Icon = icons[i]
                 if (
                   !data.rules.length &&
                   selected &&
@@ -237,10 +276,9 @@ export function Automations({
                     key={template.name}
                     onClick={() => create(template)}
                     disabled={locked}
-                    aria-haspopup="dialog"
                   >
                     <span className="auto-icon">
-                      <Icon />
+                      <TwoToneIcon {...icons[i]} size="auto" />
                     </span>
                     <span>
                       <strong>{template.name}</strong>
@@ -263,18 +301,6 @@ export function Automations({
               confirm.
             </small>
           </Collapse>
-          {dialog?.type === 'edit' && (
-            <AutomationEditor
-              initial={dialog.initial}
-              existing={!!dialog.id}
-              offset={data.offset}
-              available={data.available}
-              busy={pending}
-              error={error}
-              close={() => open()}
-              save={(c) => submit(dialog.id ? 'PUT' : 'POST', dialog.id ? '/' + dialog.id : '', c)}
-            />
-          )}
           {rule && dialog?.type === 'delete' && (
             <ConfirmDialog
               title="Delete automation?"
@@ -284,13 +310,13 @@ export function Automations({
               onCancel={() => open()}
               onConfirm={() => submit('DELETE', '/' + rule.id)}
             >
-              This removes “{rule.config.name}” and its latest report. Existing tasks and review suggestions
-              stay in Span.
+              This removes “{rule.config.name}”, its saved versions and its latest report. Existing tasks and
+              review suggestions stay in Span.
             </ConfirmDialog>
           )}
           {rule && dialog?.type === 'run' && (
             <Modal
-              title="Run automation"
+              title={decision ? 'Review scheduled run' : 'Run automation'}
               size="compact"
               onClose={() => open()}
               busy={pending}
@@ -299,12 +325,17 @@ export function Automations({
                   <Button variant="quiet" disabled={pending} onClick={() => open()}>
                     Cancel
                   </Button>
+                  {decision && (
+                    <Button variant="action" disabled={locked} onClick={() => submit('DELETE', decision)}>
+                      Skip
+                    </Button>
+                  )}
                   <Button
                     variant="primary"
                     disabled={locked}
-                    onClick={() => submit('POST', '/' + rule.id + '/runs')}
+                    onClick={() => submit('POST', decision || '/' + rule.id + '/runs')}
                   >
-                    {pending ? 'Starting…' : 'Run once'}
+                    {pending ? 'Submitting…' : decision ? 'Approve and run' : 'Run once'}
                   </Button>
                 </>
               }
@@ -313,8 +344,17 @@ export function Automations({
                 <strong>{rule.config.name}</strong>
                 <div>{rule.config.instructions}</div>
                 <small>
-                  Share these sources with {agentNames[rule.config.agent]} once. The schedule stays unchanged.
-                  This may use plan quota.
+                  {rule.approval && (
+                    <>Waiting since {stamp(rule.approval.at)}. Skip to wait for the next occurrence. </>
+                  )}
+                  Share current data from these sources with {agentNames[rule.config.agent]} once. This may
+                  use plan quota.
+                </small>
+                <BranchNote config={rule.config} details />
+                <small>
+                  {rule.config.briefing
+                    ? 'Output stays in this workflow as a briefing.'
+                    : 'Suggestions go to AI sync for review.'}
                 </small>
                 {rule.config.sources.map((s) => (
                   <div key={s.id} className="line">
@@ -323,7 +363,11 @@ export function Automations({
                   </div>
                 ))}
                 {rule.config.frequency === 'meeting' && (
-                  <small>A manual run checks the next six eligible events.</small>
+                  <small>
+                    {decision
+                      ? 'Only meetings still in the original upcoming window qualify.'
+                      : 'A manual run checks the next six eligible events.'}
+                  </small>
                 )}
                 {rule.config.calendarDetails && (
                   <div className="ai-warning">Includes Calendar description excerpts.</div>
@@ -333,38 +377,6 @@ export function Automations({
                     {error}
                   </div>
                 )}
-              </div>
-            </Modal>
-          )}
-          {rule?.last && dialog?.type === 'report' && (
-            <Modal title={rule.config.name} onClose={() => open()}>
-              <div className="pub-body auto-detail">
-                <small>
-                  {stamp(rule.last.at)} · {rule.last.added} added to AI sync review
-                </small>
-                {rule.last.error && <div className="ai-warning">{rule.last.error}</div>}
-                {!rule.last.error && !rule.last.items.length && <div>No new findings.</div>}
-                {rule.last.items.map((item, i) => (
-                  <article className="pub-preview auto-finding" key={i}>
-                    <div>
-                      <Pill tone="accent">{item.kind}</Pill> <strong>{item.title}</strong>
-                    </div>
-                    <div>{item.detail}</div>
-                    {item.evidence.map((e, n) => (
-                      <small key={n}>
-                        {sources[e.app].name} ·{' '}
-                        {e.url ? (
-                          <Anchor href={e.url} target="_blank" rel="noreferrer">
-                            {e.title}
-                            <ArrowUpRight />
-                          </Anchor>
-                        ) : (
-                          e.title
-                        )}
-                      </small>
-                    ))}
-                  </article>
-                ))}
               </div>
             </Modal>
           )}

@@ -3,6 +3,7 @@ import { Fragment, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { Button, useViewMotion, EmptyState } from '../../../design-system'
 import type { RecordItem } from '../../../workspace'
 import type { SummaryProps } from '../../contracts'
+import { useRecordChange } from '../../../collections/useRecordChange'
 import { ObjectiveRows } from '../objectives/ObjectiveRows'
 import { ObjectivePanel } from '../objectives/ObjectivePanel'
 import { ResultDialog, type Action } from '../objectives/ResultDialog'
@@ -62,7 +63,8 @@ export function Dashboard({ items, today, create, open, edit, go, save, section 
     if (item) open(item)
     else go(strategyPath(next))
   }
-  const shared = { today, create, open, edit, inspect, act, selected }
+  const { change, saving, error } = useRecordChange(save)
+  const shared = { today, create, open, edit, inspect, act, selected, change, busy: saving }
   const filteredView = Object.values(filters).some(Boolean)
   return (
     <div
@@ -94,6 +96,7 @@ export function Dashboard({ items, today, create, open, edit, go, save, section 
           select(next)
         }}
       />
+      {error && <p role="alert">{error}</p>}
       {!shown.length ? (
         <EmptyState>
           <h2>{section ? headings[active] : 'Strategy'}</h2>

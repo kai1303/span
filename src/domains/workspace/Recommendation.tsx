@@ -1,5 +1,7 @@
+import { TwoToneIcon } from '../../design-system/TwoToneIcon'
+import { workspaceGlyphs } from '../../design-system/workspaceGlyphs'
 import { type ReactNode, createContext, useContext, useEffect, useRef, useState } from 'react'
-import { ArrowUpRight, Sparkles } from 'lucide-react'
+import { ArrowUpRight } from 'lucide-react'
 import { Button, Modal, MotionButton, Notice, toast } from '../../design-system/primitives'
 import { useControlMotion } from '../../design-system/motion'
 import type { RecordItem } from '../../workspace'
@@ -101,7 +103,7 @@ export function Recommendation({
     <div className="recommendation">
       <div>
         <span className="line">
-          <Sparkles />
+          <TwoToneIcon {...workspaceGlyphs.briefing} size="auto" />
           {created ? copy[plan.kind][1] : rejected ? 'Previously rejected' : 'Suggested action'}
         </span>
         {options}

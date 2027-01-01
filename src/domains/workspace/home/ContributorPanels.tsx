@@ -1,4 +1,3 @@
-import { Box, CircleCheck, Handshake } from 'lucide-react'
 import { useRecordRows } from '../../../collections/useRecordRows'
 import { dateKey } from '../../../design-system/dates'
 import { Button, ProgressBar } from '../../../design-system/primitives'
@@ -15,7 +14,7 @@ export function ContributorPanels({ items, open, go, create, today, work }: Prop
     <div className="eh-panels">
       <Panel
         title="My projects"
-        icon={Box}
+        icon="projects"
         count={work.projects.length}
         empty="No active projects."
         onOpen={() => go('projects')}
@@ -41,7 +40,7 @@ export function ContributorPanels({ items, open, go, create, today, work }: Prop
       </Panel>
       <Panel
         title="Commitments"
-        icon={Handshake}
+        icon="commitments"
         count={work.commitments.length}
         empty="No outstanding commitments."
         onOpen={() => go('commitments')}
@@ -60,7 +59,7 @@ export function ContributorPanels({ items, open, go, create, today, work }: Prop
       </Panel>
       <Panel
         title="Completed · Last 7 days"
-        icon={CircleCheck}
+        icon="completed"
         count={work.completed.length}
         empty="No tasks completed in the last 7 days."
         onOpen={() => go('tasks')}

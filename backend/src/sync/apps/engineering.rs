@@ -111,6 +111,9 @@ fn pages(data: &Value, o: &Options) -> Result<Vec<Row>> {
                 return Err(INVALID);
             }
             let id = str_at(page, "/id").parse::<u64>().map_err(|_| INVALID)?;
+            if id == 0 {
+                return Err(INVALID);
+            }
             let link = format!("{}/wiki/pages/viewpage.action?pageId={id}", o.site);
             let mut r = row(
                 if o.fields[0] {
@@ -164,6 +167,14 @@ mod tests {
         o.fields = [true, false, false];
         let r = pages(&data, &o).unwrap();
         assert!(r[0].url.is_empty() && r[0].body.is_empty());
+        let mut invalid = data.clone();
+        invalid["results"][0]["status"] = json!("archived");
+        assert!(pages(&invalid, &o).is_err());
+        for id in ["0", "../7", "bad"] {
+            invalid = data.clone();
+            invalid["results"][0]["id"] = json!(id);
+            assert!(pages(&invalid, &o).is_err());
+        }
         o.project = "44".into();
         assert!(pages(&data, &o).is_err());
     }

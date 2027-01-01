@@ -1,25 +1,8 @@
+import { TwoToneIcon } from '../../design-system/TwoToneIcon'
+import { workspaceGlyphs } from '../../design-system/workspaceGlyphs'
 import { offerSummary } from './offers'
 import { useState } from 'react'
-import {
-  Layers,
-  SlidersHorizontal,
-  ArrowRight,
-  CalendarDays,
-  CheckCheck,
-  Clock3,
-  FileText,
-  Mail,
-  MessagesSquare,
-  Phone,
-  Code2,
-  Network,
-  UserSearch,
-  UserRoundCheck,
-  UserRoundX,
-  LogOut,
-  MailX,
-  ChevronRight,
-} from 'lucide-react'
+import { Layers, SlidersHorizontal, ArrowRight, CheckCheck, UserSearch, ChevronRight } from 'lucide-react'
 import { KanbanBoard } from '../../design-system/KanbanBoard'
 import { Button, Initials, Notice, Switcher, Tooltip, notifyTask } from '../../design-system/primitives'
 import { active, current, move, type Candidate, type Position } from './model'
@@ -46,21 +29,21 @@ type Props = {
   save: (r: Candidate) => Promise<void>
 }
 export const stageIcons = {
-  Screening: Phone,
-  Technical: Code2,
-  'System design': Network,
-  Behavioral: MessagesSquare,
+  Screening: workspaceGlyphs.phone,
+  Technical: workspaceGlyphs.code,
+  'System design': workspaceGlyphs.infrastructure,
+  Behavioral: workspaceGlyphs.conversation,
 }
 const icons = {
-  Sourced: UserSearch,
-  'CV screening': FileText,
-  Interviews: MessagesSquare,
+  Sourced: workspaceGlyphs.candidate,
+  'CV screening': workspaceGlyphs.file,
+  Interviews: workspaceGlyphs.conversation,
   ...stageIcons,
-  Offer: Mail,
-  Hired: UserRoundCheck,
-  Rejected: UserRoundX,
-  Withdrawn: LogOut,
-  'Offer declined': MailX,
+  Offer: workspaceGlyphs.mail,
+  Hired: workspaceGlyphs.delegation,
+  Rejected: workspaceGlyphs.offboarding,
+  Withdrawn: workspaceGlyphs.withdrawn,
+  'Offer declined': workspaceGlyphs.declined,
 }
 
 export function HiringPipeline({
@@ -170,10 +153,9 @@ export function HiringPipeline({
         busy={pending}
         onMove={view === 'Closed' ? undefined : drop}
         columns={columns.map(({ label, rows }) => {
-          const Icon = icons[label]
           return {
             label,
-            icon: <Icon />,
+            icon: <TwoToneIcon {...icons[label]} size="auto" />,
             action: header(label),
             items: rows.map((r) => {
               const c = r.candidate,
@@ -216,7 +198,7 @@ export function HiringPipeline({
                     <div className="line hi-card-meta">
                       <Button onClick={() => open(r, 'Profile')}>{c.source}</Button>
                       <Button className="end line" onClick={() => open(r, 'Profile')}>
-                        <Clock3 />
+                        <TwoToneIcon {...workspaceGlyphs.time} size="auto" />
                         {live ? (age ? age + 'd in stage' : 'Today') : shortDate(day)}
                       </Button>
                     </div>
@@ -235,7 +217,7 @@ export function HiringPipeline({
                         {interview ? (
                           <>
                             <span className="line">
-                              <CalendarDays />
+                              <TwoToneIcon {...workspaceGlyphs.calendar} size="auto" />
                               {stage}
                               <small data-due={booked?.status === 'Feedback due'}>
                                 {review
@@ -256,13 +238,13 @@ export function HiringPipeline({
                           </>
                         ) : stage === 'Offer' ? (
                           <>
-                            <Mail />
+                            <TwoToneIcon {...workspaceGlyphs.mail} size="auto" />
                             Review offer
                             <small className="end">{offerSummary(c).status}</small>
                           </>
                         ) : (
                           <>
-                            <FileText />
+                            <TwoToneIcon {...workspaceGlyphs.file} size="auto" />
                             {status === 'Awaiting CV'
                               ? 'Screen CV'
                               : status === 'No role'

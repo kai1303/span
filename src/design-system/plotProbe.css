@@ -1,0 +1,99 @@
+.ds-probe-chart {
+  --plot-ink: #46dcca;
+  font-variant-numeric: tabular-nums;
+  min-width: 0;
+}
+.ds-probe {
+  position: relative;
+  height: 200px;
+  margin: 10px 5px 36px 56px;
+  cursor: crosshair;
+  touch-action: pan-y;
+  background: linear-gradient(var(--edge) 1px, transparent 1px) 0 0 / 100% 25%;
+  border-bottom: 1px solid var(--edge);
+}
+.ds-probe:focus-visible {
+  outline: 2px solid var(--secondary);
+  outline-offset: 5px;
+}
+.ds-probe > * {
+  pointer-events: none;
+}
+.ds-probe-chart .ds-probe > svg {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.ds-probe-axis,
+.ds-probe-limit,
+.ds-probe-mark,
+.ds-probe-rule {
+  position: absolute;
+}
+.ds-probe-axis,
+.ds-probe-limit {
+  inset-inline: 0;
+  font-size: 11px;
+  color: var(--secondary);
+}
+.ds-probe-axis {
+  top: calc(100% + 8px);
+  display: flex;
+  justify-content: space-between;
+}
+.ds-probe-limit {
+  border-top: 1px dashed var(--warning);
+  color: var(--warning);
+}
+.ds-probe-limit span {
+  position: absolute;
+  left: 0;
+  transform: translateY(-50%);
+  background: var(--pane);
+  padding: 2px 5px;
+  border-radius: 4px;
+}
+.ds-probe-rule {
+  inset-block: 0;
+  border-left: 1px solid var(--secondary);
+}
+.ds-probe-mark {
+  width: 10px;
+  height: 10px;
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  background: var(--text);
+  box-shadow: 0 0 0 2px var(--pane);
+}
+.ds-probe-detail {
+  display: block;
+  min-height: 1.6em;
+  color: var(--text);
+  overflow-wrap: anywhere;
+}
+
+.ds-probe-scale {
+  position: absolute;
+  inset-block: 0;
+  right: calc(100% + 10px);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  white-space: nowrap;
+  line-height: 0;
+  text-align: right;
+  font-size: 11px;
+  color: var(--secondary);
+}
+.ds-probe-hit {
+  position: absolute;
+  width: 9px;
+  height: 9px;
+  background: var(--warning);
+  border: 2px solid var(--pane);
+  border-radius: 50%;
+  transform: translate(-50%, -50%);
+}

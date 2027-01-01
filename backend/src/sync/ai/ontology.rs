@@ -56,6 +56,11 @@ fn kind(raw: &str) -> Option<String> {
         "initiative" => "strategy".into(),
         "squad" => "team".into(),
         "repo" | "code repository" => "repository".into(),
+        "pr" | "merge request" => "pull request".into(),
+        "bug" => "defect".into(),
+        "acceptance criteria" => "acceptance criterion".into(),
+        "ci pipeline" | "cd pipeline" => "pipeline".into(),
+        "build artifact" => "artifact".into(),
         "db" => "database".into(),
         "slack channel" => "channel".into(),
         "slack message" => "message".into(),
@@ -96,7 +101,18 @@ impl Pattern {
         format!("{:x}", Sha256::digest(serde_json::to_vec(self).unwrap()))
     }
 
+    #[cfg(test)]
     pub fn verified(&self, quote: &str, subject: &str, object: &str) -> Option<Self> {
+        self.verified_in(graph_schema::schema(false), quote, subject, object)
+    }
+
+    pub fn verified_in(
+        &self,
+        schema: &'static graph_schema::Schema,
+        quote: &str,
+        subject: &str,
+        object: &str,
+    ) -> Option<Self> {
         // The predicate must occur between the two endpoints, in the asserted direction.
         let between = quote.split_once(subject)?.1.split_once(object)?.0;
         let stated = term(&self.verb)?;
@@ -116,7 +132,7 @@ impl Pattern {
             verb,
             to: kind(&self.to)?,
         };
-        if let Some(signature) = graph_schema::resolve(&pattern) {
+        if let Some(signature) = schema.resolve(&pattern) {
             // Agents sometimes return the canonical predicate for a quoted
             // synonym. Both must resolve to the same directed signature.
             if pattern.verb != stated {
@@ -124,12 +140,12 @@ impl Pattern {
                     verb: stated,
                     ..pattern.clone()
                 };
-                if graph_schema::resolve(&proposed)?.id != signature.id {
+                if schema.resolve(&proposed)?.id != signature.id {
                     return None;
                 }
             }
             pattern.verb.clone_from(&signature.verb);
-        } else if pattern.verb != stated || graph_schema::known_verb(&pattern.verb) {
+        } else if pattern.verb != stated || schema.known_verb(&pattern.verb) {
             return None;
         }
         Some(pattern)
@@ -192,15 +208,25 @@ impl Definition {
 }
 
 #[derive(Default, Serialize, Deserialize)]
-pub(super) struct Ontology(BTreeMap<String, Definition>);
+#[serde(transparent)]
+pub(super) struct Ontology {
+    definitions: BTreeMap<String, Definition>,
+    // Derived from the bound store on every read. Never trust a persisted role.
+    #[serde(skip)]
+    pub contributor: bool,
+}
 
 impl Ontology {
+    pub fn schema(&self) -> &'static graph_schema::Schema {
+        graph_schema::schema(self.contributor)
+    }
+
     pub fn context(&self) -> Value {
-        let certified = self.0.values().filter(|d| d.active()).map(|d| {
+        let certified = self.definitions.values().filter(|d| d.active()).map(|d| {
             let decision = &d.current().decision;
             json!({"pattern":d.pattern,"aliases":decision.aliases,"meaning":decision.description})
         }).collect::<Vec<_>>();
-        json!({"entityTypes":graph_schema::types(),"relationships":graph_schema::context(),"certified":certified})
+        json!({"entityTypes":self.schema().types(),"relationships":self.schema().context(),"certified":certified})
     }
 
     // Keep the original phrase and stable claim ID. Aliases affect the current
@@ -208,7 +234,7 @@ impl Ontology {
     pub(super) fn effective<'a>(&'a self, claim: &'a Claim) -> Option<&'a Pattern> {
         let pattern = claim.pattern.as_ref()?;
         Some(
-            self.0
+            self.definitions
                 .values()
                 .find(|d| {
                     d.active()
@@ -223,10 +249,10 @@ impl Ontology {
     // Existing reviewed definitions (including dismissals) take precedence
     // over additions to the built-in vocabulary.
     fn builtin(&self, p: &Pattern) -> Option<&'static graph_schema::Signature> {
-        if self.0.contains_key(&p.id()) {
+        if self.definitions.contains_key(&p.id()) {
             None
         } else {
-            graph_schema::resolve(p)
+            self.schema().resolve(p)
         }
     }
 
@@ -246,7 +272,7 @@ impl Ontology {
                     .insert(c.provider().into());
             }
         }
-        for (id, d) in &mut self.0 {
+        for (id, d) in &mut self.definitions {
             if d.active()
                 && d.current().automatic
                 && !providers.get(id).is_some_and(|(_, s)| s.len() >= 2)
@@ -265,19 +291,19 @@ impl Ontology {
             for (id, (pattern, sources)) in providers {
                 if sources.len() < 2
                     || self
-                        .0
+                        .definitions
                         .get(&id)
                         .is_some_and(|d| !d.current().automatic || d.active())
                 {
                     continue;
                 }
-                if self.0.values().filter(|d| d.active()).count() >= 64
-                    || (self.0.len() >= 300 && !self.0.contains_key(&id))
+                if self.definitions.values().filter(|d| d.active()).count() >= 64
+                    || (self.definitions.len() >= 300 && !self.definitions.contains_key(&id))
                 {
                     break;
                 }
                 let description = format!("{} {} {}", pattern.from, pattern.verb, pattern.to);
-                self.0
+                self.definitions
                     .entry(id)
                     .or_insert_with(|| Definition {
                         pattern,
@@ -298,7 +324,11 @@ impl Ontology {
 
     pub fn enabled(&self, claim: &Claim) -> bool {
         self.effective(claim).is_none_or(|p| {
-            self.builtin(p).is_some() || self.0.get(&p.id()).is_some_and(Definition::active)
+            self.builtin(p).is_some()
+                || self
+                    .definitions
+                    .get(&p.id())
+                    .is_some_and(Definition::active)
         })
     }
 
@@ -320,7 +350,7 @@ impl Ontology {
                             "aliases":r.aliases, "version":1, "at":0
                         });
                     } else {
-                        link["definition"] = json!(self.0[&p.id()].current());
+                        link["definition"] = json!(self.definitions[&p.id()].current());
                     }
                 }
                 link
@@ -330,7 +360,7 @@ impl Ontology {
 
     pub fn view(&self, claims: &[Claim]) -> Vec<Value> {
         let mut patterns: BTreeMap<_, _> = self
-            .0
+            .definitions
             .iter()
             .map(|(id, d)| (id.clone(), (&d.pattern, Vec::new())))
             .collect();
@@ -349,10 +379,14 @@ impl Ontology {
         patterns
             .into_iter()
             .filter(|(id, (_, examples))| {
-                !examples.is_empty() || self.0.get(id).is_some_and(|d| !d.current().automatic)
+                !examples.is_empty()
+                    || self
+                        .definitions
+                        .get(id)
+                        .is_some_and(|d| !d.current().automatic)
             })
             .map(|(id, (pattern, examples))| {
-                let d = self.0.get(&id);
+                let d = self.definitions.get(&id);
                 json!({"id":id,"pattern":pattern,"examples":examples,
                 "status":d.map_or(Status::Pending, |d| d.current().decision.status),
                 "history":d.map_or(&[][..], |d| d.history.as_slice())})
@@ -370,7 +404,7 @@ impl Ontology {
             .iter()
             .filter_map(|c| self.effective(c))
             .find(|p| p.id() == id);
-        let existing = self.0.get(&id);
+        let existing = self.definitions.get(&id);
         let pattern = example
             .or_else(|| existing.map(|d| &d.pattern))
             .ok_or(Problem(404, "Definition no longer available.".into()))?
@@ -397,11 +431,11 @@ impl Ontology {
             let mut words = vec![pattern.verb.clone()];
             for alias in &mut decision.aliases {
                 *alias = term(alias)
-                    .filter(|s| !reserved(s) && !graph_schema::known_verb(s) && !words.contains(s))
+                    .filter(|s| !reserved(s) && !self.schema().known_verb(s) && !words.contains(s))
                     .ok_or_else(|| Problem::invalid("Use distinct short phrases for aliases."))?;
                 words.push(alias.clone());
             }
-            if self.0.iter().any(|(key, d)| {
+            if self.definitions.iter().any(|(key, d)| {
                 key != &id
                     && d.active()
                     && d.pattern.from == pattern.from
@@ -418,7 +452,7 @@ impl Ontology {
                 ));
             }
             if !existing.is_some_and(Definition::active)
-                && self.0.values().filter(|d| d.active()).count() >= 64
+                && self.definitions.values().filter(|d| d.active()).count() >= 64
             {
                 return Err(Problem::invalid(
                     "Revoke an unused definition before adding another.",
@@ -428,7 +462,7 @@ impl Ontology {
             decision.description.clear();
             decision.aliases.clear();
         }
-        if existing.is_none() && self.0.len() >= 300 {
+        if existing.is_none() && self.definitions.len() >= 300 {
             return Err(Problem::invalid("The definition catalog is full."));
         }
         // A change in meaning cannot silently reinterpret a previously reviewed assertion.
@@ -438,7 +472,7 @@ impl Ontology {
         {
             claim.unbind();
         }
-        let d = self.0.entry(id).or_insert_with(|| Definition {
+        let d = self.definitions.entry(id).or_insert_with(|| Definition {
             pattern,
             history: vec![],
         });

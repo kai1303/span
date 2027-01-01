@@ -1,5 +1,7 @@
+import { TwoToneIcon } from '../../design-system/TwoToneIcon'
+import { workspaceGlyphs } from '../../design-system/workspaceGlyphs'
 import { useState } from 'react'
-import { CornerDownLeft, ListChecks, Plus, Sprout, X } from 'lucide-react'
+import { CornerDownLeft, Plus, X } from 'lucide-react'
 import { Button, Checkbox, Input, Panel, Tooltip } from '../../design-system/primitives'
 import type { RecordItem } from '../../workspace'
 import type { Topic } from './meetingNotes'
@@ -18,7 +20,7 @@ export function Agenda({ topics, growth, open, onChange }: Props) {
   return (
     <Panel className="oo-section">
       <h2 className="line">
-        <ListChecks />
+        <TwoToneIcon {...workspaceGlyphs.explorer} size="auto" />
         Agenda
         {!!topics.length && (
           <small>
@@ -69,7 +71,7 @@ export function Agenda({ topics, growth, open, onChange }: Props) {
       </form>
       {suggestions.map((g) => (
         <div key={g.id} className="line oo-suggestion">
-          <Sprout />
+          <TwoToneIcon {...workspaceGlyphs.growth} size="auto" />
           <Tooltip data-record-link={g.id} onClick={() => open(g)} className="clip" hint={g.title}>
             {g.title}
           </Tooltip>

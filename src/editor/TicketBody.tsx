@@ -1,3 +1,5 @@
+import { isContributor } from '../domains/workspace/identity'
+import { TaskContext } from '../domains/workspace/TaskContext'
 import type { ReactNode } from 'react'
 import { Button } from '../design-system/primitives'
 import { InlineText } from '../design-system/detail'
@@ -77,6 +79,7 @@ export function TicketBody({ draft, items, today, children }: Props) {
         />
       )}
       <TaskAttachments files={item.attachments} />
+      {isContributor && issue && <TaskContext draft={draft} items={items} />}
       <Activity {...draft} issue={issue} />
     </div>
   )

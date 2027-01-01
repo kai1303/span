@@ -47,11 +47,6 @@ pub fn event(method: &str, params: &Value, root: &Path) -> Option<Value> {
     let item = &params["item"];
     let id = item["id"].as_str()?;
     let (name, args) = match item["type"].as_str()? {
-        "agentMessage" if completed && item["phase"] == "commentary" => {
-            return Some(
-                json!({"commentary":{"id":id,"phase":"commentary","status":"complete","text":clipped(item["text"].as_str()?,10000)}}),
-            )
-        }
         "commandExecution" => (
             "shell",
             json!({"command":clipped(item["command"].as_str()?,12000)}),

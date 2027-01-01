@@ -1,5 +1,5 @@
-import { Suspense, useRef, useState } from 'react'
-import { Button, Input, Popover, Tooltip } from '../primitives'
+import { type ReactNode, Suspense, useRef, useState } from 'react'
+import { LoadingIndicator, Button, Input, Popover, Tooltip } from '../primitives'
 import { useControlMotion } from '../motion'
 import { TaskIcon } from '../TaskIcon'
 import { TaskAttachments, readTaskFiles } from '../TaskAttachments'
@@ -80,7 +80,7 @@ function Emojis({ select }: { select: (v: string) => void }) {
         onChange={(e) => filter(e.target.value)}
       />
       <div className="it-grid">
-        <Suspense fallback={<small>Loading…</small>}>
+        <Suspense fallback={<LoadingIndicator block label="Loading emojis" />}>
           <EmojiList q={q.trim().toLowerCase()} select={(v) => select(v.slice(6))} />
         </Suspense>
       </div>
@@ -123,7 +123,7 @@ export function ReactButton({
   )
 }
 export type Discussion = { data: Partial<RecordItem>; update: (patch: Partial<RecordItem>) => void }
-export function IssueTools({ data, update }: Discussion) {
+export function IssueTools({ data, update, children }: Discussion & { children?: ReactNode }) {
   return (
     <>
       <TaskAttachments
@@ -133,6 +133,7 @@ export function IssueTools({ data, update }: Discussion) {
       <div className="it-tools">
         <ReactButton values={data.reactions} change={(reactions) => update({ reactions })} />
         <AttachButton files={data.attachments} change={(attachments) => update({ attachments })} />
+        {children}
       </div>
     </>
   )

@@ -110,7 +110,7 @@
   font-size: 12px;
 }
 .oo-suggestion > svg {
-  color: var(--positive);
+  color: var(--nav-text);
 }
 .oo-suggestion .quiet {
   color: var(--link);

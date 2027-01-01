@@ -1,6 +1,8 @@
+import { TwoToneIcon } from '../../design-system/TwoToneIcon'
+import { workspaceGlyphs } from '../../design-system/workspaceGlyphs'
 import { useState } from 'react'
 import { motion } from 'motion/react'
-import { ChevronRight, Rocket, Server, Siren, Wrench } from 'lucide-react'
+import { ChevronRight } from 'lucide-react'
 import { Button, EmptyState, Initials, MotionButton, Panel, Pill } from '../../design-system/primitives'
 import { useControlMotion } from '../../design-system/motion'
 import type { RecordItem } from '../../workspace'
@@ -30,7 +32,6 @@ const headings = {
   incidents: ['Incident', 'Service', 'Environment', 'Severity', 'Started', 'Status'],
 }
 export type List = keyof typeof headings
-const icons = { services: Server, deployments: Rocket, incidents: Siren }
 export function Rows({
   rows,
   page,
@@ -43,7 +44,6 @@ export function Rows({
   open: SummaryProps['open']
 }) {
   const { interactiveRow, update } = useControlMotion()
-  const Icon = icons[page]
   const [limit, more] = useState(30)
   if (!rows.length) return <EmptyState variant="card">No matching {page}</EmptyState>
   return (
@@ -66,12 +66,9 @@ export function Rows({
           const owner = c.name(r.owner)
           return (
             <MotionButton {...interactiveRow} className="ops-row" key={r.id} onClick={() => open(r)}>
-              <span className="line">
-                <Icon />
-                <span className="clip">
-                  <strong>{r.title}</strong>
-                  {d?.revision && <code>{d.revision.slice(0, 9)}</code>}
-                </span>
+              <span className="clip">
+                <strong>{r.title}</strong>
+                {d?.revision && <code>{d.revision.slice(0, 9)}</code>}
               </span>
               {s ? (
                 <>
@@ -112,12 +109,13 @@ export function Rows({
                   <small className="release-links">
                     {remediation && (
                       <span>
-                        <Wrench /> Remediation
+                        <TwoToneIcon {...workspaceGlyphs.fix} size="auto" /> Remediation
                       </span>
                     )}
                     {linked.length > 0 && (
                       <span>
-                        <Siren /> {linked.length} {linked.length === 1 ? 'incident' : 'incidents'}
+                        <TwoToneIcon {...workspaceGlyphs.incidents} size={14} /> {linked.length}{' '}
+                        {linked.length === 1 ? 'incident' : 'incidents'}
                       </span>
                     )}
                   </small>

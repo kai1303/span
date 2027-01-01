@@ -13,12 +13,12 @@ export type TaskPlan = {
 export function taskRecords(plan: TaskPlan, existing: RecordItem[], now = Date.now()) {
   const { task, children, repeat, count } = plan
   if (task.kind !== 'issue' || existing.some((row) => row.id === task.id))
-    throw Error('Reopen the task form to create a new issue.')
+    throw Error('Reopen the task form to create a new task.')
   if (repeat && (!task.target || !Number.isInteger(count) || count < 2 || count > 52))
     throw Error('Choose a first due date and 2 to 52 occurrences.')
-  if (repeat && task.attachments?.length) throw Error('Remove attachments before repeating this issue.')
+  if (repeat && task.attachments?.length) throw Error('Remove attachments before repeating this task.')
   const titles = [task.title, ...children].map((title) => title.trim())
-  if (titles.some((title) => !title || title.length > 500)) throw Error('Enter a title for each issue.')
+  if (titles.some((title) => !title || title.length > 500)) throw Error('Enter a title for each task.')
   const rows: RecordItem[] = []
   const project = existing.find((r) => r.id === task.projectId && r.kind === 'project')
   for (let i = 0; i < (repeat ? count : 1); i++) {

@@ -3,14 +3,18 @@ mod automations;
 mod claims;
 mod enrichment;
 mod graph_schema;
+pub(crate) use graph_schema::graph_domains;
 pub mod knowledge;
 mod knowledge_input;
 pub mod ontology;
+mod profiles;
 mod resolution;
 #[cfg(test)]
 mod resolution_tests;
 mod schedule;
 mod temporal;
+mod triggers;
+mod versions;
 pub use automations::Action;
 use schedule::{Job, Report, Rule};
 mod calendar;
@@ -58,6 +62,8 @@ struct Ledger {
     knowledge: knowledge::Knowledge,
     #[serde(default)]
     rules: Vec<Rule>,
+    #[serde(default, skip_serializing_if = "std::collections::BTreeMap::is_empty")]
+    profiles: std::collections::BTreeMap<String, profiles::Profile>,
     pending: Vec<Suggestion>,
     seen: Vec<String>,
     history: Vec<Value>,
@@ -70,7 +76,12 @@ pub struct Service {
 }
 
 async fn ledger(store: &Store) -> Outcome<(u64, Ledger)> {
-    let (v, l, _) = store.stream(STREAM).await?;
+    // Studio history rows are loaded only when opening one profile.
+    let (v, mut l) = store
+        .stream_value::<(u64, Ledger)>(STREAM, "")
+        .await?
+        .unwrap_or_default();
+    l.knowledge.ontology.contributor = store.role == crate::store::Role::Contributor;
     Ok((v, l))
 }
 async fn persist(store: &Store, v: u64, l: &Ledger) -> Outcome<()> {
@@ -102,20 +113,18 @@ impl Service {
     pub async fn read(&self, store: &Store) -> Outcome<Value> {
         // Read progress before storage so an idle result always includes the finished run.
         let (stage, error) = *self.status.lock().await;
-        let ((v, mut l), apps) = tokio::try_join!(ledger(store), async {
-            sources::available(store)
+        let ((v, mut l), (apps, slack)) = tokio::try_join!(ledger(store), async {
+            sources::catalog(store)
                 .await
                 .map_err(|_| Problem(503, "Storage unavailable.".into()))
         })?;
-
         let mut knowledge = l.knowledge.view(store).await?;
-        knowledge["available"] = json!(["slack", "googlemeet"]
-            .iter()
-            .filter_map(|id| apps
-                .get(*id)
-                .filter(|a| a.knowledge_ready())
-                .map(|a| &a.source))
-            .collect::<Vec<_>>());
+        let imports = ["googlemeet", "notion", "confluence"]
+            .into_iter()
+            .filter_map(|id| apps.get(id))
+            .filter(|a| a.knowledge_ready())
+            .map(|a| &a.source);
+        knowledge["available"] = json!(slack.iter().chain(imports).collect::<Vec<_>>());
         let options = sources::APPS
             .iter()
             .filter_map(|name| apps.get(*name).map(|a| &a.source))
@@ -214,6 +223,8 @@ impl Service {
         l: &mut Ledger,
         job: Option<&Job>,
     ) -> Result<Report> {
+        let mut trace = vec![];
+        let started = std::time::Instant::now();
         let token = if let Some(login) = login {
             Some(
                 login
@@ -272,14 +283,80 @@ impl Service {
         if let Some(j) = job {
             evidence.focus(&j.config.instructions, j.config.briefing);
         }
+        let partial = counts.iter().any(|row| row.get("error").is_some());
+        trace.push(json!({"step":"Sources","input":if job.is_some_and(|j|j.scheduled){"Scheduled or approved"}else{"Manual"},
+            "output":format!("{} records",evidence.len()),"sources":counts,"ms":started.elapsed().as_millis(),"error":partial.then_some("Some sources failed.")}));
+        let first_started = std::time::Instant::now();
         *self.status.lock().await = (plan.agent.reviewing(), None);
-        let result = tokio::time::timeout(
+        let mut result = tokio::time::timeout(
             Duration::from_secs(100),
             evidence.extract(store.isolated(), plan.agent),
         )
         .await
         .unwrap_or(Err("The selected agent timed out. Run again."));
         matching(sources::available(store).await?, &plan.sources)?;
+        let findings = |items: &Result<Vec<Suggestion>>| {
+            items
+                .as_ref()
+                .map(|v| v.iter().map(|item| item.title.clone()).collect::<Vec<_>>())
+                .unwrap_or_default()
+        };
+        let output = |items: &Result<Vec<Suggestion>>| {
+            items
+                .as_ref()
+                .map(|v| format!("{} findings", v.len()))
+                .unwrap_or_else(|_| "No result".into())
+        };
+        trace.push(json!({"step":"First pass","agent":plan.agent,"input":format!("{} records",evidence.len()),"output":output(&result),"findings":findings(&result),"error":result.as_ref().err(),"ms":first_started.elapsed().as_millis()}));
+        let decision_started = std::time::Instant::now();
+        // Forward only explicitly selected fields from validated suggestions.
+        let second = job.and_then(|j| {
+            let branch = j.config.branch.as_ref()?;
+            let items = result.as_ref().ok()?;
+            if branch.when.matches(items) {
+                Some(&branch.profile)
+            } else {
+                branch.otherwise.as_ref()
+            }
+        });
+        if let (Some(branch), Ok(items)) = (job.and_then(|j| j.config.branch.as_ref()), &result) {
+            trace.push(json!({"step":"Condition","input":match branch.when{schedule::Condition::Risk=>"Risk found",schedule::Condition::Findings=>"Any findings",schedule::Condition::Empty=>"No findings"},
+            "output":if branch.when.matches(items){"Matched"}else if second.is_some(){"Otherwise"}else{"Kept first result"},
+            "ms":decision_started.elapsed().as_millis()}));
+        }
+        if let (Some(j), Some(profile)) = (job, second) {
+            let second_started = std::time::Instant::now();
+            let first_count = result.as_ref().map_or(0, Vec::len);
+            if let (Ok(items), Some(branch)) = (&result, &j.config.branch) {
+                evidence.map_findings(items, &branch.mapping);
+            }
+            evidence.focus(&profile.instructions, j.config.briefing);
+            *self.status.lock().await = ("Running conditional agent", None);
+            result = tokio::time::timeout(
+                Duration::from_secs(100),
+                evidence.extract(store.isolated(), profile.agent),
+            )
+            .await
+            .unwrap_or(Err("The conditional agent timed out. Run again."));
+            matching(sources::available(store).await?, &plan.sources)?;
+            let fields = j
+                .config
+                .branch
+                .as_ref()
+                .map(|b| b.mapping.as_slice())
+                .unwrap_or_default();
+            let input = if fields.is_empty() {
+                format!("{} records", evidence.len())
+            } else {
+                format!(
+                    "{} records and {} mapped findings",
+                    evidence.len(),
+                    first_count
+                )
+            };
+            trace.push(json!({"step":"Second pass","agent":profile.agent,"profile":profile.name,"input":input,"fields":fields,"output":output(&result),"findings":findings(&result),"error":result.as_ref().err(),"ms":second_started.elapsed().as_millis()}));
+        }
+        let output_started = std::time::Instant::now();
         let mut added = 0;
         for item in result.as_ref().into_iter().flatten() {
             if job.is_some_and(|j| j.config.briefing) {
@@ -293,11 +370,15 @@ impl Service {
             added += 1;
         }
         l.seen.truncate(500);
-        let partial = counts.iter().any(|s| s.get("error").is_some());
+        if result.is_ok() {
+            trace.push(json!({"step":"Output","input":output(&result),"output":if job.is_some_and(|j|j.config.briefing){"Briefing".to_owned()}else{format!("{added} added to review")},"ms":output_started.elapsed().as_millis()}));
+        }
         let error = result.as_ref().err().copied();
-        l.history.insert(0,json!({"at":now(),"automation":job.map(|j|&j.config.name),"automationId":job.map(|j|&j.id),"briefing":job.is_some_and(|j|j.config.briefing),"agent":plan.agent,"calendarDetails":plan.calendar_details,"sources":counts,"records":evidence.len(),"added":added,"error":error}));
+        l.history.insert(0,json!({"at":now(),"automation":job.map(|j|&j.config.name),"automationId":job.map(|j|&j.id),"briefing":job.is_some_and(|j|j.config.briefing),"agent":plan.agent,"secondAgent":second.map(|p|p.agent),"secondProfile":second.map(|p|&p.name),"calendarDetails":plan.calendar_details,"sources":counts,"records":evidence.len(),"added":added,"error":error}));
         l.history.truncate(10);
         Ok(Report {
+            trace,
+            second_profile: second.map(|p| p.name.clone()),
             at: now(),
             error: error
                 .or_else(|| partial.then_some("Some sources failed. Check AI sync history."))

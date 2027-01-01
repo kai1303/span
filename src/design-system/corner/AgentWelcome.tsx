@@ -1,4 +1,4 @@
-import type { ComponentType } from 'react'
+import { TwoToneIcon, type TwoToneGlyph } from '../TwoToneIcon'
 import { MotionButton } from '../primitives'
 import { useControlMotion } from '../motion'
 import { useWelcomeEffect } from './useWelcomeEffect'
@@ -6,7 +6,7 @@ import { useWelcomeEffect } from './useWelcomeEffect'
 export type Welcome = {
   heading: string
   description?: string
-  suggestions: { label: string; icon: ComponentType; prompt: string; preview?: string }[]
+  suggestions: { label: string; icon: TwoToneGlyph; prompt: string; preview?: string }[]
 }
 
 export function AgentWelcome({ heading, description }: Pick<Welcome, 'heading' | 'description'>) {
@@ -26,7 +26,7 @@ export function AgentSuggestions({
   const { interactive } = useControlMotion()
   return (
     <div className="cp-prompts" role="group" aria-label="Suggested prompts">
-      {suggestions.map(({ label, icon: Icon, prompt, preview }) => {
+      {suggestions.map(({ label, icon, prompt, preview }) => {
         const detail = preview ?? (prompt.startsWith(label + ' ') ? prompt.slice(label.length + 1) : prompt)
         return (
           <MotionButton
@@ -37,7 +37,7 @@ export function AgentSuggestions({
             aria-description={detail}
             onClick={() => choose(prompt)}
           >
-            <Icon />
+            <TwoToneIcon {...icon} size="auto" />
             <span className="clip">{label}</span>
             <span className="cp-prompt-detail">— {detail}</span>
           </MotionButton>

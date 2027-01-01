@@ -6,13 +6,11 @@
   padding-top: 3px;
 }
 .em .identity {
+  flex: none;
   margin: 0 0 6px;
 }
 .em .section {
   margin-top: 10px;
-}
-.em .identity + .section {
-  margin: 0;
 }
 .em .section-title > span {
   display: inline-flex;
@@ -24,13 +22,17 @@
 .dm.em .section .navlink[aria-current='page'] {
   background: transparent;
 }
+.dm.em nav .navlink > svg,
+.em .topbar > .ds-two-tone {
+  color: inherit;
+}
 .em .navlink > .ds-selection {
   inset: 0;
   pointer-events: none;
   background: var(--nav-selected);
 }
-.em .library-link {
-  margin-top: 16px;
+.dm.em .library-link {
+  margin-top: 0;
 }
 .em-head {
   padding-right: 12px;
@@ -44,10 +46,39 @@
 .em-head .em-example {
   color: #dab583;
 }
+.em-head .em-example-note {
+  color: var(--muted);
+  white-space: nowrap;
+  font-size: 12px;
+}
+.em-head .em-example-note span:last-child {
+  display: none;
+}
+@media (max-width: 700px) {
+  .em-head .em-example-note span:first-child {
+    display: none;
+  }
+  .em-head .em-example-note span:last-child {
+    display: inline;
+  }
+}
+.em-head .em-home-more,
+.em-head .em-example > svg {
+  display: none;
+}
 .em-content {
-  padding: 20px 24px 50px;
-  max-width: 1228px;
+  --page-top: 20px;
+  --page-side: 24px;
+  --page-width: 1228px;
+  padding: var(--page-top) var(--page-side) 50px;
+  max-width: var(--page-width);
   margin: auto;
+}
+.em .em-content:has(> .ds-span-loading) {
+  display: grid;
+  place-items: center;
+  height: 100%;
+  padding: 0;
 }
 .em-page {
   display: flex;
@@ -76,7 +107,9 @@
     width: 255px;
   }
   .em-content {
-    padding: 16px 14px 40px;
+    --page-top: 16px;
+    --page-side: 14px;
+    padding-bottom: 40px;
   }
   .em .em-head {
     padding-inline: 8px;
@@ -95,7 +128,130 @@
     padding-inline: 7px;
   }
   .em-head > span.clip,
-  .em-head > a + svg {
+  .em-head > a + svg,
+  .em-head .em-example > span {
     display: none;
+  }
+  .em-head .em-example > svg {
+    display: block;
+  }
+}
+@media (max-width: 375px) {
+  .em-head .em-explore,
+  .em-head .em-new-kind,
+  .em-head .em-new-plus {
+    display: none;
+  }
+  .em-head .em-home-more {
+    display: flex;
+  }
+  .em-head .pill {
+    gap: 3px;
+  }
+  .em-head .pill[aria-haspopup] {
+    gap: 1px;
+    padding-inline: 4px;
+  }
+  .em-head .pill[aria-haspopup] > svg {
+    width: 11px;
+  }
+}
+
+/* Keep daily work and settings in reach while navigation groups scroll. */
+.dm.em nav > .section {
+  flex: none;
+  margin-block: 0;
+}
+.em .ic-sections {
+  margin-top: 8px;
+}
+.em :is(.ic-sections, .em-sections) {
+  min-height: 0;
+  flex: 1;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+}
+.em :is(.ic-sections, .em-sections) > .section:first-child {
+  margin-top: 0;
+}
+.em :is(.ic-sections, .em-sections) .section:last-of-type {
+  margin-bottom: 8px;
+}
+.em :is(.ic-sections, .em-sections) + .section {
+  border-top: 1px solid var(--edge);
+  padding-top: 7px;
+}
+.em .section-title[aria-current='location'] {
+  color: var(--text);
+  background: var(--nav-selected);
+}
+.em .ic-review-link {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+}
+.em .ic-waiting-count,
+.em .ic-review-count {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  color: var(--muted);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+.em .ic-review-count {
+  padding: 0 7px;
+  line-height: 24px;
+  border-radius: 6px;
+  text-decoration: none;
+}
+.em .ic-review-count:is(:hover, :focus-visible) {
+  color: var(--text);
+  background: var(--nav-hover);
+}
+/* Fit the last extension without scrolling the Workspace heading out of view. */
+@media (max-height: 878px) {
+  .em .ic-sections .navlink,
+  .em .ic-sections .section-title {
+    margin-bottom: 0;
+  }
+  .em .ic-sections .section {
+    margin-top: 5px;
+  }
+  .em .ic-sections .section-title {
+    height: 24px;
+  }
+}
+@media (max-height: 819px) {
+  .dm.em .ic-sections .navlink {
+    height: 24px;
+  }
+  .em .ic-sections .section {
+    margin-top: 2px;
+  }
+  .em .ic-sections .section:last-of-type {
+    margin-bottom: 4px;
+  }
+}
+@media (min-width: 841px) and (max-height: 749px) {
+  .em nav:has(> .ic-sections) > .section .navlink {
+    height: 25px;
+    margin-bottom: 0;
+  }
+  .em .ic-sections {
+    margin-top: 0;
+  }
+  .em .ic-sections + .section {
+    padding-top: 3px;
+  }
+  .em .ic-sections .section-title {
+    height: 22px;
+  }
+}
+@media (max-height: 359px) {
+  .em .ic-sections {
+    flex: none;
+    overflow: visible;
   }
 }

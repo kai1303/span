@@ -11,7 +11,7 @@ type Origin = Reference & {
 // to a thread only if its permalink provides the thread timestamp.
 export function communicationSource(claim: Claim): Origin | undefined {
   const { revision, title, url } = claim
-  if (!revision || claim.app === 'documents') return
+  if (!revision || (claim.app !== 'slack' && claim.app !== 'googlemeet')) return
   if (claim.app === 'googlemeet') {
     return {
       type: 'transcript',
@@ -27,7 +27,7 @@ export function communicationSource(claim: Claim): Origin | undefined {
   const channel = link.pathname.match(/^\/archives\/([CG][A-Z0-9]+)\/p\d+/)?.[1]
   if (!channel) return message
   const key = link.hostname + '/' + channel
-  const name = title.match(/^Mention · ([\w.-]+) · /)?.[1]
+  const name = title.match(/^(?:Mention|Message|Reply) · ([\w.-]+) · /)?.[1]
   const label = name ? '#' + name : channel
   message.channel = { key, label }
   const thread = link.searchParams.get('thread_ts')

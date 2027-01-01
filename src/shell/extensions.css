@@ -1,0 +1,44 @@
+.ext-catalog,
+.ext-list,
+.ext-entry {
+  display: grid;
+  gap: 14px;
+  min-width: 0;
+}
+.ext-tools,
+.ext-entry .line {
+  flex-wrap: wrap;
+}
+.ext-tools {
+  justify-content: space-between;
+  gap: 12px;
+}
+.ext-tools .ds-search {
+  max-width: 100%;
+}
+.ext-list {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 310px), 1fr));
+}
+.ext-entry {
+  padding: 22px;
+  grid-template-rows: auto auto 1fr auto;
+  background: var(--surface);
+}
+.ext-entry h2 {
+  margin: 0;
+  font-size: 16px;
+}
+.ext-entry p {
+  margin: 0;
+  color: var(--secondary);
+  line-height: 1.55;
+}
+.ext-catalog small {
+  font-size: 12px;
+  color: var(--muted);
+  line-height: 1.55;
+}
+.ext-actions {
+  margin-top: 6px;
+  align-self: end;
+}

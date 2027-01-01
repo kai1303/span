@@ -1,5 +1,6 @@
 import { RadarExample } from './RadarExample'
 import { FeedbackExamples } from './FeedbackExamples'
+import { RunExamples } from './RunExamples'
 import { useState } from 'react'
 import { today, exampleTime, sampleMeetings, tasks, events, metrics } from './galleryData'
 import { CalendarDays, ChartColumn } from 'lucide-react'
@@ -27,11 +28,13 @@ import { ControlsExample } from './design-system/primitives/ControlsExample'
 import { Modal } from './Controls'
 import { WorkspaceExamples } from './WorkspaceExamples'
 import { CommandExamples } from './CommandExamples'
+import { IconExamples } from './IconExamples'
 import { OverlayExamples } from './OverlayExamples'
 import { PickerExamples, TimePickerExample } from './PickerExamples'
 import { FormExamples } from './FormExamples'
 import { DeliveryExamples } from './DeliveryExamples'
 import { SpatialExamples } from './SpatialExamples'
+import { IllosChartExamples } from './IllosChartExamples'
 import { HeatmapExample } from './HeatmapExample'
 import { HomeExamples } from './HomeExamples'
 import { CalendarExamples, MeetingComposerExample } from './CalendarExamples'
@@ -48,8 +51,20 @@ const quarters = [
 function ComparisonExamples() {
   const [quarter, setQuarter] = useState(1)
   const [marked, mark] = useState(false)
+  const [direct, showNames] = useState(false)
+  const [hover, preview] = useState(-1)
   const [point, inspect] = useState(-1)
   const { first, second } = quarters[quarter]
+  const bubbles =
+    quarter === 0
+      ? [
+          { label: 'Index', x: 6, y: 14, size: 9 },
+          { label: 'Cache', x: 7, y: 31, size: 14 },
+        ]
+      : [
+          { label: 'Index', x: 4, y: 20, size: 5 },
+          { label: 'Cache', x: 8, y: 40, size: 15 },
+        ]
   function heading(id: string, title: string) {
     return (
       <div id={id} className="line lib-head">
@@ -79,14 +94,34 @@ function ComparisonExamples() {
         onSelect={setQuarter}
       />
       {heading('bubble-preview', 'Impact and effort')}
-      <Button variant="quiet" aria-pressed={marked} onClick={() => mark(!marked)}>
+      <Button
+        variant="quiet"
+        aria-pressed={marked}
+        onClick={() => {
+          showNames(false)
+          mark(!marked)
+        }}
+      >
         Show initials
       </Button>
+      <Button
+        variant="quiet"
+        aria-pressed={direct}
+        onClick={() => {
+          mark(false)
+          showNames(!direct)
+        }}
+      >
+        Direct labels
+      </Button>
       <BubbleChart
+        directLabels={direct}
         markers={
-          marked
+          marked || direct
             ? ['IN', 'CA'].map((text, i) => ({
-                text,
+                text: direct ? 'Cost ' + bubbles[i].size : text,
+                lit: (hover < 0 ? point : hover) === i,
+                preview: direct ? (on: boolean) => preview(on ? i : -1) : undefined,
                 selected: point === i,
                 choose: () => inspect(point === i ? -1 : i),
               }))
@@ -96,17 +131,7 @@ function ComparisonExamples() {
         xLabel="Days"
         yLabel="Benefit"
         sizeLabel="Cost"
-        data={
-          quarter === 0
-            ? [
-                { label: 'Index', x: 6, y: 14, size: 9 },
-                { label: 'Cache', x: 7, y: 31, size: 14 },
-              ]
-            : [
-                { label: 'Index', x: 4, y: 20, size: 5 },
-                { label: 'Cache', x: 8, y: 40, size: 15 },
-              ]
-        }
+        data={bubbles}
       />
       {heading('trend-preview', 'Success rate · 99% goal')}
       <TrendChart
@@ -200,6 +225,7 @@ export function Library() {
         <MeetingComposerExample />
         <SpatialExamples />
         <HeatmapExample />
+        <IllosChartExamples />
         <Panel id="metrics">
           <div className="line lib-head">
             <ChartColumn />
@@ -224,9 +250,11 @@ export function Library() {
           <RadarExample />
         </Panel>
         <WorkspaceExamples />
+        <IconExamples />
         <CommandExamples />
         <OverlayExamples />
         <AgentExample />
+        <RunExamples />
         <PickerExamples />
         <TimePickerExample />
         <FeedbackExamples />

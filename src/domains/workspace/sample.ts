@@ -129,6 +129,20 @@ export function exampleData(today = dateKey(new Date())) {
   })
   items.push(...sampleWork(today))
   items.push(...sampleDelegations(today, items))
+  add('ops-checkout-guide', 'document', 'Runbook: Checkout latency', {
+    body: [
+      'Service: ops-checkout',
+      'Environment: Production',
+      '## Symptoms',
+      'Elevated checkout latency',
+      '## Diagnostics',
+      'Compare checkout p99 and payment gateway latency before and after the release.',
+      '## Recovery',
+      'If only checkout regressed, ask Commerce to review a rollback to the last healthy revision.',
+      '## Verification',
+      'Confirm checkout latency returns to baseline and payment authorizations succeed.',
+    ].join('\n\n'),
+  })
   items.push(...sampleOperations(today, items), ...sampleHiring(today))
   return { ...emptyWorkspace, items }
 }

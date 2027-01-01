@@ -29,6 +29,9 @@
     color 0.15s,
     background-color 0.15s;
 }
+.ds-switcher .ds-segment[aria-selected='false'] > .ds-two-tone {
+  color: var(--nav-text);
+}
 .ds-segment-label {
   overflow: hidden;
   white-space: nowrap;
@@ -68,6 +71,24 @@
   flex: 1 0 auto;
   max-width: 100%;
   padding-inline: 9px;
+}
+@container (max-width: 520px) {
+  .dm .ds-switcher.ds-stack-icons[data-fit] {
+    display: grid;
+    width: 100%;
+  }
+  .dm .ds-switcher.ds-stack-icons[data-fit] .ds-segment {
+    height: 44px;
+    padding-inline: 2px;
+    flex-wrap: wrap;
+    align-content: center;
+    gap: 2px;
+  }
+  .ds-stack-icons .ds-segment-label {
+    order: 1;
+    flex-basis: 100%;
+    text-align: center;
+  }
 }
 .dm .ds-switcher[aria-orientation='vertical'] {
   width: min(100%, 104px);

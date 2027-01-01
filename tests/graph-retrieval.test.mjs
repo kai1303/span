@@ -1,9 +1,39 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { requestBody } from '../src/shell/agentClient.ts'
+import { readingSource } from '../src/shell/agentContext.ts'
+import { knowledgeMap } from '../src/domains/workspace/knowledgeMap.ts'
 import { item, proof, storefront, claims, source } from './graph-retrieval-fixture.mjs'
 const ask = (question, patch = {}, agent = 'codex') =>
   requestBody({ ...source, ...patch }, { attached: true, question, history: [] }, agent).context
+
+test('a graph menu question keeps the chosen node, refreshes evidence and never falls back to another selection', () => {
+  const model = knowledgeMap(source.items, claims)
+  const billing = model.all.find((entry) => entry.label === 'Billing API')
+  const other = source.items[0]
+  const pin = (entry) =>
+    readingSource(
+      { ...source, graphNode: { id: entry.id, label: entry.label, page: source.page } },
+      { page: 'knowledge', layout: 'Path', focus: other, trace: { from: other.id, mode: 'Path' } },
+      other,
+    )
+  const target = pin(billing)
+  const result = ask('What about Archive Team?', target)
+  assert.equal(result.graphTrace.origin.title, 'Billing API')
+  assert.deepEqual(
+    result.graphTrace.path.map((link) => link.relation),
+    ['calls', 'calls', 'mentionedIn'],
+  )
+  assert.equal(result.currentRecord, undefined)
+  assert.doesNotMatch(JSON.stringify(result), /Archive Team|DO NOT SEND/)
+  const proofNode = pin(model.entries.get('evidence:first'))
+  const evidence = ask('Explain the link', proofNode)
+  assert.equal(evidence.knowledge.length, 1)
+  assert.equal(evidence.knowledge[0].quote, 'Checkout API calls Billing API.')
+  assert.throws(() => ask('Explain it', { ...proofNode, claims: [] }), /no longer available/)
+  assert.throws(() => ask('Explain it', { ...target, claims: [] }), /no longer available/)
+  assert.equal(requestBody(target, { question: 'Detached', attached: false }).context, undefined)
+})
 
 test('a downstream question finds a team three hops away and binds every quote to its directed step', () => {
   for (const agent of ['codex', 'gemini', 'claude', 'opencode']) {
@@ -49,6 +79,21 @@ test('text search can start from a symptom inside a verified excerpt and continu
   const noProof = ask(q, { claims: claims.map((c) => (c === storefront ? { ...c, approved: false } : c)) })
   assert.equal(noProof.graphTrace, undefined)
   assert.deepEqual(noProof.knowledge, [])
+})
+
+test('a department lookup follows the owning team without crossing to other services', () => {
+  const items = [item('service', 'gateway', 'Gateway'), item('service', 'unrelated', 'Other service')]
+  const claims = [
+    proof('g', 'Edge Team', 'team', 'maintains', 'Gateway', 'service', { objectId: 'gateway' }),
+    proof('d', 'Edge Team', 'team', 'is part of', 'Engineering', 'department'),
+    proof('o', 'Edge Team', 'team', 'maintains', 'Other service', 'service', { objectId: 'unrelated' }),
+  ]
+  const result = ask('Who maintains Gateway and which department is that team part of?', { items, claims })
+  assert.deepEqual(
+    result.graphTrace.path.map((e) => e.relation),
+    ['maintains', 'partOf'],
+  )
+  assert.doesNotMatch(JSON.stringify(result), /Other service/)
 })
 
 test('the same path can combine workspace links with extracted relationships', () => {
@@ -128,7 +173,7 @@ test('an unbound approved excerpt can answer a text query without inventing an e
 
 test('topic retrieval never overrides the active evidence selection or a scoped view', () => {
   const q = 'Which team handles the retry storm?'
-  const scoped = ask(q, { view: { page: 'knowledge', rows: [], filters: ['Organization'] } })
+  const scoped = ask(q, { view: { page: 'knowledge', rows: [], filters: ['People'] } })
   assert.equal(scoped.graphTrace, undefined)
   assert.deepEqual(scoped.knowledge, [])
   const selected = ask(q, { view: { page: 'knowledge', rows: [], selectedClaimId: 'other' } })

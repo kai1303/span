@@ -1,31 +1,21 @@
+import { type AskGraph } from '../graphQuestion'
 import { useMemo, useState } from 'react'
-import {
-  ArrowUpRight,
-  CalendarClock,
-  ChevronDown,
-  GitPullRequest,
-  MessageCircle,
-  RefreshCw,
-  Plus,
-  Sparkles,
-  Database,
-  TriangleAlert,
-  UserRoundCog,
-} from 'lucide-react'
+import { ArrowUpRight, ChevronDown, MessageCircle, RefreshCw, Plus } from 'lucide-react'
+import { TwoToneIcon } from '../../../design-system/TwoToneIcon'
+import { workspaceGlyphs } from '../../../design-system/workspaceGlyphs'
 import { motion, useMotionValue } from 'motion/react'
 import { useControlMotion } from '../../../design-system/motion'
-import type { BriefingSources } from './briefingSources'
 import { example } from '../repository'
 import { parseDay } from '../../../design-system/dates'
 import { Anchor, Button, Collapse, Panel, Tooltip } from '../../../design-system/primitives'
 import type { SummaryProps } from '../../contracts'
 import { dayLabel } from './Panel'
-import type { Claim } from '../knowledge'
+import { knowledgeNames, type Claim } from '../knowledge'
 import type { BriefingModel } from './useBriefing'
 import { ImpactDetails, RecoveryActions } from './ImpactDetails'
 import { impactSummary, signalEvidence } from './impactAnalysis'
 import { WhatIf } from './WhatIf'
-import { ActionHistory } from '../ActionHistory'
+import { ActionHistoryLinks } from '../ActionHistory'
 import { managementOverview, exposurePaths } from './management'
 import { HomeChanges } from './HomeChanges'
 import { HomeGraph } from './HomeGraph'
@@ -36,17 +26,17 @@ import './briefing.css'
 import './management.css'
 
 const icons = {
-  Risk: TriangleAlert,
-  Ownership: UserRoundCog,
-  Decision: GitPullRequest,
-  Commitment: CalendarClock,
+  Risk: workspaceGlyphs.risks,
+  Ownership: workspaceGlyphs.delegation,
+  Decision: workspaceGlyphs.decisions,
+  Commitment: workspaceGlyphs.commitments,
 }
-const apps = { slack: 'Slack', googlemeet: 'Google Meet', documents: 'Span' }
+const apps = { ...knowledgeNames, documents: 'Span' }
 type Props = Pick<SummaryProps, 'items' | 'today' | 'open'> & {
   management?: boolean
   create?: SummaryProps['create']
   briefing: BriefingModel
-  askGraph?: (prompt: string) => void
+  askGraph?: AskGraph
 }
 export function DailyBriefing({ items, today, open, askGraph, briefing, management, create }: Props) {
   const { groups, missing, refresh } = briefing
@@ -63,12 +53,9 @@ export function DailyBriefing({ items, today, open, askGraph, briefing, manageme
   })
   const [expanded, expand] = useState<string>()
   const [all, showAll] = useState(false)
-  const [details, showDetails] = useState<boolean>()
   const { update } = useControlMotion()
   const signals = useMemo(() => groups.flatMap((g) => g.items), [groups])
   const sources = briefing.checks?.sources
-  const empty = !items.length && !signals.length && !briefing.followups
-  const showSources = details ?? empty
   const summary = groups.flatMap((g) => g.items.slice(0, 1))
   const overview = useMemo(
     () => (management ? managementOverview(signals, today, briefing.preferences.followups) : undefined),
@@ -96,14 +83,10 @@ export function DailyBriefing({ items, today, open, askGraph, briefing, manageme
     <Panel id="daily-briefing" tabIndex={-1} aria-label="Daily briefing" className="eh-panel eh-brief">
       <div className="mg-tools">
         <div className="line eh-heading">
-          {management ? (
-            <h2>{all ? 'All priorities' : 'Your priorities'}</h2>
-          ) : (
-            <h2 className="line">
-              <Sparkles />
-              Daily briefing
-            </h2>
-          )}
+          <h2 className="line">
+            <TwoToneIcon {...workspaceGlyphs.briefing} />
+            {management ? (all ? 'All priorities' : 'Your priorities') : 'Daily briefing'}
+          </h2>
           <small>
             {parseDay(today).toLocaleDateString('en-US', {
               weekday: 'short',
@@ -143,22 +126,23 @@ export function DailyBriefing({ items, today, open, askGraph, briefing, manageme
             </Tooltip>
           </div>
         </div>
-        <ActionHistory learning={!example}>
+        <ActionHistoryLinks>
           <WhatIf />
           {management && <HomeChanges items={items} briefing={briefing} today={today} open={open} />}
-          {!example && sources && (
-            <Button variant="quiet" aria-expanded={showSources} onClick={() => showDetails(!showSources)}>
-              <Database />
-              Sources
-              {sources.review ? ' · Review' : sources.waiting ? ' · ' + sources.waiting + ' waiting' : ''}
-            </Button>
-          )}
-        </ActionHistory>
+        </ActionHistoryLinks>
       </div>
-      {sources && !example && (
-        <Collapse open={showSources}>
-          <Sources status={sources} />
-        </Collapse>
+      {!example && sources && (sources.review || sources.waiting > 0) && (
+        <small role="status">
+          {sources.review ? (
+            <Anchor className="quiet" href="#/knowledge?view=review">
+              Review knowledge sources <ArrowUpRight />
+            </Anchor>
+          ) : (
+            <Anchor className="quiet" href="#/integrations">
+              Connect {sources.waiting} {sources.waiting === 1 ? 'source' : 'sources'} <ArrowUpRight />
+            </Anchor>
+          )}
+        </small>
       )}
       {missing && missing.length > 0 && (
         <small role="status">
@@ -171,19 +155,17 @@ export function DailyBriefing({ items, today, open, askGraph, briefing, manageme
       <div className={management ? 'mg-overview' : ''} data-map={!!queue}>
         <div className="mg-main">
           {!count ? (
-            briefing.followups || (empty && sources && showSources && !missing?.length) ? null : (
-              <small role="status">
-                {!missing
-                  ? 'Checking records and evidence…'
-                  : missing.length
-                    ? 'No items in available records.'
-                    : !items.length
-                      ? briefing.checks?.unavailable
-                        ? 'Could not check knowledge sources. Refresh the briefing to try again.'
-                        : 'Add records or connect knowledge sources to start your daily briefing.'
-                      : 'No active risks, recent handoffs, decision conflicts or commitments due within seven days.'}
-              </small>
-            )
+            <small role="status">
+              {!missing
+                ? 'Checking records and evidence…'
+                : missing.length
+                  ? 'No items in available records.'
+                  : !items.length
+                    ? briefing.checks?.unavailable
+                      ? 'Could not check knowledge sources. Refresh the briefing to try again.'
+                      : 'Add records or connect knowledge sources to start your daily briefing.'
+                    : 'No active risks, recent handoffs, decision conflicts or commitments due within seven days.'}
+            </small>
           ) : (
             <>
               {overview && queue && (
@@ -229,7 +211,6 @@ export function DailyBriefing({ items, today, open, askGraph, briefing, manageme
                       />
                     )
                   const priority = overview?.priorities.find((p) => p.signal === row)
-                  const Icon = icons[row.category]
                   const recovery = (
                     <RecoveryActions
                       items={items}
@@ -254,7 +235,7 @@ export function DailyBriefing({ items, today, open, askGraph, briefing, manageme
                           </small>
                         )}
                         <span className="line eb-type">
-                          <Icon />
+                          <TwoToneIcon {...icons[row.category]} size={15} />
                           {row.category === 'Decision' ? 'Decision conflict' : row.category}
                         </span>
                         <span className="clip eb-title">{row.title}</span>
@@ -360,64 +341,12 @@ export function DailyBriefing({ items, today, open, askGraph, briefing, manageme
         </div>
         {queue && flow && (
           <HomeGraph
-            {...{ flow, items, open, inspect, preview }}
+            {...{ flow, items, open, inspect, preview, askGraph }}
             claims={briefing.claims}
             alerts={queue.alerts}
           />
         )}
       </div>
-    </Panel>
-  )
-}
-
-function Sources({ status }: { status: BriefingSources }) {
-  const { apps, documents, configured, review, scheduled, waiting } = status
-  return (
-    <Panel className="pane eb-sources" aria-label="Knowledge sources">
-      <div className="line">
-        <strong>
-          {review
-            ? 'Review knowledge sources'
-            : scheduled
-              ? 'Automatic extraction'
-              : configured
-                ? 'Extraction paused'
-                : 'Set up knowledge extraction'}
-        </strong>
-        {scheduled && !review && (
-          <small>
-            Next check ·{' '}
-            {new Date(scheduled * 1000).toLocaleString('en-US', {
-              month: 'short',
-              day: 'numeric',
-              hour: 'numeric',
-              minute: '2-digit',
-            })}
-          </small>
-        )}
-        <div className="line end">
-          {!!waiting && (
-            <Anchor className="quiet" href="#/integrations">
-              Connect apps <ArrowUpRight />
-            </Anchor>
-          )}
-          <Anchor className="quiet" href="#/knowledge">
-            Knowledge <ArrowUpRight />
-          </Anchor>
-        </div>
-      </div>
-      <dl>
-        <div>
-          <dt>Span documents</dt>
-          <dd>{documents}</dd>
-        </div>
-        {apps.map((a) => (
-          <div key={a.id}>
-            <dt>{a.label}</dt>
-            <dd>{a.status}</dd>
-          </div>
-        ))}
-      </dl>
     </Panel>
   )
 }

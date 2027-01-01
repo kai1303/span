@@ -1,16 +1,9 @@
 import { useReadingView } from '../../readingView'
 import { useId, useMemo, useState } from 'react'
 import { motion } from 'motion/react'
-import {
-  ArrowDownRight,
-  ArrowUpRight,
-  Clock3,
-  GitPullRequestArrow,
-  Minus,
-  Rocket,
-  TimerReset,
-  TriangleAlert,
-} from 'lucide-react'
+import { ArrowDownRight, ArrowUpRight, Minus } from 'lucide-react'
+import { TwoToneIcon } from '../../design-system/TwoToneIcon'
+import { workspaceGlyphs } from '../../design-system/workspaceGlyphs'
 import {
   Anchor,
   Button,
@@ -34,7 +27,13 @@ import { Scope } from './Operations'
 import { dora, definitions, formatMetric, trend } from './dora'
 
 const metrics = ['Frequency', 'Lead time', 'Failure rate', 'Recovery', 'Rework'] as const
-const icons = [Rocket, Clock3, TriangleAlert, TimerReset, GitPullRequestArrow]
+const icons = {
+  Frequency: workspaceGlyphs.deployments,
+  'Lead time': workspaceGlyphs.time,
+  'Failure rate': workspaceGlyphs.risks,
+  Recovery: workspaceGlyphs.resume,
+  Rework: workspaceGlyphs['pull-requests'],
+}
 const sections = [
   'Production releases',
   'Commit to production',
@@ -120,7 +119,7 @@ export function Dora({
         </div>
         {!serviceId && (
           <Anchor className="pill end" href={deployments}>
-            <Rocket />
+            <TwoToneIcon {...workspaceGlyphs.deployments} size="auto" />
             Deployments
           </Anchor>
         )}
@@ -166,10 +165,7 @@ export function Dora({
         value={metric}
         panelId={panelId}
         className="dora-metrics"
-        icon={(option) => {
-          const Icon = icons[metrics.indexOf(option)]
-          return <Icon />
-        }}
+        icon={(option) => <TwoToneIcon {...icons[option]} size={16} />}
         onChange={(next) => {
           choose(next)
           expand(false)
@@ -178,7 +174,7 @@ export function Dora({
       <div id={panelId} role="tabpanel" aria-label={definitions[selected][0]}>
         {!current.evidence.length ? (
           <EmptyState variant="card">
-            <Rocket />
+            <TwoToneIcon {...workspaceGlyphs.deployments} size="auto" />
             <h2>No production deployments in this period</h2>
             <p>Choose another period or record a production deployment. Pipeline failures are excluded.</p>
             <Anchor className="pill" href={c.services.length ? deployments : '#/services'}>
@@ -236,7 +232,6 @@ export function Dora({
                 return (
                   <div key={e.row.id} className="line ops-proof">
                     <MotionButton {...interactiveRow} className="line" onClick={() => open(e.row)}>
-                      <Rocket />
                       <strong>{e.row.title}</strong>
                       <span className="clip">{c.name(d.serviceId)}</span>
                       <small className="end">{timestamp(d.at)}</small>

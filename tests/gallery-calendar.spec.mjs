@@ -21,6 +21,7 @@ demo('NextUpCalendar', 'reserve a focus block and reset', async ({ b, tab, s }) 
 demo('EventDetailPanel', 'open, dismiss with Escape and restore focus', async ({ b, d, key }) => {
   await b('Preview event').click()
   await expect(d).toContainText('Engineering sync')
+  await expect(d.locator('.ev-meta > .ds-two-tone').first()).toBeVisible()
   await key('Escape')
   await expect(d).toHaveCount(0)
   await expect(b('Preview event')).toBeFocused()

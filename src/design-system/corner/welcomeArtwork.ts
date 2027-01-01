@@ -74,7 +74,7 @@ async function prepareArtwork() {
   return { atlas, cells, dust, fins, brightness }
 }
 
-// Decode and sample once for all welcome screens, only after the first hover.
+// Decode and sample once, when a loader or chat hover first requests an effect.
 export const artwork = prepareArtwork()
 export type Artwork = NonNullable<Awaited<typeof artwork>>
 
@@ -94,7 +94,7 @@ export function base(ctx: CanvasRenderingContext2D, art: Artwork, opacity: numbe
   ctx.drawImage(art.atlas, -size / 2, -size / 2, size, size)
 }
 
-// Build each effect's geometry only when its first welcome screen is hovered.
+// Build each effect's geometry only when the effect first appears.
 export function onFirstUse(prepare: (art: Artwork) => Draw): Draw {
   let draw: Draw | undefined
   return (ctx, art, x, y, strength, phase) => {

@@ -9,8 +9,10 @@ const brave =
     : process.platform === 'win32'
       ? 'C:\\Program Files\\BraveSoftware\\Brave-Browser\\Application\\brave.exe'
       : '/usr/bin/brave-browser')
+const baseURL = 'http://127.0.0.1:5198'
+const light = process.env.SPAN_TEST_THEME === 'light'
 export default defineConfig({
-  testMatch: 'gallery-*.spec.mjs',
+  testMatch: ['gallery-*.spec.mjs', 'workspace-icons.spec.mjs'],
   workers: 1,
   retries: 0,
   reporter: 'list',
@@ -20,7 +22,13 @@ export default defineConfig({
   use: {
     browserName: 'chromium',
     launchOptions: { executablePath: brave },
-    baseURL: 'http://127.0.0.1:5198',
+    baseURL,
+    storageState: light
+      ? {
+          cookies: [],
+          origins: [{ origin: baseURL, localStorage: [{ name: 'span.theme.v1', value: 'light' }] }],
+        }
+      : undefined,
     viewport: { width: 1380, height: 900 },
     locale: 'en-US',
     screenshot: 'only-on-failure',

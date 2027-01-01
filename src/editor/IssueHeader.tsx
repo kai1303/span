@@ -33,8 +33,8 @@ export function IssueHeader({ draft, show, edit, back, add, due, remove, project
   const code = identifier(item)
   const toggle = () => update({ pinned: !item.pinned })
   const copyActions = [
-    { value: 'url', label: 'Copy issue URL' },
-    { value: 'id', label: 'Copy issue ID' },
+    { value: 'url', label: 'Copy task URL' },
+    { value: 'id', label: 'Copy task ID' },
     { value: 'branch', label: 'Copy branch name' },
   ] as const
   async function copy(key: string) {
@@ -57,10 +57,10 @@ export function IssueHeader({ draft, show, edit, back, add, due, remove, project
     }
   }
   const actions = [
-    { value: 'edit', label: 'Edit issue', icon: <Edit3 />, run: edit },
+    { value: 'edit', label: 'Edit task', icon: <Edit3 />, run: edit },
     ...(project ? [{ value: 'project', label: 'Open project', run: project }] : []),
     { value: 'due', label: 'Due date', icon: <CalendarDays />, run: due },
-    { value: 'child', label: 'Add sub-issue', icon: <ListPlus />, run: add },
+    { value: 'child', label: 'Add subtask', icon: <ListPlus />, run: add },
     ...copyActions.map((a) => ({ ...a, icon: <IssueIcon name={a.value} />, run: () => void copy(a.value) })),
     { value: 'favorite', label: item.pinned ? 'Unfavorite' : 'Favorite', icon: <Star />, run: toggle },
     {
@@ -81,7 +81,7 @@ export function IssueHeader({ draft, show, edit, back, add, due, remove, project
           Span
         </Anchor>
         <span>›</span>
-        <Anchor href="#/tasks">Issues</Anchor>
+        <Anchor href="#/tasks">My tasks</Anchor>
         <span>›</span>
       </div>
       <Tooltip {...interactive} className="it-code" hint="Back (Esc)" aria-label="Back" onClick={back}>
@@ -91,7 +91,7 @@ export function IssueHeader({ draft, show, edit, back, add, due, remove, project
       <FavoriteButton pressed={!!item.pinned} className="it-icon" onChange={(pinned) => update({ pinned })} />
       <Popover
         className="it-icon"
-        label="Issue options"
+        label="Task options"
         kind="listbox"
         trigger={<TaskIcon name="more" />}
         surface="ds-single"
@@ -99,7 +99,7 @@ export function IssueHeader({ draft, show, edit, back, add, due, remove, project
         {(close) => (
           <MenuList
             mode="single"
-            label="Issue options"
+            label="Task options"
             placeholder="Filter…"
             selected={[]}
             options={actions}

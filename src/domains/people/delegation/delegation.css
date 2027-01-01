@@ -69,7 +69,6 @@
 .dg-row[data-expanded='true'] .dg-title svg {
   transform: none;
 }
-.dg-mode[data-agent='true'] svg,
 .dg-title:hover strong,
 .dg-body button:hover,
 .dg-person:hover {

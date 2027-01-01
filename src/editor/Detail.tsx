@@ -26,6 +26,7 @@ import './detail.css'
 
 type Props = Omit<DetailProps, 'item'> & {
   draft: Draft
+  investigateIssue?: () => void
   save: (item: DetailProps['item']) => Promise<void>
   remove: (item: DetailProps['item']) => Promise<void>
   drafts: Drafts
@@ -38,6 +39,7 @@ type Props = Omit<DetailProps, 'item'> & {
 
 export function Detail({
   draft,
+  investigateIssue,
   drafts,
   save,
   remove,
@@ -76,7 +78,7 @@ export function Detail({
       </OperationsDetail>
     )
   if (item.kind === 'issue' && !isMilestone(item))
-    return <IssueDetail {...props} {...{ draft, back, show, save, remove }} />
+    return <IssueDetail {...props} {...{ draft, back, show, save, remove, investigateIssue }} />
   const url = item.kind === 'link' ? URL.parse(item.body) : null
   function showProperties() {
     if (!expanded && scroll.current && scroll.current.clientWidth < 700) scroll.current.scrollTop = 0
@@ -111,7 +113,7 @@ export function Detail({
           >
             {profile ? (
               <PersonDetail {...props} save={save} drafts={drafts} now={now} section={memberTab}>
-                <Relations {...props} />
+                <Relations {...props} save={save} />
                 <Activity {...draft} />
               </PersonDetail>
             ) : (
@@ -185,7 +187,7 @@ export function Detail({
                 <DetailMeta {...props} />
                 {item.kind === 'stakeholder' && <StakeholderDetail {...props} />}
                 {item.kind === 'project' && <ProjectDetail {...props} drafts={drafts} save={save} />}
-                <Relations {...props} />
+                <Relations {...props} save={save} />
                 <Activity {...draft} />
               </>
             )}

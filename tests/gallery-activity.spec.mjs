@@ -1,5 +1,5 @@
 import { expect } from '@playwright/test'
-import { demo } from './gallery-browser.mjs'
+import { demo, expectPriorityColors } from './gallery-browser.mjs'
 demo('ActivityFeed', 'send a sample comment and verify the composer clears', async ({ b, input, s }) => {
   await input('Comment').fill('Ready for release')
   await b('Send comment').click()
@@ -51,11 +51,18 @@ demo('Status', 'move to Completed and save the new stage', async ({ b, option, r
   await b('Save update').click()
   await expect(role('region', 'Activity')).toContainText('Completed · Pilot')
 })
-demo('StageIcon', 'verify the stage icon changes along with its label', async ({ b, s, option }) => {
+demo('StageIcon', 'show Completed in green and Canceled in red', async ({ b, s, option }) => {
   await expect(s.locator('svg[data-state="In Progress"]').first()).toBeVisible()
-  await b('Workflow stage, In Progress').click()
-  await option('Canceled').click()
-  await expect(s.locator('.state svg[data-state="Canceled"]')).toBeVisible()
+  const light = process.env.SPAN_TEST_THEME === 'light'
+  for (const [stage, color] of [
+    ['Completed', light ? 'rgb(7, 116, 83)' : 'rgb(104, 194, 165)'],
+    ['Canceled', light ? 'rgb(180, 35, 24)' : 'rgb(234, 136, 134)'],
+  ]) {
+    await b(/^Workflow stage,/).click()
+    await expect(option(stage).locator('svg').first()).toHaveCSS('color', color)
+    await option(stage).click()
+    await expect(s.locator(`.state svg[data-state="${stage}"]`)).toHaveCSS('color', color)
+  }
 })
 demo('InlineText', 'commit a title on blur', async ({ input, s, key }) => {
   await input('Title').fill('Check the index')
@@ -69,11 +76,7 @@ demo('Peek', 'open the issue from preview and focus its title', async ({ b, d, i
   await b(/^Open/, d).click()
   await expect(input('Title')).toBeFocused()
 })
-demo('TaskProperties', 'choose a new priority', async ({ b, option }) => {
-  await b('Priority, No priority').click()
-  await option('High').click()
-  await expect(b('Priority, High')).toBeVisible()
-})
+demo('TaskProperties', 'keep each priority icon color after selection', expectPriorityColors)
 demo('IssueTools', 'choose then remove a reaction', async ({ b, input }) => {
   await b('Add reaction').click()
   await input('Search emojis').fill('sparkling heart')
@@ -123,6 +126,38 @@ demo('Anchor', 'navigate to project tracking', async ({ role, page }) => {
   await expect(page).toHaveURL(/#tracking$/)
   await expect(page.locator('#tracking')).toBeInViewport()
 })
+demo(
+  'TwoToneIcon',
+  'compare navigation, records, workflow and actions at each size',
+  async ({ s, tab, role, page }) => {
+    const icon = role('group', 'Destinations')
+      .getByText('My tasks', { exact: true })
+      .locator('svg.ds-two-tone')
+    await expect(icon).toHaveAttribute('aria-hidden', 'true')
+    for (const size of [18, 24, 16]) {
+      await tab(size + ' px').click()
+      await expect(icon).toHaveCSS('width', size + 'px')
+      await expect(icon).toHaveCSS('height', size + 'px')
+      const [base, check] = await icon
+        .locator('path')
+        .evaluateAll((paths) =>
+          paths.map((path) => ({
+            width: path.getBoundingClientRect().width,
+            fill: getComputedStyle(path).fill,
+          })),
+        )
+      expect(base.width / size).toBeCloseTo(0.75)
+      expect(check.width / size).toBeGreaterThan(0.33)
+      expect(check.width).toBeLessThan(base.width)
+      expect(check.fill).not.toBe(base.fill)
+    }
+    await expect(role('group', 'Actions').locator('.ds-two-tone')).toHaveCount(0)
+    await expect(role('group', 'Task status').locator('svg[data-state="Planned"]')).toBeVisible()
+    await page.setViewportSize({ width: 390, height: 844 })
+    await tab('24 px').click()
+    expect(await s.evaluate((node) => node.scrollWidth <= node.clientWidth)).toBe(true)
+  },
+)
 demo('Button', 'apply the edited preview title', async ({ input, b, role }) => {
   await input('Project').fill('Apply changes')
   await b('Update preview').click()

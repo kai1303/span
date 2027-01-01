@@ -1,12 +1,20 @@
+import { canInvestigateIssue, investigationDraft } from './agentIssue'
+import { useRepositoryGraph } from '../domains/workspace/useRepositoryGraph'
+import { DevelopmentProvider, useDevelopmentSource } from '../domains/workspace/developmentSource'
+import { InfrastructureProvider, useMonitoring } from '../domains/operations/Monitoring'
 import { RecommendationContext } from '../domains/workspace/Recommendation'
 import { ReadingProvider } from '../readingView'
+import { BlogLibrary } from '../domains/workspace/blogs/BlogLibrary'
+import type { AskGraph, QuestionNode } from '../domains/workspace/graphQuestion'
 import { MoveSession, useMoveSession } from '../domains/insights/moveSession'
+import { SpanLoading } from '../design-system/SpanLoading'
 import { Button, Notice, Toaster, toast, notifyTask } from '../design-system/primitives'
 import { askSnapshot } from './askSnapshot'
 import { OffboardingPage } from '../domains/people/offboarding/OffboardingPage'
 import { OnboardingPage } from '../domains/people/onboarding/OnboardingPage'
 import { HiringPage } from '../domains/hiring/HiringPage'
 import { hiringBrief } from '../domains/hiring/hiringBrief'
+import { hiringReferences } from '../domains/hiring/graphReferences'
 import { isHiring } from '../domains/hiring/model'
 import { useEffect, useState, useMemo, useRef } from 'react'
 import { AnimatePresence } from 'motion/react'
@@ -23,6 +31,7 @@ import { type RecordItem } from '../workspace'
 import { useWorkspace } from './useWorkspace'
 import { IntegrationGuide } from '../domains/workspace/IntegrationGuide'
 import { contributorPages } from './contributorNavigation'
+import { SectionViews, sectionViews } from './SectionViews'
 import { useNavigation } from './useNavigation'
 import { deploymentPreset } from '../domains/operations/deployments'
 import { operational } from '../domains/operations/domain'
@@ -31,8 +40,10 @@ import { Inbox } from '../domains/workspace/inbox/Inbox'
 import { useInbox } from '../domains/workspace/inbox/useInbox'
 import { NotificationBell } from '../domains/workspace/NotificationBell'
 import { Header } from './Header'
+import { peopleSummary } from './peopleSummary'
 import { scanPrompt } from './journeyCommand'
 import { scanJourneys } from '../domains/people/journeyScan'
+import { FactoryScope } from '../domains/factory/FactoryScope'
 import { WorkspaceAgent } from './WorkspaceAgent'
 import { Sidebar } from './Sidebar'
 import { Search } from './Search'
@@ -80,12 +91,7 @@ export function App({ role }: { role: WorkspaceRole }) {
     }
   }
   if (guide && !workspace.error) {
-    if (!workspace.snapshot)
-      return (
-        <div className="dm em-content" role="status">
-          Opening Span…
-        </div>
-      )
+    if (!workspace.snapshot) return <SpanLoading label="Opening Span" fullScreen />
     if (!workspace.snapshot.revision && !workspace.old)
       return <IntegrationGuide roleLabel={role.toUpperCase()} finish={finish} />
   }
@@ -127,6 +133,11 @@ function Workspace({ role, workspace }: { role: WorkspaceRole; workspace: Return
   const scanStatus = () => localAgent.current?.(scanPrompt)
   const nav = useNavigation(role)
   const { page, list, preview, editing, edit, close, go, open, create } = nav
+  const graphHiring = useMemo(
+    () =>
+      role === 'em' && list.key === 'knowledge' && snapshot ? hiringReferences(snapshot.data.items) : undefined,
+    [role, list.key, snapshot?.data.items],
+  )
   const hiring = page.key === 'hiring' && role === 'em'
   const id = hiring ? undefined : nav.id
   const surface = useViewMotion(id ? 'hidden' : list.key, 'page')
@@ -140,6 +151,14 @@ function Workspace({ role, workspace }: { role: WorkspaceRole; workspace: Return
   const demoDay = items.find((r) => r.id === 'stand')?.start
   const now = example && demoDay ? new Date(demoDay + 'T09:40') : clock
   const today = dateKey(now)
+  const people = useMemo(
+    () =>
+      role === 'em' && page.group === 'People' && snapshot && generalItems
+        ? peopleSummary(snapshot.data.items, generalItems, today, hires)
+        : undefined,
+    [role, page.group, snapshot?.data.items, generalItems, today, hires],
+  )
+  const section = sectionViews(role, list, people?.counts)
   const createFromList: typeof create = (kind, preset) =>
     create(
       kind,
@@ -171,6 +190,13 @@ function Workspace({ role, workspace }: { role: WorkspaceRole; workspace: Return
       window.removeEventListener('focus', refresh)
     }
   }, [pollInterval, editing, busy, id, page.key, ticketId, reload])
+  const monitoring = useMonitoring(
+    items,
+    editing || busy || ticketId ? undefined : snapshot?.revision,
+    reload,
+    example ? now.getTime() : undefined,
+    inbox.briefing.claims,
+  )
   const unreadCount = inbox.unread.length
   useEffect(() => {
     const badge = unreadCount ? `(${unreadCount}) ` : ''
@@ -191,7 +217,43 @@ function Workspace({ role, workspace }: { role: WorkspaceRole; workspace: Return
     }
   }, [items, updates, reload])
   const openRecord = (record: RecordItem) => (operational(record.kind) ? open(record) : preview(record))
-  const askGraph = (prompt: string) => moves.agentDraft.current?.(prompt, true)
+  const [questionNode, pinNode] = useState<QuestionNode & { page: typeof page }>()
+  const repositories = useRepositoryGraph(
+    (page.key === 'knowledge' && page.topologyQuery === undefined) ||
+      page.key === 'search' ||
+      (!!questionNode && questionNode.page.topologyQuery === undefined),
+  )
+  const development = useDevelopmentSource(
+    items,
+    now.getTime(),
+    ['knowledge', 'search', 'home'].includes(page.key) ||
+      page.topologyQuery !== undefined ||
+      !!questionNode ||
+      item?.kind === 'issue' ||
+      ticket?.kind === 'issue' ||
+      (role === 'ic' && ['pull-requests', 'waiting-on', 'impact', 'inbox'].includes(list.key)),
+    example ? () => now.getTime() : Date.now,
+    !!repositories?.length,
+  )
+  const canInvestigate = useMemo(() => canInvestigateIssue(ticket ?? item, items), [ticket, item, items])
+  const investigateIssue = canInvestigate
+    ? () => {
+        const current = ticket ?? item
+        if (!current) return
+        if (!moves.agentDraft.current?.(investigationDraft(current), true)) {
+          toast.info('Finish your current chat or clear the draft before investigating.')
+          return
+        }
+        if (ticket) open(ticket)
+      }
+    : undefined
+  const askGraph: AskGraph = (prompt, node) => {
+    if (!moves.agentDraft.current?.(prompt, true)) {
+      toast.info('Finish your current chat or clear the draft before asking another question.')
+      return
+    }
+    if (node) pinNode({ ...node, page })
+  }
   function checkDrafts(ids: string[]) {
     for (const row of items)
       if (ids.includes(row.id)) {
@@ -287,9 +349,11 @@ function Workspace({ role, workspace }: { role: WorkspaceRole; workspace: Return
     if (ticketId === r.id) close()
     if (id === r.id) nav.back()
   }
-  return (
+  const content = (
     <div className="dm app em">
       <Sidebar
+        items={items}
+        now={now.getTime()}
         unread={inbox.unread.length}
         role={role}
         page={page}
@@ -328,7 +392,12 @@ function Workspace({ role, workspace }: { role: WorkspaceRole; workspace: Return
             </Button>
           </Notice>
         )}
-        <div key={hiring ? 'hiring' : list.key} ref={surface} className="scroll" hidden={!!id}>
+        <div
+          key={section?.panelId ?? list.key}
+          ref={list.blogArticle ? undefined : surface}
+          className="scroll"
+          hidden={!!id}
+        >
           <RecordInteractions {...actions}>
             {list.key === 'search' && snapshot ? (
               <SearchPage
@@ -339,36 +408,6 @@ function Workspace({ role, workspace }: { role: WorkspaceRole; workspace: Return
                 preview={openRecord}
                 {...{ items, opened, open, bell }}
               />
-            ) : list.key === 'offboarding' && role === 'em' && snapshot ? (
-              <div className="em-content">
-                <OffboardingPage
-                  scanStatus={scanStatus}
-                  member={id ? undefined : list.offboardingId}
-                  {...{ items, today, save, go }}
-                />
-              </div>
-            ) : list.key === 'onboarding' && role === 'em' && snapshot ? (
-              <div className="em-content">
-                <OnboardingPage
-                  scanStatus={scanStatus}
-                  people={items.filter((r) => r.kind === 'person')}
-                  positions={snapshot.data.items.filter((r) => r.kind === 'position')}
-                  hires={hires}
-                  member={id ? undefined : list.onboardingId}
-                  {...{ today, save, go }}
-                />
-              </div>
-            ) : hiring && snapshot ? (
-              <div className="em-content">
-                <HiringPage
-                  initialView={page.hiringView}
-                  ask={askSnapshot(endpoint)}
-                  items={snapshot.data.items}
-                  id={nav.id}
-                  {...{ now, today, save, remove, go }}
-                  loadSamples={example ? () => loadSamples(today, 'hiring') : undefined}
-                />
-              </div>
             ) : list.key === 'inbox' && snapshot ? (
               <RecommendationContext.Provider value={recommendations}>
                 <Inbox
@@ -384,30 +423,63 @@ function Workspace({ role, workspace }: { role: WorkspaceRole; workspace: Return
             ) : (
               <div className="em-content">
                 {snapshot ? (
-                  <MoveSession value={moves}>
-                    <RecommendationContext.Provider value={recommendations}>
-                      <PageContent
-                        briefing={inbox.briefing}
-                        askGraph={askGraph}
-                        role={role}
-                        route={list}
-                        loadSamples={() => loadSamples(today, list.key)}
-                        page={list.key}
-                        open={openRecord}
-                        {...{ now, today, items, go, edit, save }}
-                        create={createFromList}
+                  <SectionViews section={section}>
+                    {list.key === 'offboarding' && role === 'em' ? (
+                      <OffboardingPage
+                        scanStatus={scanStatus}
+                        member={id ? undefined : list.offboardingId}
+                        {...{ items, today, save, go }}
                       />
-                    </RecommendationContext.Provider>
-                  </MoveSession>
+                    ) : list.key === 'onboarding' && role === 'em' ? (
+                      <OnboardingPage
+                        scanStatus={scanStatus}
+                        people={items.filter((r) => r.kind === 'person')}
+                        positions={snapshot.data.items.filter((r) => r.kind === 'position')}
+                        hires={hires}
+                        member={id ? undefined : list.onboardingId}
+                        {...{ today, save, go }}
+                      />
+                    ) : hiring ? (
+                      <HiringPage
+                        initialView={page.hiringView}
+                        ask={askSnapshot(endpoint)}
+                        items={snapshot.data.items}
+                        id={nav.id}
+                        {...{ now, today, save, remove, go }}
+                        loadSamples={example ? () => loadSamples(today, 'hiring') : undefined}
+                      />
+                    ) : (
+                      <MoveSession value={moves}>
+                        <RecommendationContext.Provider value={recommendations}>
+                          <PageContent
+                            graphHiring={graphHiring}
+                            attention={people?.attention}
+                            openArticle={nav.openArticle}
+                            writeImpact={workspace.writeImpact}
+                            revision={snapshot.revision}
+                            briefing={inbox.briefing}
+                            askGraph={askGraph}
+                            role={role}
+                            route={list}
+                            loadSamples={() => loadSamples(today, list.key)}
+                            page={list.key}
+                            open={openRecord}
+                            {...{ now, today, items, go, edit, save }}
+                            create={createFromList}
+                          />
+                        </RecommendationContext.Provider>
+                      </MoveSession>
+                    )}
+                  </SectionViews>
                 ) : (
-                  !error && <small role="status">Loading workspace…</small>
+                  !id && !error && <SpanLoading label="Loading workspace" />
                 )}
               </div>
             )}
           </RecordInteractions>
         </div>
         {id && !item && (
-          <div className="em-content" role="status">
+          <div className="em-content" role={snapshot ? 'status' : undefined}>
             {snapshot ? (
               <>
                 Record unavailable.{' '}
@@ -416,13 +488,14 @@ function Workspace({ role, workspace }: { role: WorkspaceRole; workspace: Return
                 </Button>
               </>
             ) : (
-              'Loading record…'
+              !error && <SpanLoading label="Loading record" />
             )}
           </div>
         )}
         {item && (
           <RecordInteractions key={'detail-' + item.id} {...actions}>
             <Detail
+              investigateIssue={investigateIssue}
               draft={drafts.forRecord(item)}
               memberTab={page.memberTab}
               serviceQuery={page.serviceQuery}
@@ -446,6 +519,12 @@ function Workspace({ role, workspace }: { role: WorkspaceRole; workspace: Return
             : undefined
         }
         draftRef={moves.agentDraft}
+        onResetContext={() => pinNode(undefined)}
+        observationTime={now.getTime()}
+        example={example}
+        monitoring={role === 'em' && monitoring.status === 'ready' ? monitoring : undefined}
+        repositories={repositories}
+        graphNode={questionNode && { ...questionNode, monitoring, now: now.getTime(), example }}
         draftTask={(preset) => create('issue', preset)}
         revision={snapshot?.revision}
         updateTask={async ({ task, patch, revision }) => {
@@ -466,6 +545,7 @@ function Workspace({ role, workspace }: { role: WorkspaceRole; workspace: Return
       <AnimatePresence>
         {ticket && (
           <TicketModal
+            investigateIssue={investigateIssue}
             key="record-preview"
             draft={drafts.forRecord(ticket)}
             review={nav.ticket?.review}
@@ -517,5 +597,14 @@ function Workspace({ role, workspace }: { role: WorkspaceRole; workspace: Return
       )}
       <Toaster />
     </div>
+  )
+  return (
+    <InfrastructureProvider value={monitoring}>
+      <DevelopmentProvider value={{ ...development, repositories }}>
+        <FactoryScope enabled={page.key === 'factory' && !id} now={now.getTime()} items={items}>
+          <BlogLibrary page={snapshot && list.key}>{content}</BlogLibrary>
+        </FactoryScope>
+      </DevelopmentProvider>
+    </InfrastructureProvider>
   )
 }

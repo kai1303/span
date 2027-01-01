@@ -1,35 +1,27 @@
-import {
-  CalendarDays,
-  CornerDownRight,
-  Link2,
-  Repeat2,
-  Timer,
-  Users,
-  Tag,
-  Circle,
-  CircleCheck,
-  CircleDot,
-  CircleSlash,
-} from 'lucide-react'
+import { TwoToneIcon } from './TwoToneIcon'
+import { recordGlyphs, workspaceGlyphs } from './workspaceGlyphs'
+import { CalendarDays, CornerDownRight, Link2, Repeat2, Timer, Users, Circle, CircleDot } from 'lucide-react'
 import { Select, MultiSelect, Initials, Popover, DatePicker } from './primitives'
 import { IssueIcon } from './detail/IssueIcon'
 import { MenuList } from './primitives/Menus'
-import { priorities } from './ProjectProperties'
+import { priorityOptions } from './priorityOptions'
+import { ProjectIcon } from './ProjectIcon'
 import { TaskIcon } from './TaskIcon'
+import { StageIcon } from './WorkflowStatus'
 import type { RecordItem, Stage } from '../workspace'
 
 export const states = [
   { value: 'Backlog', label: 'Backlog', icon: <TaskIcon name="backlog" />, shortcut: '1' },
   { value: 'Planned', label: 'Todo', icon: <Circle />, shortcut: '2' },
   { value: 'In Progress', label: 'In Progress', icon: <CircleDot color="#f2c94c" />, shortcut: '3' },
-  { value: 'Completed', label: 'Done', icon: <CircleCheck color="#6573c3" />, shortcut: '4' },
-  { value: 'Canceled', label: 'Canceled', icon: <CircleSlash />, shortcut: '5' },
+  { value: 'Completed', label: 'Done', icon: <StageIcon stage="Completed" />, shortcut: '4' },
+  { value: 'Canceled', label: 'Canceled', icon: <StageIcon stage="Canceled" />, shortcut: '5' },
 ] as const
 const actions = [
   { value: 'date', label: 'Set due date', icon: <CalendarDays />, shortcut: '⇧ D' },
   { value: 'repeat', label: 'Make recurring…', icon: <Repeat2 /> },
   { value: 'link', label: 'Add link…', icon: <Link2 />, shortcut: 'Ctrl L' },
-  { value: 'child', label: 'Add sub-issue', icon: <CornerDownRight />, shortcut: '⌘ ⇧ O', divider: true },
+  { value: 'child', label: 'Add subtask', icon: <CornerDownRight />, shortcut: '⌘ ⇧ O', divider: true },
   { value: 'estimate', label: 'Focus estimate', icon: <Timer />, divider: true },
   { value: 'people', label: 'People', icon: <Users /> },
 ] as const
@@ -64,10 +56,10 @@ export function TaskProperties({ item, items, update, choose, showDate, showPeop
           value={item.projectId}
           onChange={(projectId) => update({ projectId })}
           options={[
-            { value: '', label: 'No project', icon: <TaskIcon name="project" /> },
+            { value: '', label: 'No project', icon: <TwoToneIcon {...recordGlyphs.project} size={16} /> },
             ...items
               .filter((r) => r.kind === 'project')
-              .map((r) => ({ value: r.id, label: r.title, icon: <TaskIcon name="project" /> })),
+              .map((r) => ({ value: r.id, label: r.title, icon: <ProjectIcon item={r} /> })),
           ]}
         />
       )}
@@ -79,11 +71,15 @@ export function TaskProperties({ item, items, update, choose, showDate, showPeop
       {rail && <h3>Labels</h3>}
       <MultiSelect<string>
         label={rail ? 'Add label' : 'Labels'}
-        icon={<TaskIcon name="labels" />}
+        icon={<TwoToneIcon {...workspaceGlyphs.tag} size={16} />}
         value={item.labels ?? []}
         placeholder="Add labels…"
         allowCreate
-        options={[...labels].map((label) => ({ value: label, label, icon: <Tag /> }))}
+        options={[...labels].map((label) => ({
+          value: label,
+          label,
+          icon: <TwoToneIcon {...workspaceGlyphs.tag} size={16} />,
+        }))}
         onChange={(labels) => update({ labels })}
       />
     </>
@@ -115,24 +111,22 @@ export function TaskProperties({ item, items, update, choose, showDate, showPeop
           onChange={(status) => update({ status })}
         />
       )}
-      <Select<string>
+      <Select
         label="Priority"
         triggerLabel={item.priority || (rail ? 'Set priority' : 'Priority')}
-        options={[
-          { value: '', label: 'No priority', icon: <TaskIcon name="priority" />, shortcut: '0' },
-          ...priorities.slice(1),
-        ]}
+        options={priorityOptions}
         value={item.priority ?? ''}
-        onChange={(priority) =>
-          update({ priority: priority ? (priority as RecordItem['priority']) : undefined })
-        }
+        onChange={(priority) => update({ priority: priority || undefined })}
       />
       <Select<string>
         label="Assignee"
         triggerLabel={item.owner ? undefined : rail ? 'Assign' : 'Assignee'}
         value={item.owner ?? ''}
         onChange={(owner) => update({ owner: owner || undefined })}
-        options={[{ value: '', label: 'Unassigned', icon: <TaskIcon name="assignee" /> }, ...people]}
+        options={[
+          { value: '', label: 'Unassigned', icon: <TwoToneIcon {...workspaceGlyphs.person} size={16} /> },
+          ...people,
+        ]}
       />
       {rail ? (
         <>

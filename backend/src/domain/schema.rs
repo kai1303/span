@@ -238,6 +238,16 @@ pub(super) fn valid(key: &str, value: &Value) -> bool {
                         && u.password().is_none()
                 })
         }),
+        "standupThrough" => value
+            .as_u64()
+            .is_some_and(|v| (1..=253402300799999).contains(&v)),
+        "checkpoint" => {
+            value.as_object().is_some_and(|m| m.len() == 2)
+                && valid("standupThrough", &value["at"])
+                && value["note"]
+                    .as_str()
+                    .is_some_and(|s| s.encode_utf16().count() <= 1000)
+        }
         "summary" => string.is_some_and(|s| s.encode_utf16().count() <= 4096),
         "projectIcon" => string.is_some_and(|s| !s.trim().is_empty() && s.chars().count() <= 40),
         "projectColor" => string.is_some_and(|s| {
@@ -315,6 +325,8 @@ pub fn normalize(row: &mut Value) -> Outcome<()> {
                 && (map["kind"] != "person" || map.contains_key("onboarding")))
             || (key == "onboarding"
                 && !super::onboarding::valid_plan(value, map["kind"].as_str().unwrap_or_default()))
+            || (key == "checkpoint" && map["kind"] != "issue")
+            || (key == "standupThrough" && map["kind"] != "document")
             || (key == "capacityPlan" && map["kind"] != "report")
             || (key == "comments"
                 && map["kind"] != "issue"

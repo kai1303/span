@@ -297,6 +297,24 @@
 .dm .it-fields .tc-properties > .ds-trigger:first-of-type .clip {
   color: var(--it-text);
 }
+:root[data-theme='light'] .dm .it-page {
+  --tc-control: var(--subtle);
+  --tc-muted: var(--muted);
+  --it-text: var(--text);
+  --it-muted: var(--muted);
+  --it-fill: var(--raised);
+}
+:root[data-theme='light'] .dm .it-copy .it-icon,
+:root[data-theme='light'] .dm .it-fields .tc-properties > .ds-trigger {
+  color: var(--secondary);
+  background: var(--subtle);
+  border-color: var(--stroke);
+}
+:root[data-theme='light'] .dm .it-description .vx-prose,
+:root[data-theme='light'] .dm .it-child textarea,
+:root[data-theme='light'] .dm .it-child input {
+  color: var(--text);
+}
 .it-child-footer .tc-properties,
 .it-fields .tc-properties {
   padding: 0;

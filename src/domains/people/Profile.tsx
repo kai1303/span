@@ -1,15 +1,8 @@
 import { type ReactNode, useId } from 'react'
 import { motion } from 'motion/react'
-import {
-  ChartNoAxesCombined,
-  ClipboardCheck,
-  KeyRound,
-  LayoutDashboard,
-  MessageSquareText,
-  MessagesSquare,
-  Pencil,
-  Sprout,
-} from 'lucide-react'
+import { Pencil } from 'lucide-react'
+import { TwoToneIcon } from '../../design-system/TwoToneIcon'
+import { workspaceGlyphs } from '../../design-system/workspaceGlyphs'
 import { Button, Initials, Panel, Switcher } from '../../design-system/primitives'
 import { useControlMotion } from '../../design-system/motion'
 import type { Drafts } from '../../editor/drafts'
@@ -25,13 +18,13 @@ import { careerFields, sections } from './growth/notes'
 import { growthDirectory } from './growth/queries'
 
 const sectionIcons = {
-  Overview: LayoutDashboard,
-  Insights: ChartNoAxesCombined,
-  '1:1s': MessagesSquare,
-  Growth: Sprout,
-  Feedback: MessageSquareText,
-  Reviews: ClipboardCheck,
-  Access: KeyRound,
+  Overview: workspaceGlyphs.overview,
+  Insights: workspaceGlyphs.teamInsights,
+  '1:1s': workspaceGlyphs.conversation,
+  Growth: workspaceGlyphs.growth,
+  Feedback: workspaceGlyphs.reviews,
+  Reviews: workspaceGlyphs.tasks,
+  Access: workspaceGlyphs.access,
 }
 
 type Props = DetailProps & {
@@ -85,15 +78,10 @@ export function PersonDetail({ section, children, ...props }: Props) {
         </Button>
       ) : (
         <div className="line mp-sections">
-          <h2>{tab}</h2>
           <Switcher<MemberTab>
-            compact
+            fit
             label="Member sections"
-            className="end"
-            icon={(name) => {
-              const Icon = sectionIcons[name]
-              return <Icon aria-hidden />
-            }}
+            icon={(name) => <TwoToneIcon {...sectionIcons[name]} size={16} />}
             options={memberTabs}
             value={tab}
             onChange={select}

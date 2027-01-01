@@ -1,6 +1,7 @@
 import './workflow-status.css'
 import { Circle, CircleCheck, CircleDashed, CircleDot, CircleSlash, type LucideIcon } from 'lucide-react'
-import { stages, type Stage } from '../workspace'
+import { stages, type RecordItem, type Stage } from '../workspace'
+import { Select } from './primitives'
 
 const stageIcons: Record<Stage, LucideIcon> = {
   Backlog: CircleDashed,
@@ -9,7 +10,27 @@ const stageIcons: Record<Stage, LucideIcon> = {
   Completed: CircleCheck,
   Canceled: CircleSlash,
 }
-export function Status({ stage }: { stage: Stage }) {
+export type StatusEdit = {
+  change: (next: RecordItem) => void
+  busy?: boolean
+}
+export function Status(props: { stage: Stage } | ({ item: RecordItem } & StatusEdit)) {
+  if ('item' in props) {
+    const { item, change, busy } = props
+    return (
+      <Select
+        className="row-status"
+        label={'Status for ' + item.title}
+        title={'Change status · ' + item.status}
+        placeholder="Change status…"
+        value={item.status}
+        options={item.kind === 'project' ? stageOptions : taskStages}
+        onChange={(status) => change({ ...item, status })}
+        disabled={busy}
+      />
+    )
+  }
+  const { stage } = props
   return (
     <span className="line state" data-state={stage}>
       <StageIcon stage={stage} />
@@ -17,9 +38,9 @@ export function Status({ stage }: { stage: Stage }) {
     </span>
   )
 }
-export function StageIcon({ stage }: { stage: Stage }) {
+export function StageIcon({ stage, label }: { stage: Stage; label?: string }) {
   const Icon = stageIcons[stage]
-  return <Icon data-state={stage} />
+  return <Icon data-state={stage} role={label ? 'img' : undefined} aria-label={label} />
 }
 
 const shape =
@@ -28,14 +49,14 @@ const colors = {
   Backlog: '#f2994a',
   Planned: '#bec2c8',
   'In Progress': '#f2c94c',
-  Completed: '#6573c3',
-  Canceled: '#96999e',
+  Completed: 'var(--positive)',
+  Canceled: 'var(--negative)',
 }
 
 function ProjectStage({ stage }: { stage: Stage }) {
   const solid = stage === 'Completed' || stage === 'Canceled'
   return (
-    <svg aria-hidden viewBox="-1 -1 16 16" color={colors[stage]} fill="none">
+    <svg aria-hidden data-project-stage={stage} viewBox="-1 -1 16 16" color={colors[stage]} fill="none">
       <path
         d={shape}
         stroke="currentColor"
@@ -63,4 +84,8 @@ export const stageOptions = stages.map((value, index) => ({
   label: value,
   icon: <ProjectStage stage={value} />,
   shortcut: String(index + 1),
+}))
+const taskStages = stageOptions.map((option) => ({
+  ...option,
+  icon: <StageIcon stage={option.value} />,
 }))

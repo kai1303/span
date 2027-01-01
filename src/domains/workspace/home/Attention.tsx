@@ -1,15 +1,8 @@
 import { useRecordRows } from '../../../collections/useRecordRows'
 import { useState } from 'react'
-import {
-  AlarmClock,
-  CalendarClock,
-  ChevronDown,
-  CircleAlert,
-  Clock3,
-  GitPullRequest,
-  ListTodo,
-  TriangleAlert,
-} from 'lucide-react'
+import { ChevronDown } from 'lucide-react'
+import { TwoToneIcon, type TwoToneGlyph } from '../../../design-system/TwoToneIcon'
+import { workspaceGlyphs } from '../../../design-system/workspaceGlyphs'
 import { Button, Collapse, Tooltip } from '../../../design-system/primitives'
 import type { Kind } from '../../../workspace'
 import type { SummaryProps } from '../../contracts'
@@ -18,10 +11,10 @@ import { attention } from '../domain'
 import { Panel, dayLabel } from './Panel'
 
 const limit = 6
-const icons: Partial<Record<Kind, typeof Clock3>> = {
-  meeting: CalendarClock,
-  risk: TriangleAlert,
-  decision: GitPullRequest,
+const icons: Partial<Record<Kind, TwoToneGlyph>> = {
+  meeting: workspaceGlyphs.calendar,
+  risk: workspaceGlyphs.risks,
+  decision: workspaceGlyphs.decisions,
 }
 
 export function Attention({
@@ -38,7 +31,7 @@ export function Attention({
   const tasksOnly = !!work
   const lookup = new Map(items.map((i) => [i.id, i.title]))
   const render = ({ r, rank, label }: (typeof queue)[number]) => {
-    const Icon = rank === 0 ? AlarmClock : (icons[r.kind] ?? Clock3)
+    const glyph = rank === 0 ? workspaceGlyphs.overdue : (icons[r.kind] ?? workspaceGlyphs.time)
     const context = lookup.get(r.projectId) || lookup.get(r.owner ?? '')
     const when = r.kind === 'meeting' && r.start === today ? r.time : r.target && dayLabel(r.target, today)
     const reason = rank === 4 && r.kind === 'issue' ? 'Task' : label
@@ -51,7 +44,7 @@ export function Attention({
         onClick={() => open(r)}
         hint={[r.title, context, label].filter(Boolean).join(' · ')}
       >
-        <Icon aria-hidden />
+        <TwoToneIcon {...glyph} size={16} />
         <span className="eh-subject">{r.title}</span>
         <small className="eh-context clip">{context}</small>
         <small className="eh-reason">{reason}</small>
@@ -63,7 +56,7 @@ export function Attention({
     <Panel
       title={tasksOnly ? 'Open tasks' : 'Needs attention'}
       onOpen={tasksOnly ? () => go('tasks') : undefined}
-      icon={tasksOnly ? ListTodo : CircleAlert}
+      icon={tasksOnly ? 'tasks' : 'risks'}
       count={queue.length}
       action="New task"
       onAdd={() => create('issue', { target: today })}

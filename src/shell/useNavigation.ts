@@ -1,9 +1,10 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { draftItem, type Kind, type RecordItem } from '../workspace'
-import { createShortcutReader, shortcutBlocked } from './shortcuts'
+import { createShortcutReader, isCreateAction, shortcutBlocked } from './shortcuts'
 import { pagePath, readRoute, routeFor } from './navigation'
 import type { WorkspaceRole } from './entry'
 import { contributorRoute } from './contributorNavigation'
+import type { FeedPosition } from '../domains/workspace/blogs/feed'
 
 const holdDelay = 300
 type Preview = { id: string; review?: () => void }
@@ -40,6 +41,20 @@ export function useNavigation(role: WorkspaceRole) {
       searchField.current?.focus()
       searchField.current?.select()
     } else go('search')
+  }
+  function openArticle(article: string, position?: FeedPosition) {
+    close()
+    const hash = '#/blogs?article=' + encodeURIComponent(article)
+    if (position) {
+      history.replaceState({ ...history.state, blogFeed: position }, '')
+      history.pushState({ blogReader: position }, '', hash)
+    } else {
+      // Previous and Next move within the reader. Back always leads to the originating feed.
+      history.replaceState(history.state, '', hash)
+    }
+    const next = currentRoute(hash)
+    route(next)
+    remember(next.page)
   }
   function selectInbox(inboxId?: string) {
     const hash = '#/inbox' + (inboxId ? '/' + encodeURIComponent(inboxId) : '')
@@ -154,8 +169,8 @@ export function useNavigation(role: WorkspaceRole) {
       else if (action === 'search' || action === 'quickTask') {
         close()
         search(action === 'quickTask' ? 'tasks' : 'commands')
-      } else if (action === 'projects' || action === 'inbox') go(action)
-      else create(action)
+      } else if (isCreateAction(action)) create(action)
+      else go(action)
     }
     window.addEventListener('keydown', key)
     return () => window.removeEventListener('keydown', key)
@@ -173,6 +188,7 @@ export function useNavigation(role: WorkspaceRole) {
     },
     backToPreview: ticket?.parent ? () => setTicket(ticket.parent) : undefined,
     selectInbox,
+    openArticle,
     searching,
     search,
     searchField,

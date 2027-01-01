@@ -3,12 +3,55 @@
 .dm {
   --canvas: #080808;
 }
+:root[data-theme='light'] .dm {
+  --canvas: #f5f6f8;
+  --positive: #077453;
+  --warning: #865700;
+  --negative: #b42318;
+  --priority-high: #b44708;
+  --priority-medium: #8b6700;
+  --priority-low: #2563c7;
+  --link: #4b45b2;
+  --accent-icon: #5751c9;
+  --unread: #2563c7;
+  --pane: #ffffff;
+  --surface: #ffffff;
+  --raised: #f8f9fb;
+  --stroke: #d9dce3;
+  --edge: #c7cbd4;
+  --overlay-edge: #b8bdc8;
+  --text: #17191f;
+  --secondary: #373b45;
+  --muted: #59616e;
+  --dim: #9299a5;
+  --nav-text: #404040;
+  --nav-hover: #e9ebf0;
+  --nav-selected: #dfe2f2;
+  --accent: #5751c9;
+  --accent-hover: #4842af;
+  --accent-text: #ffffff;
+  --subtle: #eef0f4;
+  --subtle-hover: #e5e8ee;
+  --subtle-selected: #dfe2f2;
+  --overlay-text: #242832;
+  --overlay-muted: #59616e;
+  --shadow: 0 1px 3px rgb(20 25 35 / 12%);
+  --floating: 0 8px 24px rgb(20 25 35 / 16%);
+}
+:root[data-theme='light'] {
+  color-scheme: light;
+  background: #f5f6f8;
+}
 .dm {
   --positive: #68c2a5;
   --warning: #ddae68;
   --negative: #ea8886;
+  --priority-high: #ff9952;
+  --priority-medium: #f2c94c;
+  --priority-low: #589fff;
   --link: #a7adff;
   --accent-icon: #999df7;
+  --unread: #589fff;
   --pane: #101113;
   --surface: lch(7.32% 0.85 272);
   --raised: lch(12.72% 0.85 272);
@@ -51,6 +94,31 @@
 .dm * {
   box-sizing: border-box;
 }
+:root .dm .row-priority,
+:root .dm button.ds-trigger.row-priority {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--muted);
+}
+.row-priority > .clip {
+  display: none;
+}
+:root .dm button.ds-trigger.row-priority:is(:hover, :focus-visible, [aria-expanded='true']) {
+  background: var(--subtle-selected);
+  color: var(--text);
+}
+.row-priority svg {
+  width: 16px;
+  height: 16px;
+}
 .dm :focus-visible {
   outline: 1px solid var(--accent);
   outline-offset: 2px;
@@ -62,6 +130,125 @@
 }
 .dm [data-motion-control][aria-haspopup][aria-expanded='true'] {
   background-color: var(--subtle-selected);
+}
+:root[data-theme='light'] .hm-heat [data-level='1'] { background: #c9ccef; }
+:root[data-theme='light'] .hm-heat [data-level='2'] { background: #a5a9e2; }
+:root[data-theme='light'] .hm-heat [data-level='3'] { background: #7d83d2; }
+:root[data-theme='light'] .hm-heat [data-level='4'] { background: #575fc0; }
+:root[data-theme='light'] .dm .item:hover { background: var(--subtle-hover); }
+:root[data-theme='light'] .dm .pill.action,
+:root[data-theme='light'] .dm .pill.icon { background: var(--subtle); }
+:root[data-theme='light'] .dm .property,
+:root[data-theme='light'] .dm .vx-suggestions button[aria-selected='true'] {
+  background: var(--subtle-selected);
+}
+:root[data-theme='light'] .dm .ds-keys kbd,
+:root[data-theme='light'] .dm .ds-panel-group + .ds-panel-group {
+  border-color: var(--edge);
+}
+:root[data-theme='light'] .dm .ds-checkbox input:disabled + .ds-mark {
+  background: var(--edge);
+}
+:root[data-theme='light'] .dm .ds-radio input:not(:checked) + .ds-mark {
+  border-color: var(--dim);
+}
+
+/* Components with measured dark surfaces need explicit light counterparts. */
+:root[data-theme='light'] .dm .ds-selection {
+  background: var(--subtle-selected);
+  border: var(--hairline) solid var(--edge);
+}
+:root[data-theme='light'] .dm .ds-trigger {
+  color: var(--secondary);
+  background: var(--subtle);
+  border-color: var(--edge);
+}
+:root[data-theme='light'] .dm .ds-trigger:is(:hover, :focus-visible, [aria-expanded='true']) {
+  color: var(--text);
+  background: var(--subtle-hover);
+  border-color: var(--accent);
+}
+:root[data-theme='light'] .dm .ds-popover,
+:root[data-theme='light'] .dm .ds-panel {
+  color: var(--overlay-text);
+  background: var(--raised);
+  border-color: var(--overlay-edge);
+}
+:root[data-theme='light'] .dm .ds-menu-row[aria-selected='true'],
+:root[data-theme='light'] .dm .ds-menu-row[data-active] {
+  color: var(--text);
+  background: var(--subtle-selected);
+}
+:root[data-theme='light'] .dm .ds-menu-row:is(:hover, :focus-visible) {
+  color: var(--text);
+  background: var(--subtle-hover);
+}
+:root[data-theme='light'] .dm .ds-modal {
+  color: var(--text);
+  background: var(--pane);
+  border-color: var(--edge);
+}
+:root[data-theme='light'] .dm .ds-modal:modal::backdrop {
+  background: rgb(28 32 42 / 28%);
+}
+:root[data-theme='light'] .dm input.ds-input {
+  color: var(--text);
+  background: var(--pane);
+  border-color: var(--edge);
+}
+:root[data-theme='light'] .dm input.ds-input::placeholder {
+  color: var(--muted);
+}
+:root[data-theme='light'] .dm input.ds-input:enabled:hover:not(:focus),
+:root[data-theme='light'] .dm input.ds-input:focus,
+:root[data-theme='light'] .dm input.ds-input:focus-visible {
+  border-color: var(--accent);
+  outline-color: var(--accent);
+}
+:root[data-theme='light'] .dm .ic-app-head small[data-connected='true'] {
+  color: var(--positive);
+}
+:root[data-theme='light'] .dm .ic-app {
+  color: var(--secondary);
+  background: var(--pane);
+  border: var(--hairline) solid var(--stroke);
+  box-shadow: var(--shadow);
+}
+:root[data-theme='light'] .dm .ic-app:is(:hover, :focus-visible) {
+  background: var(--subtle-hover);
+}
+:root[data-theme='light'] .dm .cp-window:has(.cp-thread) {
+  --cp-bg: var(--pane);
+  --cp-raised: var(--raised);
+  --cp-control: var(--subtle);
+  --cp-text: var(--text);
+  --cp-muted: var(--muted);
+  color: var(--text);
+  border-color: var(--edge);
+}
+:root[data-theme='light'] .dm .cp-window:has(.cp-thread) .cp-head {
+  border-color: var(--stroke);
+}
+:root[data-theme='light'] .dm .cp-window:has(.cp-thread) .cp-head .clip {
+  color: var(--text);
+}
+:root[data-theme='light'] .dm .cp-dock {
+  color: var(--secondary);
+  background: var(--pane);
+  border: var(--hairline) solid var(--edge);
+}
+:root[data-theme='light'] .dm .cp-dock .ds-menu {
+  background: var(--raised);
+  border-color: var(--overlay-edge);
+}
+:root[data-theme='light'] .dm .ds-radial-point:is(:hover, :focus-visible, [data-center]) .ds-radial-dot {
+  fill: var(--accent);
+}
+:root[data-theme='light'] .dm .ds-radial-names text,
+:root[data-theme='light'] .dm .ds-flow-relation,
+:root[data-theme='light'] .dm .ds-flow-record {
+  fill: var(--text);
+  stroke: var(--canvas);
 }
 .dm .pane {
   border: var(--hairline) solid var(--stroke);

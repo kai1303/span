@@ -14,6 +14,9 @@ pub struct Workspace {
     pub actions: Vec<crate::domain::actions::Action>,
     #[serde(default, rename = "notificationReads")]
     pub notification_reads: BTreeMap<String, NotificationRead>,
+    // Accessible only through the IC journal resource. Never serialize with the workspace.
+    #[serde(skip)]
+    pub impact: BTreeMap<String, Value>,
     pub items: Vec<Value>,
     #[serde(default)]
     pub descriptions: BTreeMap<String, String>,

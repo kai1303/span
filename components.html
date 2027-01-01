@@ -8,6 +8,25 @@
 <link rel="icon" type="image/png" sizes="64x64" href="/span-64.png?mono" />
 <link rel="apple-touch-icon" sizes="180x180" href="/span-180.png?mono" />
 <meta name="apple-mobile-web-app-title" content="Span" />
+<script>
+  (function () {
+    var preference = 'dark'
+    try {
+      var stored = localStorage.getItem('span.theme.v1')
+      if (stored === 'light' || stored === 'dark' || stored === 'system') preference = stored
+    } catch (_) {}
+    var resolved = preference
+    if (preference === 'system') {
+      resolved = 'dark'
+      try {
+        if (matchMedia('(prefers-color-scheme: dark)').matches === false) resolved = 'light'
+      } catch (_) {}
+    }
+    document.querySelector('meta[name="theme-color"]').content = resolved === 'light' ? '#f5f6f8' : '#09090a'
+    document.documentElement.dataset.theme = resolved
+    document.documentElement.dataset.themePreference = preference
+  })()
+</script>
 </head>
 <body style="margin:0">
 <div id="root"></div>

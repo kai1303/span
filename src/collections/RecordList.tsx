@@ -1,9 +1,12 @@
+import { Glyph } from '../controls/Status'
 import { motion } from 'motion/react'
 import { useControlMotion } from '../design-system/motion'
 import { useRecordRows } from './useRecordRows'
+import { useRecordChange } from './useRecordChange'
 import { ArrowUpRight, Pin } from 'lucide-react'
 import { TooltipLink, Button, Checkbox, Field, Tooltip } from '../design-system/primitives'
 import { Status } from '../design-system/WorkflowStatus'
+import { rowPriority } from '../design-system/priorityOptions'
 import { active } from '../domains/workspace/domain'
 import { detail, shortDate } from './labels'
 import { names, type RecordItem } from '../workspace'
@@ -20,6 +23,18 @@ type Props = {
   describe?: (item: RecordItem) => string | undefined
 }
 
+type EditableProps = Omit<Props, 'change' | 'saving'> & { save: (row: RecordItem) => Promise<void> }
+
+export function EditableRecordList({ save, ...props }: EditableProps) {
+  const { change, saving, error } = useRecordChange(save)
+  return (
+    <>
+      {error && <p role="alert">{error}</p>}
+      <RecordList {...props} change={change} saving={saving} />
+    </>
+  )
+}
+
 export function RecordList({ rows, items, open, today, change, saving, describe }: Props) {
   const { transition, reduced } = useControlMotion()
   const rowProps = useRecordRows()
@@ -33,7 +48,9 @@ export function RecordList({ rows, items, open, today, change, saving, describe 
         const project = index.get(r.projectId)
         const date = r.kind === 'meeting' ? r.start : r.target || r.start
         const meta = describe?.(r) ?? detail(r, items, today)
-        const toggle = r.kind === 'issue' && change && r.status !== 'Canceled'
+        const work = r.kind === 'issue' || r.kind === 'project'
+        const toggle = r.kind === 'issue' && change
+        const priority = work ? rowPriority(r, change, saving) : undefined
         return (
           <motion.div
             layout={reduced ? false : 'position'}
@@ -42,7 +59,8 @@ export function RecordList({ rows, items, open, today, change, saving, describe 
             className="line cr-row"
             {...rowProps(r)}
           >
-            {toggle && (
+            {toggle && r.status === 'Canceled' && <span className="cr-toggle" aria-hidden />}
+            {toggle && r.status !== 'Canceled' && (
               <Field className="cr-toggle">
                 <Checkbox
                   checked={done}
@@ -52,8 +70,15 @@ export function RecordList({ rows, items, open, today, change, saving, describe 
                 />
               </Field>
             )}
-            <Button data-row-title className="cr-name" onClick={() => open(r)}>
+            {priority?.icon}
+            <Button
+              data-row-title
+              className="cr-name"
+              aria-description={priority?.description}
+              onClick={() => open(r)}
+            >
               <span className="line">
+                {(r.kind === 'document' || r.kind === 'link') && <Glyph item={r} />}
                 {r.pinned && <Pin />}
                 <span className="clip">{r.title}</span>
               </span>
@@ -83,8 +108,12 @@ export function RecordList({ rows, items, open, today, change, saving, describe 
                 {owner.title}
               </Tooltip>
             )}
-            {hasWorkflow(r.kind) && <Status stage={r.status} />}
-            {date && (
+            {work && change ? (
+              <Status item={r} change={change} busy={saving} />
+            ) : (
+              hasWorkflow(r.kind) && <Status stage={r.status} />
+            )}
+            {(date || toggle) && (
               <small className="cr-date" data-late={!!r.target && r.target < today && active(r)}>
                 {shortDate(date, today)}
               </small>

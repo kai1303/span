@@ -25,7 +25,12 @@ export function contributorExample() {
     minutes: 30,
     status: 'Planned',
   })
-  add('trace', 'issue', 'Trace slow searches', { projectId: 'search', target: when(-1), minutes: 45 })
+  add('trace', 'issue', 'Trace slow searches', {
+    projectId: 'search',
+    labels: ['span-example/search#482'],
+    target: when(-1),
+    minutes: 45,
+  })
   add('index', 'issue', 'Benchmark the new index', { projectId: 'search', target: today, minutes: 60 })
   add('test', 'issue', 'Add export tests for large files', {
     projectId: 'export',
@@ -45,6 +50,12 @@ export function contributorExample() {
     projectId: 'export',
     status: 'Completed',
     completedAt: +parseDay(when(-2)),
+  })
+  add('access', 'issue', 'Ask Maya for the staging dataset', {
+    projectId: 'search',
+    labels: ['Waiting on'],
+    target: when(1),
+    status: 'Planned',
   })
   add('results', 'commitment', 'Share benchmark results', { projectId: 'search', target: today })
   add('load', 'risk', 'Staging data is smaller than production', {

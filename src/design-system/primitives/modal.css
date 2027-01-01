@@ -170,3 +170,31 @@
     width: min(664px, 100vw - 16px);
   }
 }
+
+.dm .ds-modal[data-size='viewer'] {
+  width: calc(100vw - 24px);
+  height: calc(100dvh - 24px);
+  max-height: none;
+}
+.ds-modal[data-size='viewer'] > .ds-modal-heading {
+  padding: 2px 10px 10px 16px;
+  gap: 6px;
+}
+.ds-modal[data-size='viewer'] > .ds-modal-content {
+  padding: 0 8px;
+  overflow: hidden;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .ds-modal[data-size='viewer']::backdrop {
+    transition: opacity 180ms ease-out;
+  }
+  .ds-modal[data-size='viewer'][data-exiting]::backdrop {
+    opacity: 0;
+  }
+  @starting-style {
+    .ds-modal[data-size='viewer']:modal::backdrop {
+      opacity: 0;
+    }
+  }
+}

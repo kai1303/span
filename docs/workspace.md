@@ -6,19 +6,110 @@ Choose **Individual contributor** or **Engineering manager** when you [open Span
 
 The first time you open an empty EM or IC workspace, choose an app under **Connect your apps**. Select the account, data and destinations you want to use. Once an app connects, add another or select **Continue to Home**. **Skip for now** takes you straight to Home and is remembered separately for each role in this browser. You can always open **Integrations** in the sidebar to connect more apps. Existing records or connections also take you straight to Home.
 
-In [IC Home](http://localhost:5186/?role=ic#/home), click **Connect apps** to manage your accounts and sync destinations. You can also create tasks directly. Home includes every open task in this workspace. **Draft standup** opens an editable document with recent completions, current work and linked risks. Nothing is published automatically.
+In [IC Home](http://localhost:5186/?role=ic#/home), click **Connect apps** to manage your accounts and sync destinations. You can also create tasks directly. Home includes every open task in this workspace. **Draft standup** opens an editable document with recent completions, engineering activity, current work and linked risks. Nothing is published automatically.
 
-[Search](#search) · [Working with records](#working-with-records) · [Hiring](#hiring) · [People intelligence](#people-intelligence) · [Flow intelligence](#flow-intelligence) · [Delivery predictability](#delivery-predictability) · [Engineering investment](#engineering-investment) · [Benchmarking](#benchmarking) · [Roadmap alignment](#roadmap-alignment) · [Local data](#local-data)
+[IC daily workflow](#ic-daily-workflow) · [Software factory](factory.md) · [Search](#search) · [Working with records](#working-with-records) · [Hiring](#hiring) · [People intelligence](#people-intelligence) · [Flow intelligence](#flow-intelligence) · [Delivery predictability](#delivery-predictability) · [Engineering investment](#engineering-investment) · [Benchmarking](#benchmarking) · [Roadmap alignment](#roadmap-alignment) · [Local data](#local-data)
+
+## IC daily workflow
+
+The IC sidebar keeps **Home**, **Inbox**, **Calendar** and **[My tasks](http://localhost:5186/?example&role=ic#/tasks)** at the top. My tasks opens on **Tasks**. Use the tabs in the header to switch to **Waiting on** or **Pull requests**. With a tab focused, use the left and right arrow keys to switch views. Each view has its own link, so bookmarks and the browser’s Back and Forward buttons still work.
+
+Beside **My tasks**, the hourglass counts open follow-ups, dependencies and PRs awaiting review. A PR with a tracked follow-up counts once. Select the pending review count to open **Review inbox** directly. You can also reach it from **Pull requests**.
+
+Expand **Workspace** for projects, documents and Knowledge. **Planning** holds the roadmap, risks, decisions and commitments. **Engineering** holds Services, Deployments, Incidents and Insights. Find **My progress** and **Tech blogs** under **Personal**, **Software factory** under **Extensions** and **Integrations** at the bottom. The browser remembers collapsed groups separately for IC and EM.
+
+[Try the IC example](http://localhost:5186/?example&role=ic#/home) or [set up GitHub](integrations.md#github) for your own repositories. Home previews the first four entries in each queue. Select a heading for the full list.
+
+- **[My pull requests](http://localhost:5186/?example&role=ic#/pull-requests)** shows your open changes, including drafts. Check the latest checks, review decision and merge status. In your personal workspace, select a title to open GitHub.
+- **[Review inbox](http://localhost:5186/?example&role=ic#/pull-requests?view=reviews)** shows direct requests with the oldest known request first. Filter by author, title, repository, PR reference or status.
+- **Link task** adds the full PR reference to an existing task’s labels. With Flow intelligence enabled, select **Graph** to inspect the connection in Knowledge. Remove the label from the task to unlink it. In an older example, link **Trace slow searches** to **span-example/search#482** to try this.
+- **[Waiting on](http://localhost:5186/?example&role=ic#/waiting-on)** combines unresolved dependencies, open tasks labeled **Blocked** or **Waiting on**, and your PRs awaiting review. Choose **New follow-up** to track a question or approval, or **Follow up** on a PR to start a linked task. Change the default date of tomorrow in the task composer. Due tasks use the usual Inbox and bell reminders. A tracked PR appears once in Waiting on. Complete the follow-up yourself when the question is resolved. Span never sends a reminder to another person.
+
+### Resume work and trace delivery
+
+On [IC Home](http://localhost:5186/?role=ic#/home), select **Resume** to reopen a task. **Switch task** lists unfinished tasks with saved next steps and tasks in progress. The most recently saved next step comes first by default. Enter a **Next step** in the preview or full task page. Span saves it with the task. Clear the field to remove the note. Open the task to review linked documents, pull requests and activity.
+
+In the [IC example](http://localhost:5186/?example&role=ic#/home), choose **Load delivery example** once, then resume **Reduce query latency**. One change reached production and a second has a failing check. Expand **CI** to see individual results and select a deployment to inspect the record.
+
+For your own work, [configure GitHub](integrations.md#github), then use **Link task** on a pull request or add its full reference as a label. **Delivery trace** follows each reference separately. PR head checks describe the reviewed code. Deployment matching uses the service repository, merge time and recorded revision. A short SHA must match at least seven digits and identify just one merge in that repository. Staging, pipeline failures and rollbacks appear with their actual outcomes. A successful check or merge alone cannot establish a production deployment.
+
+### Draft a standup
+
+Open **Draft standup** on IC Home. The first draft starts at midnight on the previous weekday, so Monday includes Friday. Saving the document records the time the draft was generated. The next draft uses the latest saved cutoff, even if you rename the document or edit it later. Canceling a draft leaves the cutoff unchanged.
+
+Recent completions, authored PRs, submitted reviews and production events appear when supported by local records and the selected GitHub sample. Current plans, blockers, pending reviews and project risks remain visible across standups. Review the draft before sharing it. Checkpoint text, comments and check logs are excluded. GitHub activity can be incomplete after a long gap or when sync is unavailable.
+
+### My progress
+
+Open [My progress](http://localhost:5186/?role=ic#/impact) or [try the IC example](http://localhost:5186/?example&role=ic#/impact). The four views share a local journal.
+
+- **Journal** suggests completed tasks, resolved incidents, your merged PRs, your submitted reviews and successful production deployments matched to your merges. Check your role before adding evidence. A suggestion is saved only when you choose **Save journal entry**. Use **New entry** for mentoring, learning and other work. GitHub suggestions depend on the [current sync sample](integrations.md#github).
+- **Growth** tracks a skill, target date, career expectation, next step, feedback and progress. Link an existing journal entry in its editor or use **Add evidence** on the goal. Unlink entries before deleting a goal.
+- **Self-assessment** starts with the last 30 days. Change the period and choose which outcomes and goals to include. Edit the draft, save a snapshot or copy the text. Feedback, focus logs and goal notes stay out of the draft. Span sends nothing automatically.
+- **Focus** shows seven local days at a time. It counts overlapping meetings once between 9 am and 5 pm, ignores free and all-day Google events, and totals gaps shorter than 30 minutes. **Log focus** starts from the scheduled task blocks still on the calendar. Correct the planned minutes if you moved or completed a task. Record actual minutes and interruptions yourself. Totals compare only days you logged. An empty day and a logged zero are different.
+
+The IC journal uses a separate API and stays out of ordinary workspace records, Search, Knowledge, reports and standups. Personal and example entries are separate. Anyone with access to this local app can switch to IC and open My progress. Deleting an entry removes it from the current view. Earlier revisions remain in ClickHouse.
+
+### Tech blogs
+
+Open [Tech blogs](http://localhost:5186/?role=ic#/blogs) in your personal IC workspace. The first sync starts with recent engineering posts from Netflix, Uber, Meta, Airbnb and Stripe. **Sources** shows the last check and lets you pause individual subscriptions. Span checks for new articles every 30 minutes while the local API runs. **Sync now** checks immediately. If a source fails, earlier articles remain available.
+
+Choose **Feed**, **Grid** or **Compact**. Search titles, publishers and previews, or narrow the feed by publisher and reading time. Open an article to read it on its own page. **Previous** and **Next** follow your filtered list. Use the back arrow or your browser’s Back button to return to the same spot in the feed.
+
+Span automatically labels articles with up to two topics. It checks the title for keywords and uses the preview if the title has no match. Select a label in the reader or feed to browse that topic. Select the **×** beside the topic to clear it. Compact shows only the first label.
+
+For articles with headings, the **Table of contents** highlights the current section as you scroll. Select a heading to jump to it or **Top of article** to return to the beginning. On smaller screens and in focus mode, open **Contents** from the reader toolbar.
+
+Use the bookmark icon or **Save** to bookmark an article. Pausing a source hides its posts from the feed and keeps your bookmarks. On desktop, **Focus mode** hides the workspace sidebar. Press Escape to bring it back.
+
+Span stores article text, source selection and bookmarks in the local IC database. It doesn’t track read or unread status. Reading positions, layout and appearance preferences stay in this browser. Thumbnails and illustrations load from publisher image hosts and need an internet connection. Click an illustration to enlarge it. **Open original** takes you to the publisher for interactive content or an incomplete article.
 
 ## Search
 
 Press **/** or click the magnifier next to New task to [search the workspace](http://localhost:5186/?example&role=em#/search). Search checks saved records in the current workspace, including titles, descriptions, comments, labels and linked names. Hiring records stay in Hiring. Use quotes for a phrase or enter a task identifier with or without hyphens. Try `taskreview` in the EM example.
 
-The Rust API starts Meilisearch on the first query and updates a separate index for each workspace from the saved ClickHouse revision. Keyword search supports prefixes and typos. Quoted phrases must occur in one field or comment. Only matching IDs and scores return to the browser. While indexing or if the service is unavailable, Span can show keyword matches from the loaded records using MiniSearch. Attachments are excluded.
+The Rust API starts Meilisearch in the background. It builds a separate keyword index for each workspace from ClickHouse and refreshes changed or deleted records after saves. Several quick edits can share an update. Opening Search or Knowledge also prepares a separate index of the visible graph. Keyword search supports prefixes and typos. Quoted phrases must occur in one field or comment. The API returns matching IDs, scores, totals, page information and optional passage offsets. Span builds snippets from the visible records and reviewed Knowledge in the browser. It highlights search terms and favors paragraphs that contain the whole phrase or several words close together. While indexing or if the service is unavailable, Span can show keyword matches from the loaded records using MiniSearch. Attachments are excluded.
 
-Turn on **Include related results** for matches by meaning. The first search prepares local vectors with Ollama and `all-minilm:22m`. Span uses up to 1,000 characters per record for the vector, starting with the title. Keyword search still checks the indexed text. Quoted searches stay literal. Try `credit transaction failure` in the EM example. Normal API shutdown discards the indexes.
+Turn on **Include related results** for matches by meaning. If Ollama is running on this computer and `all-minilm:22m` is installed, Span prepares vectors in the background for nonempty workspaces and their public MCP indexes. Browser Knowledge starts preparing when Span receives its visible graph. Keyword search stays available while the model works. Start the API with `SPAN_PREWARM_EMBEDDINGS=0` to defer vector preparation until you request related results. Span embeds overlapping passages throughout each record. A match in any passage returns the record once. When the words differ, the snippet can use the closest passage from the local embedding index. Keyword search still checks the indexed text. Quoted searches stay literal. Try `credit transaction failure` in the EM example. Normal API shutdown discards the indexes.
 
-Narrow results to Tasks, Projects or Documents. Type **@** or use **Filter** to choose a person, project, status or label. For example, try `review @ma` and choose Maya Chen. Use the arrow keys to focus a result, Space to preview it or Enter to open its page. Escape clears the search text when the field has focus. Recent searches and opened records last until you reload or switch workspaces.
+In the EM workspace, **All** also shows matching Knowledge nodes beyond the matching records. Select **Knowledge** to search the graph separately. Try `Who owns Payment migration?` in the example and open Leo Tran to focus that node in the graph. Graph and Explorer share the same keyword and related search. They include node names, aliases, relationships and approved evidence. Drafts, conflicts and expired claims stay out of the Knowledge index.
+
+Relevance favors exact IDs and titles. Among the first 100 candidates in the selected scope, a title match, an active task or incident, and a recent open can move close matches up. Opening a preview keeps the current order stable. **Last updated** sorts by time without these boosts.
+
+The browser can immediately show a cached page while checking it with the API. The browser and each local search index keep up to 32 responses in memory for reuse within 60 seconds. Results stay separate by workspace, revision, Knowledge projection, query, filters, sort, recent IDs and page. Multiple searches can read the same revision at once. Identical requests share work. A saved edit invalidates record pages. Knowledge pages follow the exact visible graph. Moving a node changes its display position without rewriting its text or recomputing its vector. Changes to node text or relationships update affected entries and remove obsolete ones.
+
+The API also reuses up to 128 query vectors for five minutes in memory. Changing filters, paging or searching the same text in Knowledge can reuse the vector. The cache keys include the local model, workspace and access scope. Browser and MCP searches stay separate. Restarting the API clears the cache.
+
+Narrow records to Tasks, Projects or Documents. Type **@** or use **Filter** to choose a person, project, status or label. For example, try `review @ma` and choose Maya Chen. Use the arrow keys to focus a result, Space to preview it or Enter to open its page. Escape dismisses suggestions first, then clears the search text. Recent searches and opened records last until you reload or switch workspaces.
+
+Type `:` at the start of a word to see operators, or type a prefix such as `proj` and press **Tab**. Choose a value with the arrow keys and **Enter**, or click it. For example, `project:pay` suggests Payment migration and inserts `project:"Payment migration"`. To change an earlier filter, place the cursor inside it. Type `updated:` for **Last 7 days**, **Last 30 days** or **Today**. Type `updated:week` or `updated:month` to see more periods. On **Knowledge**, the picker offers node types and domains.
+
+Open **Search operators** with the question mark next to the search field. Click an example to insert it, or type operators alongside keywords. Combine them to narrow results. For example, `type:task is:open project:"Payment migration"` finds the open tasks in that project. To search for the literal text of an operator, quote the entire phrase, as in `"is:open"`.
+
+| Operator | What it matches |
+| --- | --- |
+| `type:incident`, `type:task`, `type:document` | Records of a specific kind |
+| `is:open`, `is:closed` | Active or finished work, including unresolved or resolved incidents. Completed and canceled work counts as closed. |
+| `is:pinned`, `is:unassigned` | Pinned records or assignable records without an owner |
+| `assignee:me`, `assignee:"Leo Tran"` | The owner. By default, `me` means personal tasks with no owner. Choose a person under **Search operators** to use that identity instead. |
+| `person:"Maya Chen"` | A linked person or owner |
+| `project:"Payment migration"`, `label:Blocked` | A project and its records, or a matching label |
+| `status:in-progress`, `priority:high` | A specific workflow stage or priority |
+| `updated:7d`, `updated:2w` | The last 7 or 14 local calendar days, including today |
+| `updated:today`, `updated:yesterday` | One local calendar day |
+| `updated:this-week`, `updated:last-month` | A calendar week or month. Weeks begin on Monday. Both periods accept `this-` and `last-`. |
+| `after:7d before:today` | The previous seven complete days, excluding today |
+| `after:2026-11-01 before:2026-12-01` | Records last updated in November 2026, using local midnight. The first date is inclusive and the second is exclusive. |
+
+Saved searches keep relative dates and recalculate them when opened and at local midnight. For example, `type:task is:open updated:7d` covers March 1–7 on March 7 and March 2–8 on March 8. To make an existing fixed range roll forward, replace its date filters with `updated:7d` and choose **Update search**. Explicit dates stay fixed.
+
+Use `updated:` for one period or combine `after:` and `before:` for a custom range. In a boundary, `7d` means midnight seven days ago. `after:` includes the boundary, and `before:` excludes it.
+
+Record operators limit **All** to records. On the **Knowledge** tab, use `type:project domain:Delivery` to filter graph nodes by their displayed type and domain.
+
+Choose **Save search** and give the search a name. Saved searches appear above recent searches and in the bookmark menu. Opening one runs the query again with its tab, filters, sort order and related-results setting. Choose **Update search** to change the name or settings. Enter a different name and choose **Save as new** to keep both. Use the trash icon and confirm **Delete** to remove one. Saved searches and the identity for `me` stay in this browser, separately for each workspace.
+
+Workspace search applies filters and sorting on the server before returning 50 results at a time. **Show more results** loads another page. Changing the search, filters, sort order or saved revision starts a fresh result list. Explorer searches return 100 nodes per page. Graph shows up to 180 matching nodes. Tabs show counts across all matching records, with Knowledge matches listed separately.
 
 Press **O** then **I** to find a task by title or ID. Use **Command-F** or **Ctrl-F** in Inbox, My tasks, Projects and other views with the shared list toolbar to focus their local search.
 

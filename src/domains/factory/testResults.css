@@ -1,0 +1,266 @@
+.sf-agent-turn > .sf-past-check {
+  display: block;
+  text-align: left;
+  color: var(--secondary);
+  margin-bottom: 6px;
+}
+.sf-test-results {
+  margin: 6px 0 2px;
+  border: 1px solid color-mix(in srgb, var(--text) 12%, transparent);
+  background: var(--cp-raised, var(--raised));
+  border-radius: 10px;
+  overflow: hidden;
+  text-align: left;
+  min-width: 0;
+}
+.sf-test-results > div {
+  border-top: 1px solid var(--stroke);
+}
+.sf-recording-note,
+.sf-test-patch {
+  gap: 8px;
+  padding: 9px 11px;
+  font-size: 13px;
+  color: var(--cp-text, var(--secondary));
+}
+.sf-recording-note {
+  color: var(--cp-muted, var(--secondary));
+  font-size: 12px;
+}
+.sf-recording-note svg {
+  flex: none;
+  width: 16px;
+  height: 16px;
+}
+.sf-test-patch svg {
+  width: 16px;
+  height: 16px;
+  color: var(--positive);
+}
+.sf-test-results .sf-test-row {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  width: 100%;
+  min-height: 40px;
+  height: auto;
+  margin: 0;
+  padding: 9px 11px;
+  color: var(--cp-text, var(--secondary));
+  font-size: 13px;
+  font-weight: 450;
+  border: 0;
+  border-radius: 0;
+}
+.sf-test-results .sf-test-row:is(:hover, :focus-visible) {
+  background: color-mix(in srgb, var(--text) 6%, transparent);
+}
+.sf-test-row:focus-visible {
+  outline-offset: -2px;
+}
+.sf-test-row > svg {
+  flex: none;
+  color: var(--muted);
+  width: 16px;
+  height: 16px;
+}
+.sf-test-title {
+  min-width: 0;
+  text-align: left;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.sf-test-status {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 12px;
+  color: var(--muted);
+  white-space: normal;
+  text-align: left;
+}
+.sf-test-status svg {
+  flex: none;
+  width: 14px;
+  height: 14px;
+  color: var(--positive);
+}
+.sf-test-row > svg.lucide-check {
+  color: var(--positive);
+}
+.sf-test-row > svg[data-failed],
+.sf-test-status[data-failed] svg {
+  color: #f28282;
+}
+.sf-test-row .sf-test-wait {
+  color: currentColor;
+}
+.sf-test-title + svg:last-child {
+  margin-left: auto;
+}
+.sf-test-output strong {
+  color: var(--cp-text, var(--text));
+  font-weight: 500;
+}
+.sf-test-row[aria-expanded='true'] > svg:last-child {
+  transform: rotate(90deg);
+}
+.sf-test-output,
+.sf-test-note {
+  margin: 0;
+  max-height: 198px;
+  overflow: auto;
+  padding: 10px 12px;
+  font-size: 12px;
+  line-height: 1.55;
+  color: var(--secondary);
+  background: var(--surface);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.sf-test-results[data-video-only] {
+  background: none;
+  border: none;
+  border-radius: 0;
+  overflow: visible;
+}
+.sf-test-results .sf-recordings {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 12px;
+}
+.sf-test-results[data-video-only] .sf-recordings {
+  padding: 0;
+  border: 0;
+}
+.sf-recordings > span {
+  flex-basis: 100%;
+  color: var(--cp-muted, var(--secondary));
+  font-size: 12px;
+}
+.sf-recording {
+  margin: 0;
+  width: min(100%, 560px, 68vh);
+  min-width: 0;
+}
+.sf-recording:not(:only-child) {
+  flex: 1 1 240px;
+  max-width: min(100%, 480px);
+}
+.sf-recording[data-mobile] {
+  max-width: min(100%, 230px, 23vh);
+}
+.sf-recording-frame {
+  position: relative;
+  display: grid;
+  place-items: center;
+  aspect-ratio: 16 / 10;
+  background: #101010;
+  border-radius: 12px;
+  box-shadow: inset 0 0 0 1px var(--cp-edge, var(--stroke));
+  overflow: hidden;
+}
+.sf-recording[data-mobile] .sf-recording-frame {
+  aspect-ratio: 390 / 844;
+}
+.sf-recording-frame video {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+.sf-recording-frame > span {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: #ccc;
+  font-size: 12px;
+}
+.sf-recording-frame .sf-recording-play {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  border: 0;
+  border-radius: inherit;
+  padding: 0;
+  width: 100%;
+  height: 100%;
+  background: rgb(0 0 0 / 8%);
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 12%);
+  cursor: pointer;
+}
+.sf-recording-play > span {
+  display: grid;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  border-radius: 50%;
+  background: rgb(255 255 255 / 94%);
+  color: #141414;
+  box-shadow: 0 2px 14px #0006;
+}
+.sf-recording-play:is(:hover,:focus-visible) > span {
+  background: white;
+  box-shadow: 0 0 0 5px #ffffff38, 0 2px 14px #0006;
+}
+.sf-recording-play:focus-visible {
+  outline: 2px solid var(--link);
+  outline-offset: -3px;
+}
+.sf-recording-play svg {
+  width: 20px;
+  height: 20px;
+  margin-left: 3px;
+}
+.sf-recording-play time {
+  position: absolute;
+  right: 9px;
+  bottom: 9px;
+  padding: 2px 6px;
+  border-radius: 5px;
+  background: rgb(0 0 0 / 78%);
+  color: white;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+.sf-recording figcaption,
+.sf-recording figcaption > span {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.sf-recording figcaption {
+  flex-wrap: wrap;
+  padding: 8px 2px 0;
+  color: var(--cp-muted, var(--secondary));
+  font-size: 12px;
+  line-height: 1.5;
+}
+.sf-recording figcaption svg {
+  width: 15px;
+  height: 15px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .sf-test-row > svg:last-child {
+    transition: transform 140ms ease;
+  }
+  .sf-test-row .sf-test-wait {
+    animation: sf-test-spin 0.9s linear infinite;
+  }
+}
+@keyframes sf-test-spin {
+  to {
+    transform: rotate(1turn);
+  }
+}
+.sf-test-results .sf-test-clue {
+  color: var(--negative);
+  font-size: 13px;
+  padding: 10px 12px 2px;
+  overflow-wrap: anywhere;
+}

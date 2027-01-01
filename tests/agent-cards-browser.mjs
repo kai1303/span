@@ -1,3 +1,4 @@
+import { mockAgent } from './agent-browser-fixture.mjs'
 import assert from 'node:assert/strict'
 import { chromium, expect } from '@playwright/test'
 import { preview } from 'vite'
@@ -59,6 +60,7 @@ await isolatedWorkspace(async () => {
         body: events([{ text: reply.slice(0, 55) }, { text: reply.slice(55) }, { done: true }]),
       })
     })
+    await mockAgent(page)
     await page.goto(base + 'tasks')
     await button('Agent').click()
     const field = page.getByRole('textbox', { name: 'Message', exact: true })
@@ -90,7 +92,9 @@ await isolatedWorkspace(async () => {
     await expect(page).toHaveURL(base + 'tasks/' + task.id)
     await page.goto(base + 'tasks')
     await page.reload()
-    await button('Agent').click()
+    // The prior chat is restored with context detached. Suggestions belong to a new chat.
+    await button('Chat history').click()
+    await page.getByRole('dialog', { name: 'Chat history' }).getByRole('button', { name: 'New chat', exact: true }).click()
     await button('Recent items').click()
     await button('Send message').click()
     await expect(card).toContainText(task.title)

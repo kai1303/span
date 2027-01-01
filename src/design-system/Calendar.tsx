@@ -1,7 +1,9 @@
+import { TwoToneIcon } from './TwoToneIcon'
+import { workspaceGlyphs } from './workspaceGlyphs'
 import { Button, Tooltip } from './primitives'
 import type { MotionProps } from 'motion/react'
 import { useRef, type KeyboardEvent } from 'react'
-import { CalendarDays, CalendarOff, ChevronLeft, ChevronRight, Clock3, Video } from 'lucide-react'
+import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { calendarDays, dateKey, moveDay, moveMonth, parseDay } from './dates'
 import './library.css'
 
@@ -147,7 +149,7 @@ export function Calendar({
           </div>
           {selected.length === 0 ? (
             <div className="ws-free">
-              <CalendarDays />
+              <TwoToneIcon {...workspaceGlyphs.calendar} size="auto" />
               No events scheduled
             </div>
           ) : (
@@ -159,7 +161,13 @@ export function Calendar({
                     <strong>{event.title}</strong>
                     {event.detail && <small>{event.detail}</small>}
                   </span>
-                  {event.away ? <CalendarOff /> : event.joinUrl ? <Video /> : <Clock3 />}
+                  {event.away ? (
+                    <TwoToneIcon {...workspaceGlyphs.away} size="auto" />
+                  ) : event.joinUrl ? (
+                    <TwoToneIcon {...workspaceGlyphs.video} size="auto" />
+                  ) : (
+                    <TwoToneIcon {...workspaceGlyphs.time} size="auto" />
+                  )}
                 </>
               )
               return onEvent ? (

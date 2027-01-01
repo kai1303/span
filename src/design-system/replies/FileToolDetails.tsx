@@ -27,6 +27,39 @@ function readInput(source: string): z.infer<typeof input> {
   }
 }
 const limit = 32000
+export function FileRead({ tool, path, running }: { tool: AgentTool; path: string; running: boolean }) {
+  if (tool.result === undefined)
+    return <p>{running ? 'Waiting for file contents…' : 'No output was saved for this read.'}</p>
+  let text = tool.result
+  let shortened = false
+  // Factory reads carry a bounded text result. Plain file text (including JSON) stays intact.
+  if (tool.name === 'read_file') {
+    try {
+      const data = JSON.parse(text)
+      if (
+        typeof data?.text === 'string' &&
+        typeof data.shortened === 'boolean' &&
+        Object.keys(data).length === 2
+      ) {
+        text = data.text
+        shortened = data.shortened
+      }
+    } catch {
+      // Other providers can return the source directly.
+    }
+  }
+  return (
+    <div role="region" aria-label="File contents">
+      {text.length > limit ? (
+        <pre tabIndex={0}>{text}</pre>
+      ) : (
+        <CodeBlock language={path.split('.').at(-1) || 'text'} code={text} firstLine={null} />
+      )}
+      {shortened && <small>File preview shortened</small>}
+    </div>
+  )
+}
+
 export function FileToolDetails({ tool }: { tool: AgentTool }) {
   const values = readInput(tool.arguments)
   const path = values.path ?? values.file_path ?? 'output.txt'

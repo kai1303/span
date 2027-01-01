@@ -10,7 +10,7 @@ use crate::{
     sync::apps::model::Row,
 };
 use serde::{Deserialize, Serialize};
-use serde_json::{json, Value};
+use serde_json::json;
 use sha2::{Digest, Sha256};
 use std::collections::{BTreeMap, HashMap, HashSet};
 use std::sync::Arc;
@@ -42,7 +42,13 @@ impl Selection {
         ids.len() == self.sources.len() + self.waiting.len()
             && (scheduled || self.waiting.is_empty())
             && (!self.all_documents || self.documents.is_empty())
-            && ids.iter().all(|id| matches!(*id, "slack" | "googlemeet"))
+            && self
+                .waiting
+                .iter()
+                .all(|id| matches!(id.as_str(), "slack" | "googlemeet"))
+            && ids
+                .iter()
+                .all(|id| matches!(*id, "slack" | "googlemeet" | "notion" | "confluence"))
             && (!ids.is_empty() || !self.documents.is_empty() || self.all_documents)
             && self.documents.len() <= 20
             && self.documents.iter().collect::<HashSet<_>>().len() == self.documents.len()
@@ -69,17 +75,26 @@ impl Selection {
             })
             .await
         };
-        let (slack, meet) = tokio::join!(refresh("slack"), refresh("googlemeet"));
-        slack.and(meet)
+        let (slack, meet, notion, confluence) = tokio::join!(
+            refresh("slack"),
+            refresh("googlemeet"),
+            refresh("notion"),
+            refresh("confluence")
+        );
+        slack.and(meet).and(notion).and(confluence)
     }
     // A future-source opt-in is consumed exactly once. Save the binding before
     // reading any excerpts so a reconnect cannot inherit this authorization.
     pub(super) async fn bind_ready(&mut self, store: &Store) -> Result<()> {
         let mut waiting = vec![];
         for id in &self.waiting {
+            if !matches!(id.as_str(), "slack" | "googlemeet") {
+                return Err(CHANGED);
+            }
             if let Some(access) = sources::load(store, id)
                 .await?
-                .filter(|a| a.knowledge_ready())
+                // A previously saved "wait for mentions" cannot authorize a broader history import.
+                .filter(|a| a.knowledge_ready() && !a.slack_history())
             {
                 self.sources.push(access.source);
             } else {
@@ -155,12 +170,8 @@ pub(super) async fn collect(
 }
 
 impl Scope {
-    pub(super) async fn read(
-        &self,
-        store: &Store,
-        source: &Source,
-        cached: &Value,
-    ) -> Result<Vec<Row>> {
+    pub(super) async fn read(&self, store: &Store, access: &Access) -> Result<Vec<Row>> {
+        let source = &access.source;
         let mut rows = if source.id == "documents" {
             let snapshot = store.read(Space::Personal).await.map_err(|_| INVALID)?;
             let items = &snapshot.data.items;
@@ -183,11 +194,7 @@ impl Scope {
                 })
                 .collect::<Vec<_>>()
         } else {
-            let mut imported: Vec<Row> =
-                serde_json::from_value(cached.clone()).map_err(|_| INVALID)?;
-            imported.retain(|row| !row.body.trim().is_empty());
-            imported.truncate(if source.id == "slack" { 40 } else { 5 });
-            imported
+            access.imported()?
         };
         // Keep all revision hashes for invalidation, but return at most a
         // batch plus one unfinished document to the local MCP client.
@@ -202,11 +209,16 @@ impl Scope {
             );
             if source.id == "slack" {
                 row.title = format!(
-                    "Mention · {}",
+                    "{} · {}",
+                    if access.slack_history() {
+                        row.title.as_str()
+                    } else {
+                        "Mention"
+                    },
                     row.detail.chars().take(120).collect::<String>()
                 );
             }
-            if source.id != "documents" {
+            if matches!(source.id.as_str(), "slack" | "googlemeet") {
                 let host = if source.id == "slack" {
                     "slack.com"
                 } else {
@@ -226,7 +238,11 @@ impl Scope {
                 (_, Some(_)) if unfinished > BATCH_SIZE => String::new(),
                 (_, Some(focus)) => focus.window(&source.id, &revision, &row.body),
                 (None, None) => String::new(),
-                (Some(_), None) if self.all_documents && unfinished > BATCH_SIZE => String::new(),
+                (Some(_), None)
+                    if (self.all_documents || source.id == "slack") && unfinished > BATCH_SIZE =>
+                {
+                    String::new()
+                }
                 (Some(cursor), None) => row
                     .body
                     .chars()

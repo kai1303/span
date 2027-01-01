@@ -2,6 +2,7 @@ import { useId, useState } from 'react'
 import { motion, useIsPresent } from 'motion/react'
 import { ChevronRight, CircleAlert, Ellipsis, SignalHigh, SignalLow, SignalMedium } from 'lucide-react'
 import { useControlMotion } from '../design-system/motion'
+import { priorityOptions } from '../design-system/priorityOptions'
 import {
   Collapse,
   Field,
@@ -38,7 +39,7 @@ export function Properties(props: FieldProps) {
         <Workflow {...props} />
         <Select<Priority>
           label="Priority"
-          options={priorities}
+          options={item.kind === 'project' ? priorityOptions : priorities}
           value={item.priority ?? ''}
           onChange={(priority) => update({ priority: priority || undefined })}
         />

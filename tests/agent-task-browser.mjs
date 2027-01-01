@@ -1,3 +1,4 @@
+import { mockAgent } from './agent-browser-fixture.mjs'
 import assert from 'node:assert/strict'
 import { chromium, expect } from '@playwright/test'
 import { preview } from 'vite'
@@ -103,6 +104,7 @@ await isolatedWorkspace(async () => {
         })
       })
       const button = (name) => page.getByRole('button', { name, exact: true })
+      if (!process.env.LIVE_MCP) await mockAgent(page)
       await page.goto('http://127.0.0.1:5317/?example&role=' + role + '#/projects/' + project)
       await button('Agent').click()
       const before = await load()
@@ -142,10 +144,10 @@ await isolatedWorkspace(async () => {
           animations: 'disabled',
         })
       await draft.click()
-      const dialog = page.getByRole('dialog', { name: 'Create issue' })
-      const title = dialog.getByLabel('Issue title')
+      const dialog = page.getByRole('dialog', { name: 'New task' })
+      const title = dialog.getByLabel('Task title')
       await expect(title).toHaveValue('Verify the rollback plan')
-      await expect(dialog.getByLabel('Issue description')).toContainText('Test on staging')
+      await expect(dialog.getByLabel('Task description')).toContainText('Test on staging')
       await page.keyboard.press('Escape')
       await expect(dialog).toHaveCount(0)
       await expect(field).toContainText('Unsent follow-up')
@@ -157,7 +159,7 @@ await isolatedWorkspace(async () => {
           path: process.env.CAPTURE + '/' + role + '-draft.png',
           animations: 'disabled',
         })
-      await dialog.getByRole('button', { name: 'Create issue', exact: true }).click()
+      await dialog.getByRole('button', { name: 'Create task', exact: true }).click()
       await expect(dialog).toHaveCount(0)
       const after = await load()
       assert.equal(after.revision, before.revision + 1)
@@ -183,9 +185,9 @@ await isolatedWorkspace(async () => {
         await expect(page.getByText('Checking the task in Span.')).toBeVisible()
         const group = button('Ran 3 tools')
         await group.click()
-        await expect(button('span_search · Completed')).toBeVisible()
-        await expect(button('span_get_record · Completed')).toBeVisible()
-        const draft = button('span_draft_task_update · Completed')
+        await expect(button('Searched Span')).toBeVisible()
+        await expect(button('Read a Span record')).toBeVisible()
+        const draft = button('Drafted task changes')
         await draft.click()
         const output = page.getByRole('region', { name: 'Tool output' })
         await expect(output).toContainText('Prepared for review')

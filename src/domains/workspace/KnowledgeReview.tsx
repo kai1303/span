@@ -1,24 +1,25 @@
+import { TwoToneIcon } from '../../design-system/TwoToneIcon'
+import { workspaceGlyphs } from '../../design-system/workspaceGlyphs'
 import { useId, useLayoutEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
-import {
-  ArrowUpRight,
-  Check,
-  ChevronDown,
-  Clock3,
-  FileText,
-  RefreshCw,
-  SlidersHorizontal,
-} from 'lucide-react'
+import { ArrowUpRight, Check, ChevronDown, Clock3, RefreshCw, SlidersHorizontal } from 'lucide-react'
 import { Anchor, Button, Collapse, EmptyState, Tooltip } from '../../design-system/primitives'
 import type { RecordItem } from '../../workspace'
 import { agentNames } from './agents'
 import { IntegrationLogo } from './IntegrationLogo'
 import { ConfidenceDetail } from './KnowledgeCoverage'
 import { KnowledgeSources } from './KnowledgeSources'
-import { claimRelation, validity, type Claim, type Knowledge, type KnowledgeChange } from './knowledge'
+import {
+  claimRelation,
+  knowledgeNames,
+  validity,
+  type Claim,
+  type Knowledge,
+  type KnowledgeChange,
+} from './knowledge'
 import './knowledge-review.css'
 
-const names = { slack: 'Slack mentions', googlemeet: 'Google Meet transcripts', documents: 'Span documents' }
+const names = { ...knowledgeNames, slack: 'Slack mentions', googlemeet: 'Google Meet transcripts' }
 const time = (at: number) =>
   new Date(at * 1000).toLocaleString(undefined, {
     month: 'short',
@@ -55,7 +56,11 @@ function LinkRow({
   return (
     <article className="kn-link">
       <Button className="kn-summary" aria-expanded={expanded} aria-controls={detailId} onClick={toggle}>
-        {claim.app === 'documents' ? <FileText aria-hidden /> : <IntegrationLogo id={claim.app} />}
+        {claim.app === 'documents' ? (
+          <TwoToneIcon {...workspaceGlyphs.documents} size={16} />
+        ) : (
+          <IntegrationLogo id={claim.app} />
+        )}
         <span className="kn-copy">
           <span className="kn-relation">
             <strong>{claim.subject}</strong> {claimRelation(claim)} <strong>{claim.object}</strong>
@@ -68,7 +73,9 @@ function LinkRow({
           <small>
             {claim.confidence && 'Confidence ' + claim.confidence.score + '/100 · '}
             {claim.automatic && 'Automatic · '}
-            {names[claim.app]} · {claim.title}
+            {claim.app === 'slack' && /^(Message|Reply) · /.test(claim.title)
+              ? 'Slack'
+              : names[claim.app]} · {claim.title}
           </small>
         </span>
         <ChevronDown className="kn-chevron" aria-hidden />
@@ -245,7 +252,7 @@ export function KnowledgeReview(props: Props) {
                 </span>
                 {[
                   agentNames[selection.agent],
-                  ...selection.sources.map((s) => (s.id === 'slack' ? 'Slack' : 'Google Meet')),
+                  ...selection.sources.map((s) => knowledgeNames[s.id]),
                   selection.allDocuments
                     ? 'All eligible documents'
                     : selection.documents.length
@@ -295,7 +302,7 @@ export function KnowledgeReview(props: Props) {
             createPortal(
               <>
                 <div className="kn-schedule">
-                  <Clock3 aria-hidden />
+                  <TwoToneIcon {...workspaceGlyphs.time} size="auto" />
                   <div>
                     <span>{next ? 'Every 4 hours' : 'Schedule off'}</span>
                     {next && <small>Next run · {time(next)}</small>}

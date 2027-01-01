@@ -108,7 +108,8 @@ pub(super) async fn execute(
             }
             None
         }
-        Resource::OwnershipChanges
+        Resource::WorkspaceActivity
+        | Resource::OwnershipChanges
         | Resource::TaskTransitions
         | Resource::Answers
         | Resource::Workspace

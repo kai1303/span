@@ -27,7 +27,7 @@ export function ProjectProgress({
               label={label}
               value={percent}
               color={fill ?? color(index)}
-              valueText={total > 0 ? count + ' issues complete' : 'No issues'}
+              valueText={total > 0 ? count + ' tasks complete' : 'No tasks'}
             />
             <strong>{percent === null ? '—' : percent + '%'}</strong>
           </motion.div>

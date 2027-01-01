@@ -136,6 +136,8 @@ export type RecordItem = {
   value?: number
   goal?: number
   history?: { date: string; value: number }[]
+  checkpoint?: { note: string; at: number }
+  standupThrough?: number
   completedAt?: number
 }
 export type NotificationReason = 'prep' | 'risk' | 'overdue' | 'decision' | 'today' | 'soon'

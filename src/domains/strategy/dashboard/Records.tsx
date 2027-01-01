@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Button, Panel, Select } from '../../../design-system'
-import { Status } from '../../../design-system/WorkflowStatus'
+import { Status, type StatusEdit } from '../../../design-system/WorkflowStatus'
 import { useRecordRows } from '../../../collections/useRecordRows'
 import type { RecordItem } from '../../../workspace'
 import type { SummaryProps } from '../../contracts'
@@ -9,12 +9,13 @@ import { period } from '../objectives/Progress'
 import { money, percent, type Portfolio } from './portfolio'
 
 type Common = Pick<SummaryProps, 'open' | 'edit' | 'today'> & { index: Portfolio }
-type Props = Common & {
-  items: RecordItem[]
-  selected?: string
-  inspect: (row: RecordItem, source: HTMLButtonElement) => void
-}
-export function Records({ items, selected, open, inspect, index, today }: Props) {
+type Props = Common &
+  StatusEdit & {
+    items: RecordItem[]
+    selected?: string
+    inspect: (row: RecordItem, source: HTMLButtonElement) => void
+  }
+export function Records({ items, selected, open, inspect, index, today, change, busy }: Props) {
   const [sort, order] = useState('Default')
   const rowProps = useRecordRows()
   const budget = items[0].kind === 'budget'
@@ -46,20 +47,19 @@ export function Records({ items, selected, open, inspect, index, today }: Props)
         const roi = investmentReturn(row)
         const remaining = (row.goal ?? 0) - (row.value ?? 0)
         return (
-          <Button
-            key={row.id}
-            className="st-columns"
-            {...rowProps(row, (button) => inspect(row, button))}
-            aria-expanded={selected === row.id}
-            onClick={() => open(row)}
-          >
-            <span className="st-name">
+          <div key={row.id} className="st-columns" {...rowProps(row, (button) => inspect(row, button))}>
+            <Button
+              className="st-name"
+              data-row-title
+              aria-expanded={selected === row.id}
+              onClick={() => open(row)}
+            >
               <span className="clip">{row.title}</span>
               <small className="clip">
                 {!budget && (owner?.title ?? 'Unassigned') + ' · '}
                 {period(row, today)}
               </small>
-            </span>
+            </Button>
             <span className="clip" title={objective?.title}>
               {budget ? row.category || 'Spend' : objective?.title || 'No objective'}
             </span>
@@ -74,9 +74,9 @@ export function Records({ items, selected, open, inspect, index, today }: Props)
                   : money(row, Math.abs(remaining)) + (remaining < 0 ? ' over' : ' left')}
               </small>
             ) : (
-              <Status stage={row.status} />
+              <Status item={row} change={change} busy={busy} />
             )}
-          </Button>
+          </div>
         )
       })}
     </Panel>

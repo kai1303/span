@@ -27,7 +27,7 @@ try {
     const leave = () => page.mouse.move(2, 2)
     for (const [route, name] of [
       ['tasks', 'Toggle breakdown'],
-      ['knowledge', 'Trace connections'],
+      ['knowledge', 'Search filters'],
       ['hiring', 'More hiring views'],
       ['projects', 'Add filter'],
       ['team', 'Leo Tran · Open, 11'],

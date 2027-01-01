@@ -1,4 +1,6 @@
-import { Bot, CalendarClock, ClipboardCheck, Users, SlidersHorizontal } from 'lucide-react'
+import { TwoToneIcon } from '../../../design-system/TwoToneIcon'
+import { workspaceGlyphs } from '../../../design-system/workspaceGlyphs'
+import { SlidersHorizontal } from 'lucide-react'
 import { Button, EmptyState, Initials, Panel, Pill, ProgressBar } from '../../../design-system/primitives'
 import { hours, type Forecast } from './model'
 
@@ -9,28 +11,33 @@ export function Summary({ data, configure, addPerson }: Props) {
   const metrics = [
     {
       label: 'Human capacity',
-      icon: CalendarClock,
+      icon: workspaceGlyphs.calendar,
       value: available,
       note: members.length + (members.length === 1 ? ' team member' : ' team members'),
     },
     {
       label: 'Planned effort',
-      icon: Users,
+      icon: workspaceGlyphs.team,
       value: human,
       note: missing
         ? 'Partial estimate'
         : hours(Math.abs(gap)) + (gap < 0 ? ' over capacity' : ' free across team'),
     },
-    { label: 'Review & verification', icon: ClipboardCheck, value: review, note: 'Included in effort' },
-    { label: 'Agent runtime', icon: Bot, value: runtime, note: 'Separate from effort' },
+    {
+      label: 'Review & verification',
+      icon: workspaceGlyphs.tasks,
+      value: review,
+      note: 'Included in effort',
+    },
+    { label: 'Agent runtime', icon: workspaceGlyphs.agent, value: runtime, note: 'Separate from effort' },
   ]
   return (
     <>
       <Panel className="pane cap-metrics">
-        {metrics.map(({ icon: Icon, label, value, note }) => (
+        {metrics.map(({ icon, label, value, note }) => (
           <div key={label}>
             <span className="line">
-              <Icon />
+              <TwoToneIcon {...icon} size="auto" />
               {label}
             </span>
             <strong>{hours(value)}</strong>

@@ -1,26 +1,19 @@
+import { AutomationModes } from './AutomationModes'
+import { loadingConnection } from './appConnections'
+import { ConnectionStatus } from './ConnectionStatus'
+import { TwoToneIcon } from '../../design-system/TwoToneIcon'
+import { workspaceGlyphs } from '../../design-system/workspaceGlyphs'
 import { useState } from 'react'
 import { motion } from 'motion/react'
-import {
-  ArrowRight,
-  Box,
-  CalendarDays,
-  ChartNoAxesCombined,
-  Check,
-  Files,
-  House,
-  Layers,
-  ListFilter,
-  ListTodo,
-  SlidersHorizontal,
-  Users,
-  X,
-} from 'lucide-react'
+import { ArrowRight, Check, ListFilter, SlidersHorizontal, X } from 'lucide-react'
 import {
   Button,
   ConnectionMap,
+  TooltipLink,
   Dropdown,
   MotionButton,
   Switcher,
+  ViewTabs,
   useControlMotion,
   EmptyState,
 } from '../../design-system'
@@ -42,21 +35,24 @@ import { defaultAgent, type AgentId } from './agents'
 import { AgentConnections } from './AgentConnections'
 import { AiSync } from './AiSync'
 import { Outbox } from './Outbox'
+import { InfrastructureSetup } from './InfrastructureSetup'
+import { isContributor } from './identity'
 import { example } from './repository'
 import { useOutbound } from './useOutbound'
 import { type Queue, active as inProgress } from './publishing'
+import { RepositorySettings } from './RepositorySettings'
 import './integrations.css'
 
 const targets = {
-  Operations: Layers,
-  Home: House,
-  Calendar: CalendarDays,
-  'My tasks': ListTodo,
-  Projects: Box,
-  Delivery: Layers,
-  Documents: Files,
-  Team: Users,
-  Insights: ChartNoAxesCombined,
+  Operations: workspaceGlyphs.services,
+  Home: workspaceGlyphs.home,
+  Calendar: workspaceGlyphs.calendar,
+  'My tasks': workspaceGlyphs.tasks,
+  Projects: workspaceGlyphs.projects,
+  Delivery: workspaceGlyphs.roadmap,
+  Documents: workspaceGlyphs.documents,
+  Team: workspaceGlyphs.team,
+  Insights: workspaceGlyphs.insights,
 }
 const destinationColors: Record<string, string> = {
   Operations: '#e7a484',
@@ -75,7 +71,9 @@ type App = (typeof catalog)[number]
 export function Integrations({
   items: records,
   save,
+  repositories,
 }: {
+  repositories?: boolean
   items: RecordItem[]
   save: (item: RecordItem) => Promise<void>
 }) {
@@ -106,7 +104,7 @@ export function Integrations({
     return { id: job.id, target, phase, only: !incoming(item).includes(target) }
   }
   const { connections, app, open, dialog } = useIntegrationSetup()
-  const [syncOpen, showSync] = useState(false)
+  const [syncOpen, showSync] = useState(() => !example && location.hash === '#/integrations?view=review')
   const [view, changeView] = useState<(typeof views)[number]>('All')
   const [category, changeCategory] = useState<Category>('All apps')
   const [filter, setFilter] = useState<Availability>('Any status')
@@ -142,9 +140,25 @@ export function Integrations({
   }
   return (
     <motion.div {...reveal} className="ic-page">
-      <div className="line ic-bar">
-        <Switcher fit label="Integrations" options={views} value={view} onChange={reset} panelId="ic-view" />
+      <ViewTabs
+        label="Integrations"
+        tabs={views.map((key) => ({ key, label: key }))}
+        value={view}
+        onChange={(next) => {
+          if (next !== view) reset(next)
+        }}
+        panelId="ic-view"
+      >
         <div className="line end">
+          {!example && (
+            <TooltipLink
+              className="pill"
+              hint="Manage local repositories"
+              href="#/integrations?view=repositories"
+            >
+              <TwoToneIcon {...workspaceGlyphs.folder} size="auto" /> Repositories
+            </TooltipLink>
+          )}
           {!example && (
             <AiSync
               open={syncOpen}
@@ -198,77 +212,93 @@ export function Integrations({
             onSelect={setLayout}
           />
         </div>
-      </div>
+      </ViewTabs>
       <div id="ic-view" className="ic-content" role="tabpanel" aria-label={view}>
-        {items.length > 0 && (
-          <ConnectionMap
-            columns={['Apps', 'AI agent', 'Automation', 'Output']}
-            steps={steps}
-            sources={items.map((item) => {
-              const connection = connections[item.id]
-              return {
-                id: item.id,
-                label: item.name,
-                caption: connection?.state === 'Needs attention' ? connection.state : undefined,
-                icon: <IntegrationLogo id={item.id} />,
-                color: item.id === 'github' ? '#b69aff' : item.color,
-                flowing: connection?.state === 'Connected',
-                targets: [
-                  ...targetsFor(item),
-                  ...routes.filter((r) => r.inputs.includes(item.id)).map((r) => r.id),
-                ],
-                outbound: outgoing(item),
-                hint: item.name + ' · ' + (connection?.state ?? 'Planned'),
-                state: connection?.connected ? 'connected' : connection ? 'available' : 'planned',
-                pending: connection?.syncing,
-              }
-            })}
-            destinations={[
-              ...outputs,
-              ...destinations.map(([id, Icon]) => ({
-                id,
-                label: id,
-                icon: <Icon />,
-                color: destinationColors[id],
-                hint: 'Filter by ' + id,
-              })),
-            ]}
-            selected={output || selected}
-            onSelect={(id) => {
-              const via = steps.find((step) => step.via.id === id)?.via
-              if (via) return showAgent(via.group)
-              const route = routes.find((r) => r.id === id)
-              if (route) {
-                if (route.signal === 'running') showSync(true)
-                else if (!board.busy && !board.pending) {
-                  if (route.rule) board.edit(route.rule)
-                  else if (route.template) board.create(route.template)
+        {!example &&
+          !isContributor &&
+          (category === 'All apps' || category === 'Operations') &&
+          !destination && (
+            <InfrastructureSetup
+              mine={mine}
+              filter={filter}
+              grafana={connections.grafana?.connected}
+              openGrafana={() => open(catalog.find((item) => item.id === 'grafana'))}
+            />
+          )}
+        <AutomationModes board={board}>
+          {items.length > 0 && (
+            <ConnectionMap
+              columns={['Apps', 'AI agent', 'Automation', 'Output']}
+              steps={steps}
+              sources={items.map((item) => {
+                const connection = connections[item.id]
+                return {
+                  id: item.id,
+                  label: item.name,
+                  caption: connection?.state === 'Needs attention' ? connection.state : undefined,
+                  icon: <IntegrationLogo id={item.id} />,
+                  color: item.id === 'github' ? '#b69aff' : item.color,
+                  flowing: connection?.state === 'Connected',
+                  targets: [
+                    ...targetsFor(item),
+                    ...routes.filter((r) => r.inputs.includes(item.id)).map((r) => r.id),
+                  ],
+                  outbound: outgoing(item),
+                  hint:
+                    connection?.state === loadingConnection
+                      ? item.name
+                      : item.name + ' · ' + (connection?.state ?? 'Planned'),
+                  state: connection?.connected ? 'connected' : connection ? 'available' : 'planned',
+                  pending: connection?.syncing,
                 }
-                return
-              }
-              const target = items.find((item) => item.id === id)
-              if (target) open(target)
-              else select(destination === id ? '' : id)
-            }}
-          />
-        )}
-        {items.length > 0 && (
-          <div className="line ic-key">
-            {!!routes.length && (
-              <span data-kind={board.data?.rules.length ? 'automation' : 'preview'}>
-                {board.data?.rules.length ? 'AI automations' : 'Template previews'}
-              </span>
-            )}
-            {items.some(outgoing) && <span data-kind="outbound">← Outbound</span>}
-            {items.some((item) => connections[item.id]?.connected) && (
-              <span data-kind="connected">Connected</span>
-            )}
-            {items.some((item) => connections[item.id] && !connections[item.id]?.connected) && (
-              <span>Available</span>
-            )}
-            {items.some((item) => !connections[item.id]) && <span data-kind="planned">Planned</span>}
-          </div>
-        )}
+              })}
+              destinations={[
+                ...outputs,
+                ...destinations.map(([id, glyph]) => ({
+                  id,
+                  label: id,
+                  icon: <TwoToneIcon {...glyph} size="auto" />,
+                  color: destinationColors[id],
+                  hint: 'Filter by ' + id,
+                })),
+              ]}
+              selected={output || selected}
+              onSelect={(id) => {
+                const via = steps.find((step) => step.via.id === id)?.via
+                if (via) return showAgent(via.group)
+                const route = routes.find((r) => r.id === id)
+                if (route) {
+                  if (route.signal === 'running') showSync(true)
+                  else if (!board.busy && !board.pending) {
+                    if (route.rule) board.edit(route.rule)
+                    else if (route.template) board.create(route.template)
+                  }
+                  return
+                }
+                const target = items.find((item) => item.id === id)
+                if (target) open(target)
+                else select(destination === id ? '' : id)
+              }}
+            />
+          )}
+          {items.length > 0 && (
+            <div className="line ic-key">
+              {!!routes.length && (
+                <span data-kind={board.data?.rules.length ? 'automation' : 'preview'}>
+                  {board.data?.rules.length ? 'AI automations' : 'Template previews'}
+                </span>
+              )}
+              {items.some(outgoing) && <span data-kind="outbound">← Outbound</span>}
+              {items.some((item) => connections[item.id]?.connected) && (
+                <span data-kind="connected">Connected</span>
+              )}
+              {items.some((item) => connections[item.id] && !connections[item.id]?.connected) && (
+                <span>Available</span>
+              )}
+              {items.some((item) => !connections[item.id]) && <span data-kind="planned">Planned</span>}
+            </div>
+          )}
+        </AutomationModes>
         {!example && (
           <>
             <AgentConnections
@@ -325,7 +355,7 @@ export function Integrations({
                 <span className="line ic-app-head">
                   <IntegrationLogo id={item.id} />
                   <small className="end" data-connected={connection?.connected}>
-                    {connection?.state ?? 'Planned'}
+                    <ConnectionStatus state={connection?.state ?? 'Planned'} />
                   </small>
                 </span>
                 <span className="ic-app-name">{item.name}</span>
@@ -341,7 +371,7 @@ export function Integrations({
             <EmptyState variant="page">
               <p role="status">
                 {mine && category === 'All apps'
-                  ? Object.values(connections).some((c) => c.state === 'Loading…')
+                  ? Object.values(connections).some((c) => c.state === loadingConnection)
                     ? 'Checking connections…'
                     : Object.values(connections).some((c) => c.state === 'Unavailable')
                       ? 'Could not load connections.'
@@ -356,6 +386,7 @@ export function Integrations({
         </motion.div>
       </div>
       {dialog}
+      {!example && repositories && <RepositorySettings />}
     </motion.div>
   )
 }

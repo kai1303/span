@@ -1,5 +1,4 @@
 import { useRecordRows } from '../../../collections/useRecordRows'
-import { Box, Target } from 'lucide-react'
 import { Button, ProgressBar } from '../../../design-system/primitives'
 import { HealthIndicator } from '../../../design-system'
 import { colors } from '../../delivery/colors'
@@ -18,7 +17,7 @@ export function Delivery({ items, open, today, go, create }: SummaryProps) {
   return (
     <Panel
       title="Project health"
-      icon={Box}
+      icon="projects"
       count={projects.length}
       action="New project"
       empty="No active projects."
@@ -46,7 +45,7 @@ export function Goals({ items, open, go, create }: SummaryProps) {
   return (
     <Panel
       title="Objective progress"
-      icon={Target}
+      icon="objectives"
       count={objectives.length}
       action="New objective"
       empty="No active objectives."

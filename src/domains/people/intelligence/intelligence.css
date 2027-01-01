@@ -1,7 +1,3 @@
-.pi-mode {
-  margin-bottom: 18px;
-}
-.pi-mode,
 .pi-tools {
   flex-wrap: wrap;
   row-gap: 8px;

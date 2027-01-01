@@ -1,4 +1,6 @@
-import { FileText, X } from 'lucide-react'
+import { TwoToneIcon } from './TwoToneIcon'
+import { workspaceGlyphs } from './workspaceGlyphs'
+import { X } from 'lucide-react'
 import type { RecordItem } from '../workspace'
 import { Anchor, MotionButton } from './primitives'
 import { useControlMotion } from './motion'
@@ -8,7 +10,7 @@ type Files = NonNullable<RecordItem['attachments']>
 export async function readTaskFiles(files: File[], current: Files) {
   const total = [...current, ...files].reduce((n, f) => n + f.size, 0)
   if (total > 1024 * 1024 || current.length + files.length > 10)
-    throw Error('Attach up to 10 files totaling 1 MB per issue.')
+    throw Error('Attach up to 10 files totaling 1 MB per task.')
   return Promise.all(
     files.map(
       (file) =>
@@ -35,7 +37,7 @@ export function TaskAttachments({ files, remove }: { files?: Files; remove?: (in
             download={file.name}
             href={'data:application/octet-stream;base64,' + file.base64}
           >
-            <FileText />
+            <TwoToneIcon {...workspaceGlyphs.file} size="auto" />
             <span className="clip">{file.name}</span>
             <small>{fileSize(file.size)}</small>
           </Anchor>

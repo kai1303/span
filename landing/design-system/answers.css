@@ -1,0 +1,125 @@
+.answers {
+  display: grid;
+  grid-template-columns: 2fr 3fr;
+  gap: 6%;
+  align-items: stretch;
+}
+.questions {
+  display: flex;
+  flex-direction: column;
+  align-items: start;
+}
+.questions h2 {
+  font-size: clamp(38px, 4.1vw, 58px);
+  text-wrap: balance;
+  max-width: 10ch;
+}
+.questions p {
+  font-size: 16px;
+  margin: 20px 0 30px;
+  max-width: 32ch;
+}
+.questions [role='group'] {
+  width: 100%;
+  margin-top: auto;
+  display: grid;
+  gap: 4px;
+}
+.questions button {
+  padding: 12px 14px;
+  gap: 11px;
+  justify-content: start;
+  text-align: left;
+  border-radius: 10px;
+  color: var(--copy);
+}
+.questions svg {
+  flex-shrink: 0;
+}
+.questions button[aria-pressed='true'] {
+  background: var(--tile-over);
+  color: var(--text);
+}
+.questions button[aria-pressed='true'] svg {
+  color: var(--accent);
+}
+.answer-panel {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  background: var(--tile);
+  border-radius: 20px;
+  padding: clamp(20px, 3vw, 34px);
+}
+.answer-panel p {
+  font-size: clamp(18px, 1.65vw, 24px);
+  color: var(--text);
+  max-width: 35ch;
+  letter-spacing: -0.03em;
+  line-height: 1.3;
+}
+.plot {
+  position: relative;
+  height: clamp(168px, 18vw, 232px);
+  margin: 22px 0 26px;
+}
+.plot canvas {
+  height: 100%;
+}
+.plot-labels,
+.plot strong {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  color: var(--text);
+  justify-content: center;
+  align-items: center;
+  font-size: 31px;
+  letter-spacing: -0.04em;
+}
+.plot-labels > div {
+  position: relative;
+  flex: 1;
+  text-align: center;
+  height: 100%;
+  font-size: 13px;
+  font-weight: 520;
+  letter-spacing: 0;
+}
+.plot-labels span,
+.plot-labels small {
+  position: absolute;
+  left: 0;
+  width: 100%;
+  padding-bottom: 6px;
+}
+.plot-labels span {
+  text-shadow:
+    0 0 4px var(--tile),
+    0 0 3px var(--tile);
+}
+.plot-labels small {
+  top: calc(100% + 9px);
+  color: var(--copy);
+  font-size: 12px;
+  font-weight: 440;
+}
+@media (max-width: 760px) {
+  .answers {
+    grid-template-columns: 1fr;
+    gap: 18px;
+  }
+  .questions h2,
+  .questions p {
+    max-width: none;
+  }
+  .questions p {
+    margin: 12px 0 18px;
+  }
+  .answer-panel p {
+    min-height: 3.9em;
+  }
+  .questions button {
+    font-size: 14px;
+  }
+}

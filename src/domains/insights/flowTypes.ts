@@ -7,6 +7,7 @@ export type PullFlow = {
   created: number
   merged: number | null
   sha: string | null
+  head?: string
   draft: boolean
   waiting: boolean
   pending: number | null

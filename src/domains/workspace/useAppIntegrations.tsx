@@ -1,3 +1,4 @@
+import { ConnectionStatus } from './ConnectionStatus'
 import { personalIntegrations } from './identity'
 import { useEffect, useState, type ReactNode } from 'react'
 import { motion } from 'motion/react'
@@ -43,7 +44,8 @@ function AppDetails({ app, data, state, pending, offline, load, run }: Props) {
   }, [data?.busy])
   async function submit(action: Action) {
     if (disabled || !data) return
-    const auth = typeof action === 'object' && !data.connected && !setupInfo[app.id].label
+    const auth =
+      typeof action === 'object' && !data.connected && !setupInfo[app.id].label && app.id !== 'datadog'
     const tab = auth ? window.open('about:blank', '_blank') : null
     if (tab) tab.opener = null
     fail('')
@@ -66,7 +68,9 @@ function AppDetails({ app, data, state, pending, offline, load, run }: Props) {
         <IntegrationLogo id={app.id} />
         <h2>{app.source}</h2>
         <motion.span key={state} {...reveal} className="end" role="status">
-          <Pill tone={statusTone(state)}>{state}</Pill>
+          <Pill tone={statusTone(state)}>
+            <ConnectionStatus state={state} />
+          </Pill>
         </motion.span>
       </div>
       {example ? (
@@ -146,8 +150,8 @@ function AppDetails({ app, data, state, pending, offline, load, run }: Props) {
                 </div>
                 <div className="em-sync-group gh-repositories">
                   <div className="line">
-                    <h3>{app.source}</h3>
-                    <Pill>{data.count}</Pill>
+                    <h3>{data.options?.slackHistory ? 'Knowledge history' : app.source}</h3>
+                    <Pill>{data.historyCount ?? data.count}</Pill>
                     <Button
                       variant="action"
                       disabled={disabled}
@@ -163,7 +167,40 @@ function AppDetails({ app, data, state, pending, offline, load, run }: Props) {
                       {data.options?.email} · {data.options?.label}
                     </p>
                   )}
-                  <p>{app.fields.filter((_, i) => data.options?.fields[i]).join(' · ')}</p>
+                  {(app.id === 'asana' || app.id === 'clickup' || app.id === 'todoist') && data.options && (
+                    <p>
+                      {data.options.project
+                        ? (app.id === 'clickup' ? 'List ' : 'Project ') + data.options.project
+                        : 'All projects'}{' '}
+                      · Task titles
+                    </p>
+                  )}
+                  {data.options?.slackHistory && (
+                    <>
+                      <p>
+                        {[
+                          ...data.options.slackHistory.channels,
+                          data.options.slackHistory.threads.length
+                            ? data.options.slackHistory.threads.length === 1
+                              ? '1 pinned thread'
+                              : data.options.slackHistory.threads.length + ' pinned threads'
+                            : '',
+                        ]
+                          .filter(Boolean)
+                          .join(' · ')}
+                      </p>
+                      <p>
+                        Choose Slack under AI sync → Knowledge to schedule extraction. Re-select it after
+                        changing channels or credentials.
+                      </p>
+                    </>
+                  )}
+                  <p>
+                    {[
+                      ...app.fields.filter((_, i) => data.options?.fields[i]),
+                      ...(app.id === 'notion' && data.options?.notionPageText ? ['Page text'] : []),
+                    ].join(' · ')}
+                  </p>
                   <div className="line em-sync-actions">
                     {data.options?.targets.map((t) => (
                       <Anchor className="pill gh-link" key={t} href={'#/' + destinations[t]}>

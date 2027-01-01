@@ -1,6 +1,7 @@
 pub mod actions;
 pub mod activity;
 mod hiring;
+pub mod impact;
 mod lifecycle;
 mod links;
 pub mod notifications;

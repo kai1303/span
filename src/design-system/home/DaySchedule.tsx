@@ -1,3 +1,5 @@
+import { TwoToneIcon } from '../TwoToneIcon'
+import { workspaceGlyphs } from '../workspaceGlyphs'
 import { Button, Tooltip, Checkbox, Anchor, Field, ProgressBar } from '../primitives'
 import { useEffect, useState } from 'react'
 import { ChevronRight, Video } from 'lucide-react'
@@ -74,7 +76,7 @@ export function DailyTimeline({
           }
           const content = (
             <>
-              <Video aria-hidden />
+              <TwoToneIcon {...workspaceGlyphs.video} size="auto" />
               <span>{meeting.title}</span>
             </>
           )

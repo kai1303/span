@@ -1,16 +1,10 @@
+import { TwoToneIcon } from '../../design-system/TwoToneIcon'
+import { workspaceGlyphs } from '../../design-system/workspaceGlyphs'
 import { useState } from 'react'
 import { PipelineSettings, type Setting } from './PipelineSettings'
+import { Plus, BriefcaseBusiness, ChevronDown } from 'lucide-react'
 import {
-  Plus,
-  BriefcaseBusiness,
-  ChartNoAxesCombined,
-  ChevronDown,
-  Columns3,
-  LayoutDashboard,
-  MessagesSquare,
-  UsersRound,
-} from 'lucide-react'
-import {
+  LoadingIndicator,
   Button,
   Dropdown,
   Tooltip,
@@ -20,7 +14,7 @@ import {
   SearchField,
   EmptyState,
   Notice,
-  notifyTask,
+  toast,
 } from '../../design-system/primitives'
 import { useViewMotion } from '../../design-system/useViewMotion'
 import type { RecordItem } from '../../workspace'
@@ -56,16 +50,15 @@ type Tab = (typeof views)[keyof typeof views]
 const primary: Tab[] = ['Pipeline', 'Candidates', 'Interviews']
 const secondary: Tab[] = ['Open positions', 'Overview', 'Insights']
 const icons = {
-  Pipeline: Columns3,
-  Candidates: UsersRound,
-  Interviews: MessagesSquare,
-  'Open positions': BriefcaseBusiness,
-  Overview: LayoutDashboard,
-  Insights: ChartNoAxesCombined,
+  Pipeline: workspaceGlyphs.board,
+  Candidates: workspaceGlyphs.team,
+  Interviews: workspaceGlyphs.conversation,
+  'Open positions': workspaceGlyphs.hiring,
+  Overview: workspaceGlyphs.overview,
+  Insights: workspaceGlyphs.teamInsights,
 }
 function viewOption(value: Tab) {
-  const Icon = icons[value]
-  return { value, label: value, icon: <Icon aria-hidden /> }
+  return { value, label: value, icon: <TwoToneIcon {...icons[value]} size="auto" /> }
 }
 const moreViews = secondary.map(viewOption)
 const allViews = [
@@ -249,29 +242,29 @@ export function HiringPage({
       <div ref={surface} className="hi-stack">
         {!candidates.length && !positions.length ? (
           <EmptyState>
-            <BriefcaseBusiness />
+            <TwoToneIcon {...workspaceGlyphs.hiring} size="auto" />
             <h2>Start your hiring pipeline</h2>
             <p>Open a position or add a candidate to your talent pool.</p>
             {loadSamples && (
               <Button
+                aria-busy={pending}
+                aria-label={pending ? 'Loading example pipeline' : undefined}
                 disabled={pending}
                 variant="pill"
                 onClick={async () => {
                   wait(true)
                   try {
-                    await notifyTask(loadSamples(), {
-                      loading: 'Loading…',
-                      success: 'Example pipeline loaded',
-                      error: 'Could not load examples',
-                    })
+                    await loadSamples()
+                    toast.success('Example pipeline loaded')
                   } catch (e) {
+                    toast.error('Could not load examples')
                     fail((e as Error).message)
                   } finally {
                     wait(false)
                   }
                 }}
               >
-                Load example pipeline
+                {pending ? <LoadingIndicator /> : 'Load example pipeline'}
               </Button>
             )}
             {error && <Notice role="alert">{error}</Notice>}

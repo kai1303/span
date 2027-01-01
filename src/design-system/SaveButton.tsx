@@ -1,7 +1,5 @@
 import { useSaveStatus } from './useSaveStatus'
-import { MotionButton } from './primitives'
-import { motion } from 'motion/react'
-import { LoaderCircle } from 'lucide-react'
+import { LoadingIndicator, MotionButton } from './primitives'
 import { useControlMotion } from './motion'
 
 export function SaveButton({
@@ -15,7 +13,7 @@ export function SaveButton({
   disabled?: boolean
   label?: string
 }) {
-  const { reduced, transition } = useControlMotion()
+  const { transition } = useControlMotion()
   const saveStatus = useSaveStatus(pending)
   return (
     <MotionButton
@@ -30,16 +28,7 @@ export function SaveButton({
       whileTap={{ opacity: 0.8 }}
       transition={transition}
     >
-      {saveStatus && (
-        <motion.span
-          style={{ display: 'flex' }}
-          aria-hidden
-          animate={reduced ? undefined : { rotate: 360 }}
-          transition={{ duration: 0.85, ease: 'linear', repeat: reduced ? 0 : Infinity }}
-        >
-          <LoaderCircle />
-        </motion.span>
-      )}
+      {saveStatus && <LoadingIndicator />}
       {saveStatus || label}
     </MotionButton>
   )

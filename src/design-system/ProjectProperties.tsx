@@ -1,34 +1,13 @@
-import {
-  CircleDashed,
-  Ellipsis,
-  SignalHigh,
-  SignalMedium,
-  SignalLow,
-  OctagonAlert,
-  Tag,
-  Workflow,
-  CalendarArrowUp,
-  CalendarFold,
-  UserRound,
-  TriangleAlert,
-  Target,
-} from 'lucide-react'
+import { TwoToneIcon } from './TwoToneIcon'
+import { recordGlyphs, workspaceGlyphs } from './workspaceGlyphs'
+import { CircleDashed, Ellipsis, TriangleAlert } from 'lucide-react'
+import { priorityOptions } from './priorityOptions'
 import { Popover, Select, MultiSelect, DatePicker, Initials } from './primitives'
 import { stageOptions } from './WorkflowStatus'
 import type { RecordItem } from '../workspace'
 import { ProjectIcon } from './ProjectIcon'
 
 type Props = { item: RecordItem; items: RecordItem[]; update: (p: Partial<RecordItem>) => void }
-const priorityIcons = { Urgent: OctagonAlert, High: SignalHigh, Medium: SignalMedium, Low: SignalLow }
-export const priorities = [
-  { value: '', label: 'No priority', icon: <Ellipsis />, shortcut: '0' },
-  ...Object.entries(priorityIcons).map(([value, Icon], index) => ({
-    value,
-    label: value,
-    icon: <Icon />,
-    shortcut: String(index + 1),
-  })),
-]
 export function ProjectOptions({ item, items, update }: Props) {
   return (
     <Popover label="More project properties" className="quiet pc-more" trigger={<Ellipsis />} align="end">
@@ -41,8 +20,18 @@ export function ProjectOptions({ item, items, update }: Props) {
               value={item.objectiveId ?? ''}
               onChange={(v) => update({ objectiveId: v || undefined })}
               options={[
-                { label: 'No objective', value: '', icon: <Target /> },
-                ...items.filter((i) => i.kind === 'objective').map((i) => ({ label: i.title, value: i.id })),
+                {
+                  label: 'No objective',
+                  value: '',
+                  icon: <TwoToneIcon {...recordGlyphs.objective} size={16} />,
+                },
+                ...items
+                  .filter((i) => i.kind === 'objective')
+                  .map((i) => ({
+                    label: i.title,
+                    value: i.id,
+                    icon: <TwoToneIcon {...recordGlyphs.objective} size={16} />,
+                  })),
               ]}
             />
           </div>
@@ -85,7 +74,11 @@ export function ProjectProperties({
   ]
   const projects = items
     .filter((i) => i.kind === 'project' && i.id !== item.id)
-    .map((p) => ({ value: p.id, label: p.title, icon: <ProjectIcon item={p} /> }))
+    .map((p) => ({
+      value: p.id,
+      label: p.title,
+      icon: <ProjectIcon item={p} />,
+    }))
   return (
     <div className="line pc-fields">
       <Select<RecordItem['status']>
@@ -94,16 +87,23 @@ export function ProjectProperties({
         options={stageOptions}
         onChange={(status) => update({ status })}
       />
-      <Select<string>
+      <Select
         label="Priority"
         value={item.priority ?? ''}
-        options={priorities}
-        onChange={(v) => update({ priority: v ? (v as RecordItem['priority']) : undefined })}
+        options={priorityOptions}
+        onChange={(priority) => update({ priority: priority || undefined })}
       />
       <Select<string>
         label="Lead"
         value={item.owner ?? ''}
-        options={[{ value: '', label: item.owner ? 'No lead' : 'Lead', icon: <UserRound /> }, ...people]}
+        options={[
+          {
+            value: '',
+            label: item.owner ? 'No lead' : 'Lead',
+            icon: <TwoToneIcon {...workspaceGlyphs.person} size={16} />,
+          },
+          ...people,
+        ]}
         onChange={(owner) => update({ owner: owner || undefined })}
       />
       <MultiSelect
@@ -114,7 +114,6 @@ export function ProjectProperties({
       />
       <DatePicker
         label="Start"
-        icon={<CalendarArrowUp />}
         boundary="start"
         value={item.start}
         max={item.target}
@@ -122,7 +121,7 @@ export function ProjectProperties({
       />
       <DatePicker
         label="Target"
-        icon={<CalendarFold />}
+        icon={<TwoToneIcon {...workspaceGlyphs.flag} size={16} />}
         boundary="end"
         value={item.target}
         min={item.start}
@@ -131,17 +130,21 @@ export function ProjectProperties({
       <MultiSelect
         label="Labels"
         placeholder="Search or create a label…"
-        icon={<Tag />}
+        icon={<TwoToneIcon {...workspaceGlyphs.tag} size={16} />}
         allowCreate
         value={item.labels ?? []}
-        options={labels.map((label) => ({ label, value: label, icon: <Tag /> }))}
+        options={labels.map((label) => ({
+          label,
+          value: label,
+          icon: <TwoToneIcon {...workspaceGlyphs.tag} size={16} />,
+        }))}
         onChange={(labels) => update({ labels })}
       />
       {link && (
         <MultiSelect
           label="Dependencies"
           placeholder="Depends on…"
-          icon={<Workflow />}
+          icon={<TwoToneIcon {...workspaceGlyphs.link} size={16} />}
           value={dependencies}
           options={projects}
           onChange={link}

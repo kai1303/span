@@ -12,9 +12,9 @@
 .cm-rows .dc-board .dc-owner {
   grid-column: 1/-1;
 }
-.cm-rows .dc-board .state {
+.cm-rows .dc-board .row-status {
+  --status-width: 96px;
   font-size: 11px;
-  gap: 4px;
 }
 .cm-rows .dc-board .dc-date {
   font-size: 11px;
@@ -56,10 +56,10 @@
     grid-area: 1/3;
     align-self: start;
   }
-  .cm-rows .dc-list .state {
+  .cm-rows .dc-list .row-status {
     justify-self: end;
   }
-  .cm-rows .dc-list :is(.state, .dc-owner, .rv-health, .dc-date) {
+  .cm-rows .dc-list :is(.row-status, .dc-owner, .rv-health, .dc-date) {
     font-size: 11px;
     gap: 4px;
   }

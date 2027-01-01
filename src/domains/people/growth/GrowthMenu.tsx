@@ -1,10 +1,17 @@
-import { Plus, ChevronDown, Star, Target, MessagesSquare, ClipboardList } from 'lucide-react'
+import { TwoToneIcon } from '../../../design-system/TwoToneIcon'
+import { workspaceGlyphs } from '../../../design-system/workspaceGlyphs'
+import { Plus, ChevronDown } from 'lucide-react'
 import { Dropdown } from '../../../design-system/primitives'
 import { growthCategories } from '../domain'
 import type { SummaryProps } from '../../contracts'
 
 export function GrowthMenu({ create }: Pick<SummaryProps, 'create'>) {
-  const icons = [<Target />, <MessagesSquare />, <Star />, <ClipboardList />]
+  const icons = [
+    workspaceGlyphs.objectives,
+    workspaceGlyphs.reviews,
+    workspaceGlyphs.recognition,
+    workspaceGlyphs.tasks,
+  ]
   return (
     <Dropdown
       label="New entry"
@@ -14,7 +21,11 @@ export function GrowthMenu({ create }: Pick<SummaryProps, 'create'>) {
           <Plus /> New entry <ChevronDown />
         </>
       }
-      options={growthCategories.map((value, i) => ({ value, label: value, icon: icons[i] }))}
+      options={growthCategories.map((value, i) => ({
+        value,
+        label: value,
+        icon: <TwoToneIcon {...icons[i]} size="auto" />,
+      }))}
       onSelect={(category) => create('growth', { category })}
     />
   )

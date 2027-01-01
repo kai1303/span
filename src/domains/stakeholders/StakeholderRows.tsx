@@ -1,4 +1,6 @@
-import { CalendarClock, ChevronRight, Pin } from 'lucide-react'
+import { TwoToneIcon } from '../../design-system/TwoToneIcon'
+import { workspaceGlyphs } from '../../design-system/workspaceGlyphs'
+import { ChevronRight, Pin } from 'lucide-react'
 import { Button, Initials, Panel } from '../../design-system'
 import { shortDate } from '../../collections/labels'
 import { useRecordRows } from '../../collections/useRecordRows'
@@ -44,7 +46,7 @@ export function StakeholderRows({ people, details, layout, today, open }: Props)
             )}
             {next && (
               <small className="line">
-                <CalendarClock />
+                <TwoToneIcon {...workspaceGlyphs.calendar} size={14} />
                 1:1 · {shortDate(next.start, today)} {next.time}
               </small>
             )}

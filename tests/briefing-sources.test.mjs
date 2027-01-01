@@ -35,6 +35,31 @@ test('source summary distinguishes scheduled, waiting, changed and paused inputs
   assert.equal(paused.configured, true)
   assert.equal(briefingSources({ ...setup, next: null, selection: null }).configured, false)
 })
+test('[documents] page sources require current explicit bindings and cannot wait for a connection', () => {
+  const available = ['notion', 'confluence'].map((id) => ({ ...slack, id }))
+  const summary = (sources, current = available) =>
+    briefingSources({
+      ...setup,
+      available: current,
+      selection: { ...setup.selection, sources, waiting: ['notion', 'confluence'] },
+    })
+  const declined = summary([])
+  assert.equal(declined.waiting, 0)
+  assert.deepEqual(
+    declined.apps.slice(2).map(({ label, status }) => [label, status]),
+    [
+      ['Notion pages', 'Not selected'],
+      ['Confluence Cloud pages', 'Not selected'],
+    ],
+  )
+  const selected = summary(available)
+  assert.ok(selected.apps.slice(2).every((app) => app.status === 'Selected'))
+  assert.doesNotMatch(JSON.stringify(selected), /private/)
+  assert.equal(summary(available, []).review, true)
+  const changed = summary([{ ...available[1], scope: 'old' }])
+  assert.equal(changed.apps[3].status, 'Review selection')
+})
+
 test('check uses existing graph read, excludes examples and falls back on failed refresh', async (t) => {
   const check = (space) =>
     checkActions(

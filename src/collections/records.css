@@ -2,10 +2,11 @@
   container-type: inline-size;
 }
 .cr-row {
+  --row-gap: 15px;
   padding: 0 9px;
   min-height: 50px;
   border-top: 1px solid var(--stroke);
-  gap: 15px;
+  gap: var(--row-gap);
 }
 .cr-row:hover {
   background: var(--subtle);
@@ -19,6 +20,9 @@
   text-align: left;
   padding: 7px 0;
   color: var(--secondary);
+}
+.cr-row > .row-priority {
+  margin-inline: -6px calc(2px - var(--row-gap));
 }
 .cr-name > span,
 .cr-name > small {
@@ -68,13 +72,19 @@
   font-size: 11px;
 }
 @container (max-width:620px) {
+  .cr-row > .row-status {
+    --status-width: 28px;
+  }
+  .cr-row > .row-status .clip {
+    display: none;
+  }
   .cr-row > .state {
     min-width: 14px;
     font-size: 0;
     gap: 0;
   }
   .cr-row {
-    gap: 8px;
+    --row-gap: 8px;
     padding: 0 3px;
   }
   .cr-ref {

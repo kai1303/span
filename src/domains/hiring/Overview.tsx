@@ -1,5 +1,7 @@
+import { TwoToneIcon } from '../../design-system/TwoToneIcon'
+import { workspaceGlyphs } from '../../design-system/workspaceGlyphs'
 import { useState } from 'react'
-import { ArrowUpRight, CalendarDays, Clock3 } from 'lucide-react'
+import { ArrowUpRight } from 'lucide-react'
 import {
   Button,
   EmptyState,
@@ -10,12 +12,11 @@ import {
   DataTable,
 } from '../../design-system/primitives'
 import { ProcessSankey } from '../../design-system/home/ProcessSankey'
-import { UserSearch, FileCheck2, MailCheck, UserCheck } from 'lucide-react'
 import { hiringFlow } from './pipeline'
 import { interviewPlan } from './model'
 import { stageIcons } from './HiringPipeline'
 import { active, current, type Candidate, type Position } from './model'
-import { capacity, insights, type Session } from './queries'
+import { capacity, insights, needsFollowUp, type Session } from './queries'
 import { CandidateTable, shortDate, type Open } from './Tables'
 
 type Data = { rows: Candidate[]; sessions: Session[] }
@@ -30,7 +31,7 @@ export function Overview({ rows, sessions, jobs, positions, open, today, view }:
   const upcoming = sessions.filter((s) => s.status === 'Upcoming')
   const pending = sessions.filter((s) => s.status === 'Feedback due')
   const follow = rows
-    .filter((r) => active(r) && r.candidate.followUp && r.candidate.followUp <= today)
+    .filter((r) => needsFollowUp(r, today))
     .sort((a, b) => a.candidate.followUp.localeCompare(b.candidate.followUp))
   const seats = jobs.reduce((n, j) => n + (j.position.state === 'Open' ? capacity(j, rows).remaining : 0), 0)
   const tiles = [
@@ -55,7 +56,7 @@ export function Overview({ rows, sessions, jobs, positions, open, today, view }:
       <div className="hi-pair">
         <Panel className="hi-block">
           <div className="line hi-heading">
-            <Clock3 />
+            <TwoToneIcon {...workspaceGlyphs.time} size="auto" />
             <h2>Needs attention</h2>
             <small>{pending.length + follow.length}</small>
           </div>
@@ -97,7 +98,7 @@ export function Overview({ rows, sessions, jobs, positions, open, today, view }:
         </Panel>
         <Panel className="hi-block">
           <div className="line hi-heading">
-            <CalendarDays />
+            <TwoToneIcon {...workspaceGlyphs.calendar} size="auto" />
             <h2>Upcoming interviews</h2>
             <Button variant="quiet" className="end" onClick={() => view('Interviews', 'All interviews')}>
               View all
@@ -180,14 +181,11 @@ export function Insights({
           selected={selection}
           onSelect={select}
           icons={[
-            <UserSearch />,
-            <FileCheck2 />,
-            ...plan.map((r) => {
-              const Icon = stageIcons[r.round]
-              return <Icon key={r.round} />
-            }),
-            <MailCheck />,
-            <UserCheck />,
+            <TwoToneIcon {...workspaceGlyphs.candidate} size="auto" />,
+            <TwoToneIcon {...workspaceGlyphs.file} size="auto" />,
+            ...plan.map((r) => <TwoToneIcon key={r.round} {...stageIcons[r.round]} size="auto" />),
+            <TwoToneIcon {...workspaceGlyphs.mail} size="auto" />,
+            <TwoToneIcon {...workspaceGlyphs.delegation} size="auto" />,
           ]}
           captions={layout.main.map((g) => Math.round((g.ids.length / rows.length) * 100) + '% of pool')}
         />

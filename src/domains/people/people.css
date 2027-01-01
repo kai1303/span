@@ -30,6 +30,24 @@
 .mp-sections {
   margin: 20px 0 14px;
   flex-wrap: wrap;
+  container-type: inline-size;
+}
+@container (max-width: 615px) {
+  .mp-sections .ds-switcher[data-fit] {
+    width: 100%;
+  }
+  .mp-sections .ds-switcher[data-fit] .ds-segment {
+    flex-basis: 24%;
+    padding-inline: 2px;
+  }
+}
+@container (max-width: 350px) {
+  .mp-sections .ds-switcher[data-fit] .ds-segment {
+    height: 44px;
+    flex-direction: column;
+    font-size: 11px;
+    gap: 2px;
+  }
 }
 .mp .ws-metrics {
   grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -62,7 +80,6 @@
 .mp-dates .line:hover small {
   color: var(--link);
 }
-.mp-sections h2,
 .mp-session h2 {
   margin: 0;
   font-size: 14px;

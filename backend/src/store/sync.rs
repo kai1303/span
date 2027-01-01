@@ -52,6 +52,73 @@ impl Store {
         Ok((head.0, head.1, events))
     }
 
+    // Check the revision using only key columns. Include the database identity
+    // so two workspaces with the same revision can never share a projection.
+    pub(crate) async fn head_revision(&self, stream: &str) -> Outcome<(String, u64)> {
+        let sql = format!(
+            "SELECT max(version) FROM {}.sync_log WHERE stream={{stream:String}} AND key='' FORMAT TabSeparated",
+            self.database
+        );
+        let raw = self
+            .client
+            .query_with_params(&sql, vec![], &[("param_stream", stream)])
+            .await?;
+        let version = std::str::from_utf8(&raw)
+            .ok()
+            .and_then(|s| s.trim().parse().ok())
+            .ok_or_else(unavailable)?;
+        Ok((self.database.clone(), version))
+    }
+
+    // Head-only streams persist a full snapshot per revision. Read the primary
+    // key backwards in small blocks instead of aggregating all prior snapshots.
+    pub async fn latest_head<T>(&self, stream: &str) -> Outcome<(u64, T)>
+    where
+        T: Default + for<'de> Deserialize<'de>,
+    {
+        let sql = format!(
+            "SELECT concat(payload, ' ') FROM {}.sync_log
+             PREWHERE stream={{stream:String}} AND key=''
+             ORDER BY stream DESC, key DESC, version DESC LIMIT 1
+             SETTINGS optimize_read_in_order=1, max_threads=1, max_block_size=1 FORMAT RawBLOB",
+            self.database
+        );
+        let raw = self
+            .client
+            .query_with_params(&sql, vec![], &[("param_stream", stream)])
+            .await?;
+        // Trailing JSON whitespace distinguishes a corrupt empty head from no row.
+        if raw.is_empty() {
+            return Ok((0, T::default()));
+        }
+        serde_json::from_slice(&raw).map_err(|_| unavailable())
+    }
+
+    // Fetch a single head or cached item without loading every article in a feed.
+    pub async fn stream_value<T: for<'de> Deserialize<'de>>(
+        &self,
+        stream: &str,
+        key: &str,
+    ) -> Outcome<Option<T>> {
+        let sql = format!("SELECT key, argMax(payload,version) AS value FROM {}.sync_log
+            WHERE stream={{stream:String}} AND key={{key:String}} GROUP BY key HAVING value!='' FORMAT JSONEachRow", self.database);
+        let raw = self
+            .client
+            .query_with_params(
+                &sql,
+                vec![],
+                &[("param_stream", stream), ("param_key", key)],
+            )
+            .await?;
+        if raw.is_empty() {
+            return Ok(None);
+        }
+        let row: Row = serde_json::from_slice(&raw).map_err(|_| unavailable())?;
+        serde_json::from_str(&row.value)
+            .map(Some)
+            .map_err(|_| unavailable())
+    }
+
     // Inspect connection heads in one snapshot without transferring their cached event rows.
     pub async fn stream_heads(
         &self,

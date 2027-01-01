@@ -25,3 +25,12 @@ test('popover aligns to its trigger and flips above near the bottom', () => {
   })
   assert.deepEqual(positionLayer('tooltip', box, { width: 100, height: 28 }, screen), { x: 235.5, y: 193 })
 })
+
+test('graph previews prefer the outside margin and avoid covering a dot on narrow screens', () => {
+  const dot = { left: 350, right: 370, top: 180, bottom: 200 }
+  const wide = { width: 1000, height: 800 }
+  assert.equal(positionLayer('tooltip-outside', dot, panel, wide).x, 165)
+  assert.equal(positionLayer('tooltip-outside', { ...dot, left: 700, right: 720 }, panel, wide).x, 730)
+  const middle = { ...dot, left: 184, right: 204 }
+  assert.equal(positionLayer('tooltip-outside', middle, { ...panel, width: 278 }, screen).y, 208)
+})

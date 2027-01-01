@@ -5,7 +5,7 @@ import { MotionButton } from './actions'
 import { Collapse } from './Collapse'
 import { useControlMotion } from '../motion'
 
-export function Disclosure({ label, children }: { label: string; children: ReactNode }) {
+export function Disclosure({ label, children }: { label: ReactNode; children: ReactNode }) {
   const [expanded, setExpanded] = useState(false)
   const id = useId()
   const { interactive, transition } = useControlMotion()

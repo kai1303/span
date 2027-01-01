@@ -1,5 +1,7 @@
+import { TwoToneIcon } from '../../design-system/TwoToneIcon'
+import { workspaceGlyphs } from '../../design-system/workspaceGlyphs'
 import { useState } from 'react'
-import { ChevronRight, Server } from 'lucide-react'
+import { ChevronRight } from 'lucide-react'
 import { EmptyState, Modal, MotionButton, SearchField } from '../../design-system/primitives'
 import { useControlMotion } from '../../design-system/motion'
 import type { RecordItem } from '../../workspace'
@@ -31,7 +33,7 @@ export function ChooseService({ items, close, choose }: Props) {
         />
         {services.map((row) => (
           <MotionButton key={row.id} {...interactiveRow} className="line" onClick={() => choose(row)}>
-            <Server />
+            <TwoToneIcon {...workspaceGlyphs.services} size={16} />
             <span className="clip">{row.title}</span>
             <small className="end clip">{row.service?.teamName}</small>
             <ChevronRight />

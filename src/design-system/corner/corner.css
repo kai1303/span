@@ -41,16 +41,22 @@
   background: #19191d;
   border-color: #303136;
 }
-.cp-dock .ds-menu-row:first-child:not(:only-child) {
-  position: relative;
-  margin-bottom: 12px;
+.cp-dock .ds-menu-list {
+  padding: 4px;
 }
-.cp-dock .ds-menu-row:first-child:not(:only-child)::after {
-  content: '';
-  position: absolute;
-  inset: auto -6px -6px;
-  height: var(--hairline);
-  background: #292a2e;
+.cp-dock .ds-menu-row {
+  height: 30px;
+  padding-inline: 8px;
+}
+.cp-dock .ds-menu-row:not([data-active]) > svg {
+  color: var(--overlay-muted);
+}
+.cp-dock .ds-menu-row[data-divider] {
+  margin-top: 8px;
+}
+.cp-dock .ds-menu-row[data-divider]::before {
+  top: -4px;
+  inset-inline: 8px;
 }
 .dm .cp-window {
   /* Animate the bounds together so text and controls never get stretched. */
@@ -67,7 +73,8 @@
   --cp-full-width: calc(100vw - 16px);
   --cp-full-height: calc(100dvh - var(--cp-bottom) - 8px);
   width: calc(var(--cp-width) * var(--cp-rest) + var(--cp-full-width) * var(--cp-expand));
-  height: calc(var(--cp-height) * var(--cp-rest) + var(--cp-full-height) * var(--cp-expand));
+  --cp-panel-height: calc(var(--cp-height) * var(--cp-rest) + var(--cp-full-height) * var(--cp-expand));
+  height: var(--cp-panel-height);
   max-width: calc(100vw - var(--cp-right) - 8px);
   max-height: var(--cp-full-height);
   margin: 0;
@@ -80,6 +87,16 @@
   background: var(--cp-bg);
   color: var(--text);
   font: inherit;
+}
+/* Compact threads grow up from the composer until they reach the normal scroll limit. */
+.dm .cp-window[data-auto-height]:has(.cp-thread[data-fit-height]):not(:has(.cp-compose[data-expanded])) {
+  height: auto;
+  min-height: min(var(--cp-full-height), max(var(--cp-min-height), calc(var(--cp-full-height) * var(--cp-expand))));
+  max-height: min(var(--cp-full-height), var(--cp-panel-height));
+}
+.cp-body:has(> .cp-thread[data-fit-height]),
+.cp-thread[data-fit-height] {
+  flex-basis: auto;
 }
 .dm .cp-window:popover-open {
   display: flex;
@@ -101,6 +118,43 @@
 .cp-head .quiet:hover {
   color: var(--text);
   background: var(--raised);
+}
+.cp-head .cp-title {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  height: 30px;
+  padding-left: 6px;
+  margin-left: -6px;
+  font: inherit;
+  border-radius: 6px;
+  cursor: text;
+}
+.cp-title:is(:hover, :focus-visible) {
+  background: var(--cp-control);
+}
+.cp-title:focus-visible {
+  outline: 2px solid var(--accent);
+}
+.dm .cp-title-edit {
+  position: relative;
+  min-width: 0;
+  flex: 1;
+  gap: 2px;
+}
+.dm .cp-title-edit input.ds-input {
+  background: var(--cp-raised);
+  padding-inline: 8px;
+}
+.cp-title-error {
+  position: absolute;
+  inset: calc(100% + 4px) 0 auto;
+  z-index: 1;
+  background: var(--cp-raised);
+  box-shadow: var(--floating);
+  color: var(--negative);
+  border-radius: 6px;
+  padding: 6px 8px;
 }
 .cp-body {
   min-height: 0;

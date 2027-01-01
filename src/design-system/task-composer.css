@@ -244,6 +244,26 @@
   color: var(--positive);
   overflow-wrap: anywhere;
 }
+:root[data-theme='light'] .dm .ds-modal[data-size='task'] {
+  --tc-muted: var(--muted);
+  --tc-control: var(--subtle);
+  --tc-placeholder: var(--muted);
+  color: var(--text);
+  background: var(--pane);
+  border-color: var(--edge);
+}
+:root[data-theme='light'] .dm .tc-description .vx-prose {
+  color: var(--text);
+}
+:root[data-theme='light'] .dm .tc-properties > .ds-trigger,
+:root[data-theme='light'] .dm .tc-attach {
+  color: var(--secondary);
+  background: var(--subtle);
+  border-color: var(--stroke);
+}
+:root[data-theme='light'] .dm .tc-properties > .ds-trigger:first-of-type .clip {
+  color: var(--text);
+}
 @media (prefers-reduced-motion: no-preference) {
   .dm .ds-modal[data-size='task'] {
     transition:

@@ -16,7 +16,7 @@ type Events = {
 }
 
 export const RowEvents = createContext<Events | null>(null)
-const controls = 'button, input, label, select, a, textarea, [contenteditable], [role=button]'
+const controls = 'button, input, label, select, a, textarea, [contenteditable], [role=button], [popover]'
 
 function primary(e: MouseEvent | KeyboardEvent) {
   const control = (e.target as Element).closest(controls)

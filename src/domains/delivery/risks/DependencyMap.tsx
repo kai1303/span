@@ -1,4 +1,7 @@
-import { ArrowRight, Box, Cloud, Link2 } from 'lucide-react'
+import { TwoToneIcon } from '../../../design-system/TwoToneIcon'
+import { workspaceGlyphs } from '../../../design-system/workspaceGlyphs'
+import { Glyph } from '../../../controls/Status'
+import { ArrowRight } from 'lucide-react'
 import { Button, HealthIndicator, Network3D, useControlMotion } from '../../../design-system'
 import { motion } from 'motion/react'
 import { useRecordRows } from '../../../collections/useRecordRows'
@@ -24,7 +27,7 @@ function Destination({
   return (
     <Button data-record-link={project.id} className="rk-node rk-target" onClick={() => open(project)}>
       <span className="line">
-        <Box />
+        <Glyph item={project} />
         Affected project
       </span>
       <strong>{project.title}</strong>
@@ -87,7 +90,10 @@ function Flow({ rows, items, open, selected, today, inspect }: Props) {
                   onClick={() => open(row.item)}
                 >
                   <span className="line">
-                    {row.upstream ? <Link2 /> : <Cloud />}
+                    <TwoToneIcon
+                      {...(row.upstream ? workspaceGlyphs.link : workspaceGlyphs.cloud)}
+                      size={14}
+                    />
                     {row.source}
                   </span>
                   <strong>{row.item.title}</strong>

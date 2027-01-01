@@ -1,3 +1,4 @@
+import { sampleDelivery } from '../domains/workspace/sampleDelivery'
 import { estimateVersion } from '../domains/delivery/calibration'
 import { simulate, type Scenario, type Dependency } from '../domains/delivery/simulation'
 import { visibleKnowledge } from '../domains/workspace/knowledgeMap'
@@ -28,6 +29,7 @@ import {
   legacy,
   importRecords,
   persist,
+  persistImpact,
   saveNotificationReads,
   type Snapshot,
 } from '../domains/workspace/repository'
@@ -129,6 +131,12 @@ export function useWorkspace() {
       }),
     [refreshAfterSave, enqueue],
   )
+  const writeImpact: import('../domains/workspace/impact/model').WriteImpact = (row, method, revision) =>
+    enqueue(async (saved) => {
+      if (saved.revision !== revision) throw Error('Workspace changed. Reopen this entry before saving.')
+      accept(await persistImpact(saved, row, method))
+      updates.current?.postMessage(null)
+    })
   const saveNotifications = (reads: NotificationReads) =>
     enqueue(async (saved) => {
       const confirmed = await saveNotificationReads(saved, reads)
@@ -230,6 +238,7 @@ export function useWorkspace() {
   const loadSamples = (today: string, page: string) =>
     addRecords((items) => {
       if (!example) throw Error('Samples are only available in the example workspace.')
+      if (page === 'home') return sampleDelivery(today, items)
       if (page === 'hiring') {
         if (items.some(isHiring)) throw Error('Hiring records already exist.')
         return sampleHiring(today)
@@ -250,6 +259,7 @@ export function useWorkspace() {
     loadSamples,
     updates,
     saveNotifications,
+    writeImpact,
     addTask,
     addProject,
     snapshot,

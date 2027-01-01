@@ -11,16 +11,19 @@ export function slotTone(slot: WorkdaySlot, focus: NextUpProps['focus']) {
   return slot.overlap && slot.lane ? 'conflict' : slot.meeting?.tone
 }
 
-type HeaderProps = Pick<NextUpProps, 'now' | 'onReset' | 'focus'> & { active?: WorkdaySlot }
+type HeaderProps = Pick<NextUpProps, 'now' | 'onReset' | 'focus'> & {
+  active?: WorkdaySlot
+  showTime: boolean
+}
 
-export function WorkdayHeader({ now, active, focus, onReset }: HeaderProps) {
+export function WorkdayHeader({ now, active, focus, onReset, showTime }: HeaderProps) {
   const { reveal } = useControlMotion()
   return (
     <div className="nu-head">
       <div className="nu-readout" data-active={!!active}>
         <div className="nu-date">
           <h2>{now.toLocaleDateString('en-US', { weekday: 'long', month: 'short', day: 'numeric' })}</h2>
-          <time>{clock(now.getTime())}</time>
+          {showTime && <time>{clock(now.getTime())}</time>}
         </div>
         {active && (
           <motion.div

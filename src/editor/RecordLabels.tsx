@@ -1,4 +1,6 @@
-import { Plus, Tag, X } from 'lucide-react'
+import { TwoToneIcon } from '../design-system/TwoToneIcon'
+import { workspaceGlyphs } from '../design-system/workspaceGlyphs'
+import { Plus, X } from 'lucide-react'
 import { useControlMotion } from '../design-system/motion'
 import { MenuList, Popover, Tooltip } from '../design-system/primitives'
 import type { FieldProps } from '../domains/contracts'
@@ -21,7 +23,7 @@ export function RecordLabels({ item, items, update }: FieldProps) {
             update({ labels: labels.filter((name) => name !== label) })
           }}
         >
-          <Tag />
+          <TwoToneIcon {...workspaceGlyphs.tag} size={16} />
           <span className="clip">{label}</span>
           <X />
         </Tooltip>
@@ -36,7 +38,7 @@ export function RecordLabels({ item, items, update }: FieldProps) {
             <Plus />
           ) : (
             <>
-              <Tag />
+              <TwoToneIcon {...workspaceGlyphs.tag} size={16} />
               Add label
             </>
           )
@@ -75,7 +77,11 @@ function LabelPicker({ labels, items, add }: PickerProps) {
       placeholder="Find or create a label…"
       selected={labels}
       allowCreate
-      options={Array.from(choices.values(), (label) => ({ value: label, label, icon: <Tag /> }))}
+      options={Array.from(choices.values(), (label) => ({
+        value: label,
+        label,
+        icon: <TwoToneIcon {...workspaceGlyphs.tag} size={16} />,
+      }))}
       choose={add}
     />
   )

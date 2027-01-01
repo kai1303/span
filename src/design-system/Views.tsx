@@ -1,4 +1,4 @@
-import { useState, useId, type ReactNode } from 'react'
+import { useState, useId, useLayoutEffect, useRef, type ReactNode } from 'react'
 import { motion, AnimatePresence } from 'motion/react'
 import { ChevronRight, ChartNoAxesColumn, Plus, SlidersHorizontal, X } from 'lucide-react'
 import { Button, MotionButton, Popover, Select, Switcher, Tooltip } from './primitives'
@@ -20,6 +20,8 @@ export function ViewTabs<T extends string>({
   value,
   onChange,
   label,
+  panelId,
+  icon,
   disabled,
   children,
 }: {
@@ -27,15 +29,38 @@ export function ViewTabs<T extends string>({
   value: T
   onChange: (value: T) => void
   label: string
+  panelId?: string
+  icon?: (key: T) => ReactNode
   disabled?: boolean
   children?: ReactNode
 }) {
   const byKey = new Map(tabs.map((tab) => [tab.key, tab]))
+  const row = useRef<HTMLDivElement>(null)
+  useLayoutEffect(() => {
+    const selected = row.current?.querySelector<HTMLElement>('[role="tab"][aria-selected="true"]')
+    const strip = selected?.parentElement
+    if (!strip || !selected) return
+    // Keep deep links and keyboard selection visible without scrolling the page.
+    const reveal = () => {
+      if (strip.scrollWidth <= strip.clientWidth) return
+      const { left, right } = strip.getBoundingClientRect()
+      const tab = selected.getBoundingClientRect()
+      if (tab.left < left) strip.scrollLeft += tab.left - left - 2
+      else if (tab.right > right) strip.scrollLeft += tab.right - right + 2
+    }
+    const observer = new ResizeObserver(reveal)
+    observer.observe(strip)
+    observer.observe(selected)
+    reveal()
+    return () => observer.disconnect()
+  }, [value])
   return (
-    <div className="line vx-tabs">
+    <div ref={row} className="line vx-tabs">
       <Switcher
         fit
         label={label}
+        panelId={panelId}
+        icon={icon}
         options={tabs.map((tab) => tab.key)}
         optionLabel={(key) => byKey.get(key)!.label}
         count={(key) => byKey.get(key)?.count}
@@ -242,6 +267,7 @@ export function useView<T>(
     initialGroup?: string
     expanded?: boolean
     choices?: T[]
+    renderLimit?: number
   } = {},
 ) {
   const [group, change] = useState<FilterGroup>(() => emptyGroup())
@@ -326,9 +352,10 @@ export function useView<T>(
       </AnimatePresence>
     </div>
   )
+  const visible = options.renderLimit === undefined ? sorted : sorted.slice(0, options.renderLimit)
   const grouped = (render: (items: T[]) => ReactNode, create?: (field: string, value: string) => void) =>
     grouping
-      ? groupedRows(sorted, grouping).map((g) => (
+      ? groupedRows(visible, grouping).map((g) => (
           <GroupHeader
             key={grouping.label + ':' + g.value}
             count={g.rows.length}
@@ -338,7 +365,7 @@ export function useView<T>(
             {render(g.rows)}
           </GroupHeader>
         ))
-      : render(sorted)
+      : render(visible)
   const describeFilters = (node: FilterGroup): string =>
     node.children
       .flatMap((child) => {

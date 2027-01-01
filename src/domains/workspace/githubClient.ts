@@ -55,12 +55,12 @@ export async function command(s: Status, action: 'verify' | 'sync' | 'pause' | '
   })
 }
 
-export function useGitHubResource<P extends '' | '/pull-requests'>(path: P) {
+export function useGitHubResource<P extends '' | '/pull-requests'>(path: P, enabled = true) {
   const [data, set] = useState<P extends '' ? Status : Feed>()
   const [offline, warn] = useState(false)
   const serial = useRef(0)
   const load = useCallback(async () => {
-    if (example) return
+    if (example || !enabled) return
     const id = ++serial.current
     try {
       const value = await api(path)
@@ -71,21 +71,24 @@ export function useGitHubResource<P extends '' | '/pull-requests'>(path: P) {
     } catch {
       if (id === serial.current) warn(true)
     }
-  }, [path])
+  }, [path, enabled])
   const delay = path ? 60000 : data && 'busy' in data && data.busy ? 1100 : 15000
   useEffect(() => {
-    if (example) return
+    if (example || !enabled) {
+      set(undefined)
+      return
+    }
     void load()
     window.addEventListener('focus', load)
     return () => {
       serial.current++
       window.removeEventListener('focus', load)
     }
-  }, [load])
+  }, [load, enabled])
   useEffect(() => {
-    if (example) return
+    if (example || !enabled) return
     const timer = window.setInterval(load, delay)
     return () => window.clearInterval(timer)
-  }, [delay, load])
+  }, [delay, load, enabled])
   return { data, offline, load }
 }

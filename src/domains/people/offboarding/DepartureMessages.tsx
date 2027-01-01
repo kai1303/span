@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { ChevronRight, Mail } from 'lucide-react'
-import { Anchor, Button, Field, Input, Modal } from '../../../design-system/primitives'
+import { LoadingIndicator, Anchor, Button, Field, Input, Modal } from '../../../design-system/primitives'
 import { mailbox } from '../../workspace/gmail'
 import { active, phases, type Job } from '../../workspace/publishing'
 import { publish, useOutbound } from '../../workspace/useOutbound'
@@ -37,7 +37,7 @@ export function DepartureMessages({
           {error} <Button onClick={refresh}>Retry</Button>
         </div>
       ) : !data ? (
-        <small>Loading offboarding letter…</small>
+        <LoadingIndicator block label="Loading offboarding letter" />
       ) : closed ? (
         <>
           <h3>Offboarding letter</h3>

@@ -1,0 +1,68 @@
+.ds-source-deck {
+  container-type: inline-size;
+  min-width: 0;
+  border: 1px solid var(--edge);
+  border-radius: 10px;
+  background: var(--pane);
+}
+.ds-source-deck > [role='group'] {
+  padding: 4px;
+  max-height: 165px;
+  overflow: auto;
+}
+.ds-source-deck button {
+  display: grid;
+  grid-template-columns: 20px minmax(0, 1fr) auto;
+  gap: 6px;
+  align-items: center;
+  width: 100%;
+  text-align: left;
+  padding: 6px;
+  border-radius: 6px;
+  color: var(--secondary);
+}
+.ds-source-deck button:is(:hover, :focus-visible) {
+  background: var(--subtle-hover);
+}
+.ds-source-deck button[aria-pressed='true'] {
+  background: var(--subtle-selected);
+}
+.ds-source-deck button > span:first-child {
+  font-size: 11px;
+  text-align: center;
+  color: var(--link);
+  background: var(--raised);
+  border-radius: 4px;
+}
+.ds-source-sheet {
+  display: grid;
+  grid-template-columns: clamp(48px, 17cqw, 76px) minmax(0, 1fr);
+  gap: 10px;
+  border-top: 1px solid var(--edge);
+  padding: 12px;
+  overflow-wrap: anywhere;
+}
+.ds-source-sheet > svg {
+  width: 100%;
+  height: auto;
+}
+.ds-source-sheet > div {
+  display: grid;
+  gap: 5px;
+  grid-template-columns: minmax(0, 1fr);
+}
+@container (max-width: 285px) {
+  .ds-source-sheet {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .ds-source-sheet > svg {
+    display: none;
+  }
+  .ds-source-deck button {
+    grid-template-columns: 20px minmax(0, 1fr);
+    row-gap: 0;
+  }
+  .ds-source-deck button small {
+    grid-column: 2;
+  }
+}

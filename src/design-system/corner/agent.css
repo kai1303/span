@@ -58,6 +58,22 @@
 .cp-compose {
   background: var(--cp-bg);
 }
+.cp-composer-prompt:empty {
+  display: none;
+}
+.cp-composer-prompt {
+  --cp-prompt-limit: max(112px, min(var(--cp-full-height), var(--cp-panel-height)) - 180px);
+  container: composer-prompt / inline-size;
+  flex: none;
+  max-height: var(--cp-prompt-limit);
+  width: min(100%, 776px);
+  padding: 0 8px 8px;
+  margin-inline: auto;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  background: var(--cp-bg);
+}
 .cp-thread {
   flex: 1;
   min-height: 0;
@@ -151,7 +167,9 @@
   box-shadow: none;
   background: transparent;
   color: #fafafa;
-  font: 450 13px/18px 'Inter Variable', sans-serif;
+  font:
+    450 13px/18px 'Inter Variable',
+    sans-serif;
   letter-spacing: var(--cp-tracking);
 }
 .dm .cp-prompts .pill svg {
@@ -222,7 +240,7 @@
   content: '';
   flex-basis: 100%;
 }
-.cp-message > p,
+.cp-message > .cp-question,
 .cp-message > .cp-file-list {
   order: -1;
   max-width: 100%;
@@ -232,11 +250,11 @@
   background: var(--cp-raised);
   box-shadow: var(--cp-shadow);
 }
-.cp-message > p {
+.cp-message > .cp-question {
   padding-inline: 10.02px;
   letter-spacing: var(--cp-tracking);
 }
-.cp-message > p strong {
+.cp-message > .cp-question strong {
   font-weight: 600;
   letter-spacing: -0.0865px;
 }
@@ -264,14 +282,24 @@
 }
 @media (forced-colors: none) {
   .cp-log .ar-working {
-    background-image: linear-gradient(143deg, var(--cp-muted) 34%, var(--cp-text) 46% 54%, var(--cp-muted) 66%);
+    background-image: linear-gradient(
+      143deg,
+      var(--cp-muted) 34%,
+      var(--cp-text) 46% 54%,
+      var(--cp-muted) 66%
+    );
     background-clip: text;
     color: transparent;
   }
 }
 @media (prefers-reduced-motion: reduce) and (forced-colors: none) {
   .cp-log .ar-working {
-    background-image: linear-gradient(143deg, var(--cp-muted) 30%, var(--cp-text) 74% 82%, var(--cp-muted) 120%);
+    background-image: linear-gradient(
+      143deg,
+      var(--cp-muted) 30%,
+      var(--cp-text) 74% 82%,
+      var(--cp-muted) 120%
+    );
   }
 }
 .dm .cp-log .ar-markdown {
@@ -282,7 +310,7 @@
   display: block;
   text-align: right;
 }
-.cp-message > p,
+.cp-message > .cp-question,
 .cp-local {
   white-space: pre-wrap;
 }
@@ -299,7 +327,16 @@
   font-size: 12px;
   margin-top: 10px;
 }
-.cp-error .quiet {
-  color: var(--text);
-  margin: 4px 0 0 -6px;
+.cp-mode-change {
+  width: min(100%, calc(var(--cp-column, 752px) + 24px));
+  flex-wrap: wrap;
+  font-size: 12px;
+  color: var(--cp-text);
+  margin-inline: auto;
+  padding: 0 12px 8px;
+  gap: 8px;
+  justify-content: space-between;
+}
+.cp-mode-change button {
+  flex: none;
 }

@@ -1,0 +1,23 @@
+.ds-span-loading {
+  display: block;
+  margin: auto;
+  width: min(96px, 100%);
+  aspect-ratio: 2;
+  pointer-events: none;
+}
+.ds-span-loading[data-fullscreen] {
+  position: fixed;
+  inset: 0;
+}
+.ds-span-loading svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.ds-span-loading[data-shimmer] {
+  mask-image: linear-gradient(105deg, rgb(0 0 0 / 76%) 36%, black 50%, rgb(0 0 0 / 76%) 64%);
+  mask-size: 300% 100%;
+}
+:root[data-theme='light'] .ds-span-loading {
+  filter: invert(1);
+}

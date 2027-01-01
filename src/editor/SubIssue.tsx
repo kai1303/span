@@ -45,7 +45,7 @@ export function SubIssue({ parent, items, save, close }: Props) {
     <motion.form
       {...reveal}
       className="it-child"
-      aria-label="New sub-issue"
+      aria-label="New subtask"
       onSubmit={(e) => {
         e.preventDefault()
         void submit()
@@ -76,15 +76,15 @@ export function SubIssue({ parent, items, save, close }: Props) {
             required
             variant="plain"
             maxLength={500}
-            aria-label="Sub-issue title"
-            placeholder="Issue title"
+            aria-label="Subtask title"
+            placeholder="Subtask title"
             value={task.title}
             onChange={(e) => update({ title: e.target.value })}
           />
         </div>
         <TextArea
           rows={1}
-          aria-label="Sub-issue description"
+          aria-label="Subtask description"
           placeholder="Add description…"
           value={task.body}
           onChange={(e) => update({ body: e.target.value })}

@@ -3,6 +3,7 @@ use crate::model::{Outcome, Problem};
 #[derive(Debug)]
 pub enum Resource<'a> {
     Workspace,
+    WorkspaceActivity,
     TaskTransitions,
     OwnershipChanges,
     Reversals,
@@ -30,6 +31,7 @@ impl<'a> Resource<'a> {
         }
         let mut parts = path.strip_prefix('/').ok_or_else(missing)?.split('/');
         let resource = match (parts.next(), parts.next()) {
+            (Some("activity"), None) => Self::WorkspaceActivity,
             (Some("ownership-changes"), None) => Self::OwnershipChanges,
             (Some("task-transitions"), None) => Self::TaskTransitions,
             (Some("action-reversals"), None) => Self::Reversals,
@@ -57,7 +59,8 @@ impl<'a> Resource<'a> {
 
     pub fn allowed(&self) -> &'static str {
         match self {
-            Self::OwnershipChanges
+            Self::WorkspaceActivity
+            | Self::OwnershipChanges
             | Self::TaskTransitions
             | Self::Workspace
             | Self::Activity { .. } => "GET",

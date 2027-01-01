@@ -1,4 +1,6 @@
-import { ArrowUpRight, UserRound } from 'lucide-react'
+import { TwoToneIcon } from '../../design-system/TwoToneIcon'
+import { workspaceGlyphs } from '../../design-system/workspaceGlyphs'
+import { ArrowUpRight } from 'lucide-react'
 import { Button, Pill } from '../../design-system'
 import { shortDate } from '../../collections/labels'
 import type { SummaryProps } from '../contracts'
@@ -30,7 +32,7 @@ export function ReportRow({ line, today, open }: Props) {
           {measure && <Pill tone="accent">{measure}</Pill>}
           {owner && (
             <Pill>
-              <UserRound aria-hidden />
+              <TwoToneIcon {...workspaceGlyphs.person} size="auto" />
               {owner}
             </Pill>
           )}

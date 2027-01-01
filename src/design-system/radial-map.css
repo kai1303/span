@@ -14,6 +14,10 @@
   touch-action: none;
   cursor: grab;
 }
+/* The canvas receives focus back from its menu. Only outline interactive map items. */
+.ds-radial svg.ds-radial-canvas:focus {
+  outline: none;
+}
 .ds-radial svg:active {
   cursor: grabbing;
 }
@@ -26,6 +30,15 @@
 .ds-radial [role='button']:focus-visible {
   outline: 2px solid currentColor;
   outline-offset: 3px;
+}
+.ds-radial [data-map-link]:focus-visible {
+  outline: none;
+  stroke: var(--text);
+  stroke-opacity: 0.28;
+}
+.ds-radial-canvas:has([data-map-link]):has([data-highlight-edge])
+  :is(.ds-radial-point, .ds-radial-label):not([data-edge-endpoint]) {
+  opacity: 0.32 !important;
 }
 .ds-radial-sector [role='button']:is(:hover, :focus-visible, [aria-pressed='true']) text {
   fill: currentColor;
@@ -181,10 +194,6 @@
     stroke-width: 6px;
   }
 }
-.ds-radial[data-flat] svg.ds-radial-canvas {
-  cursor: default;
-  touch-action: auto;
-}
 .ds-radial[data-flat] .ds-radial-names {
   visibility: hidden;
   opacity: 0;
@@ -206,32 +215,58 @@
   stroke-linejoin: round;
   font-weight: 480;
 }
-.ds-radial-point[data-stage="0"] .ds-flow-record {
+.ds-radial-point[data-stage='0'] .ds-flow-record {
   font-weight: 600;
+}
+.ds-radial-point:not([data-edge-endpoint]) [data-endpoint-only] {
+  display: none;
+}
+.ds-radial-point [data-endpoint-only] {
+  pointer-events: none;
+  animation: none;
 }
 .ds-radial-point[data-unlinked] .ds-radial-dot {
   fill: var(--muted);
 }
-.ds-radial-point:is(:hover, :focus-visible) .ds-flow-record {
+.ds-radial-point:is(:hover, :focus-visible, [data-edge-endpoint]) .ds-flow-record {
   fill: currentColor;
+}
+.ds-radial-point[data-edge-endpoint] {
+  opacity: 1 !important;
+}
+.ds-radial-point[data-edge-endpoint] .ds-flow-record {
+  font-weight: 600;
+}
+.ds-radial-point[data-marker][data-edge-endpoint] .ds-radial-dot {
+  fill: currentColor;
+  stroke: white;
+  stroke-width: 1.5px;
 }
 @media (prefers-reduced-motion: no-preference) {
   .ds-radial[data-ring] {
-    --radial-travel: 560ms cubic-bezier(.36, 0, .18, 1);
+    --radial-travel: 560ms cubic-bezier(0.36, 0, 0.18, 1);
   }
   .ds-radial-names {
-    transition: opacity 150ms 240ms, visibility 150ms 240ms;
+    transition:
+      opacity 150ms 240ms,
+      visibility 150ms 240ms;
   }
   .ds-radial[data-flat] .ds-radial-names {
     transition-delay: 0ms;
   }
   .ds-radial-links path {
-    transition: d var(--radial-travel), stroke-width var(--radial-travel), stroke-opacity var(--radial-travel);
+    transition:
+      d var(--radial-travel),
+      stroke-width var(--radial-travel),
+      stroke-opacity var(--radial-travel);
   }
   .ds-radial-dot {
-    transition: rx var(--radial-travel), fill 180ms;
+    transition:
+      rx var(--radial-travel),
+      fill 180ms;
   }
-  .ds-flow-headings, .ds-flow-record {
+  .ds-flow-headings,
+  .ds-flow-record {
     animation: radial-appear 160ms 335ms backwards;
   }
 }
@@ -266,22 +301,25 @@
   12% {
     opacity: 0.95;
   }
-  72%, 100% {
+  72%,
+  100% {
     opacity: 0;
     transform: scale(2.8);
   }
 }
 
-/* A linked list preview must leave camera, selection and graph geometry intact. */
+/* Dim the background while keeping the highlighted connection and endpoints at full opacity. */
 @media (prefers-reduced-motion: no-preference) {
-  .ds-radial-background {
+  .ds-radial-background,
+  .ds-flow-headings .ds-flow-relation {
     transition: opacity 160ms ease-out;
   }
   .ds-radial-alert-pulse {
     transition: stroke-opacity 160ms ease-out;
   }
 }
-.ds-radial-canvas:has(.ds-radial-highlight[data-preview]) .ds-radial-background {
+.ds-radial-canvas:has(.ds-radial-highlight[data-preview], [data-highlight-edge]) .ds-radial-background,
+.ds-radial-canvas:has([data-highlight-edge]) .ds-flow-headings .ds-flow-relation {
   opacity: 0.22;
 }
 .ds-radial-canvas:has(.ds-radial-highlight[data-preview]) .ds-radial-alert-pulse {
@@ -298,4 +336,165 @@
 .ds-radial-preview g path {
   stroke-width: 2.5px;
   vector-effect: non-scaling-stroke;
+}
+.ds-radial[data-tinted] .ds-radial-sector:not(:hover, :focus-within) {
+  opacity: 0.55;
+}
+.ds-radial-point[data-tinted] .ds-radial-dot {
+  fill: currentColor;
+  stroke: var(--canvas);
+  stroke-width: 1;
+}
+.ds-radial-point[data-tinted]:is(:hover, :focus-visible) .ds-radial-dot {
+  fill: var(--text);
+}
+.ds-radial[data-tinted] .ds-radial-ambient {
+  stroke-dasharray: 0.065 1;
+}
+.ds-radial-label {
+  cursor: pointer;
+}
+.ds-radial-label text {
+  fill: currentColor;
+  paint-order: stroke;
+  stroke: var(--canvas);
+  stroke-width: 4;
+  stroke-linejoin: round;
+  font-weight: 550;
+}
+.ds-radial-label:hover text {
+  fill: var(--text);
+}
+.dm .ds-panel.ds-radial-hint {
+  width: min(278px, 100vw - 24px);
+  padding: 12px 14px;
+  pointer-events: none;
+  overflow-wrap: anywhere;
+}
+.dm .ds-panel.ds-radial-hint.ds-flow-hint {
+  width: fit-content;
+  max-width: min(230px, 100vw - 24px);
+  padding: 7px 10px;
+}
+.ds-radial-transfers path[d] {
+  filter: drop-shadow(0 0 3px currentColor);
+}
+.ds-radial-point[data-on-track] .ds-radial-dot {
+  stroke: var(--text);
+  stroke-width: 1.5;
+}
+.ds-radial[data-progress-ring] .ds-radial-point:not([data-unread]) .ds-radial-dot {
+  fill-opacity: 0.92;
+}
+.ds-radial-point[data-track]:not([data-center]) .ds-radial-dot {
+  fill: currentColor;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .ds-radial[data-progress-ring] {
+    --radial-travel: 680ms cubic-bezier(0.2, 0.65, 0.25, 1);
+  }
+  .ds-radial-segment[data-progress] {
+    transition:
+      stroke-dasharray var(--radial-travel),
+      stroke-dashoffset var(--radial-travel);
+  }
+}
+.ds-radial-point[data-marker][data-track][aria-pressed='true'] .ds-radial-dot {
+  stroke: var(--text);
+  stroke-width: 2;
+}
+.ds-radial-point[data-track] .ds-radial-alert {
+  stroke: var(--text);
+  stroke-width: 1.2;
+}
+.ds-radial-point[data-activity='approval'] .ds-radial-alert {
+  stroke: currentColor;
+}
+.ds-radial-glow {
+  opacity: 0.25;
+  filter: blur(4px);
+}
+.ds-radial-point[data-arriving] :is(.ds-radial-glow, .ds-radial-alert) {
+  visibility: hidden;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .ds-radial-point:not([data-arriving]) .ds-radial-glow {
+    animation: radial-glow 2.4s ease-in-out infinite;
+  }
+  .ds-radial-point[data-activity='working']:not([data-arriving]) .ds-radial-core {
+    animation: radial-breathe 2.4s ease-in-out infinite;
+  }
+  .ds-radial[data-paused]
+    .ds-radial-point[data-activity]
+    :is(.ds-radial-glow, .ds-radial-core, .ds-radial-alert-pulse) {
+    animation-play-state: paused;
+  }
+}
+@keyframes radial-glow {
+  0%,
+  100% {
+    opacity: 0.1;
+    transform: scale(0.75);
+  }
+  50% {
+    opacity: 0.4;
+    transform: scale(1.55);
+  }
+}
+@keyframes radial-breathe {
+  50% {
+    transform: scale(1.2);
+  }
+}
+
+.ds-radial-focus-name {
+  fill: var(--text);
+  font-size: 19px;
+  font-weight: 590;
+  paint-order: stroke;
+  stroke: var(--canvas);
+  stroke-width: 7px;
+  stroke-linejoin: round;
+}
+.ds-radial[data-detail-depth] .ds-radial-branch-name {
+  font-size: 15px;
+}
+@container (max-width: 520px) {
+  .ds-radial[data-detail-depth] .ds-radial-branch-name {
+    font-size: 21px;
+  }
+  .ds-radial-focus-name {
+    font-size: 22px;
+  }
+}
+.ds-radial[data-sankey] .ds-flow-record {
+  font-weight: 510;
+}
+.ds-radial[data-sankey] .ds-flow-kind {
+  color: var(--muted);
+}
+.ds-radial[data-sankey] :is([data-edge-endpoint], [data-center]) .ds-flow-kind {
+  color: inherit;
+}
+.ds-radial[data-sankey] .ds-radial-canvas:has([data-edge-endpoint]) .ds-radial-background {
+  opacity: 0.22;
+}
+.ds-radial[data-sankey] .ds-radial-canvas:has([data-edge-endpoint]) .ds-radial-point:not([data-edge-endpoint]) {
+  opacity: 0.36 !important;
+}
+.ds-radial[data-sankey] [data-center] .ds-flow-record {
+  font-weight: 620;
+  fill: currentColor;
+}
+.ds-flow-caption-label {
+  fill: var(--muted);
+}
+.ds-radial[data-sankey] .ds-radial-point .ds-radial-dot {
+  fill: currentColor;
+  stroke: var(--canvas);
+  stroke-width: 0.5px;
+}
+.ds-radial[data-sankey] .ds-radial-point:is(:focus-visible, :hover, [data-edge-endpoint]) .ds-radial-dot {
+  stroke: var(--text);
+  stroke-width: 1.5px;
 }

@@ -93,7 +93,7 @@ await isolatedWorkspace(async () => {
     await click('Capacity planning')
     await expect(page.getByText('Delegation · Production readiness · Maya Chen')).toBeVisible()
     await page.goto(url)
-    await click('New delegation')
+    await click('New responsibility')
     await dialog.getByLabel('Title', { exact: true }).fill('Own staging deploys')
     await dialog.getByRole('button', { name: /Accountable/ }).click()
     await option('Maya Chen')

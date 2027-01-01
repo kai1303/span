@@ -16,7 +16,9 @@ export function demo(name, action, run) {
       errors.push('Unexpected request ' + url.pathname)
       await route.abort()
     })
+    const light = process.env.SPAN_TEST_THEME === 'light'
     await page.goto('/components.html#component-' + name)
+    if (light) await expect(page.locator('html')).toHaveAttribute('data-theme', 'light')
     expect(await page.evaluate(() => navigator.brave?.isBrave())).toBe(true)
     const s = page.locator('#' + section)
     const role = (kind, label, root = s) =>
@@ -33,4 +35,25 @@ export function demo(name, action, run) {
     await run({ page, s, b, tab, input, text, role, option, key, d })
     expect(errors).toEqual([])
   })
+}
+
+export async function expectPriorityColors({ b, option }, root) {
+  const light = process.env.SPAN_TEST_THEME === 'light'
+  for (const [priority, color] of [
+    ['Urgent', light ? 'rgb(180, 35, 24)' : 'rgb(234, 136, 134)'],
+    ['High', light ? 'rgb(180, 71, 8)' : 'rgb(255, 153, 82)'],
+    ['Medium', light ? 'rgb(139, 103, 0)' : 'rgb(242, 201, 76)'],
+    ['Low', light ? 'rgb(37, 99, 199)' : 'rgb(88, 159, 255)'],
+  ]) {
+    await b(/^Priority,/, root).click()
+    await expect(option(priority).locator('svg').first()).toHaveCSS('stroke', color)
+    await option(priority).click()
+    await expect(b('Priority, ' + priority, root).locator('svg').first()).toHaveCSS('stroke', color)
+  }
+  await b(/^Priority,/, root).click()
+  await expect(option('No priority').locator('svg rect')).toHaveCount(3)
+  await option('No priority').click()
+  const cleared = b('Priority, No priority', root)
+  await expect(cleared).toBeVisible()
+  await expect(cleared.locator('svg rect')).toHaveCount(3)
 }

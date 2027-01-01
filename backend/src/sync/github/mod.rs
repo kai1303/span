@@ -1,5 +1,7 @@
+mod engineering;
 mod flow;
 mod history;
+mod personal;
 pub(super) mod provider;
 #[cfg(test)]
 mod tests;
@@ -42,13 +44,23 @@ pub struct Selection {
     people: bool,
     #[serde(default)]
     flow: bool,
+    #[serde(default)]
+    personal: bool,
+    #[serde(default)]
+    engineering: bool,
 }
 impl Selection {
     fn validate(&self) -> Outcome<()> {
+        if self.engineering && !self.flow {
+            return Err(Problem::invalid(
+                "Enable Flow intelligence for CI and review activity.",
+            ));
+        }
         if self.flow && !self.insights {
             return Err(Problem::invalid("Enable Insights for Flow intelligence."));
         }
-        if !self.people
+        if !self.personal
+            && !self.people
             && !self.flow
             && ((!self.requests && !self.first_review && !self.merge_time)
                 || (!self.delivery && !self.insights))
@@ -108,6 +120,41 @@ pub struct Service {
     lock: Arc<Mutex<()>>,
     session: Arc<Mutex<Session>>,
 }
+#[derive(Clone)]
+pub struct Source {
+    pub slug: String,
+    pub role: crate::store::Role,
+    viewer: String,
+}
+
+impl Source {
+    #[cfg(test)]
+    pub(crate) fn fixture(slug: &str, role: crate::store::Role) -> Self {
+        Self {
+            slug: slug.into(),
+            role,
+            viewer: "fixture".into(),
+        }
+    }
+
+    pub async fn authenticate(
+        &self,
+        git: &mut tokio::process::Command,
+    ) -> Result<(), &'static str> {
+        provider::verify(self.role, &self.viewer).await?;
+        provider::profile(self.role, git)?;
+        // Git starts with an empty environment. Pass only the CLI's profile settings.
+        if self.role == crate::store::Role::Manager {
+            for name in ["GH_CONFIG_DIR", "XDG_CONFIG_HOME"] {
+                if let Some(value) = std::env::var_os(name) {
+                    git.env(name, value);
+                }
+            }
+        }
+        Ok(())
+    }
+}
+
 pub enum Action {
     Discover,
     Save(Selection, String),
@@ -149,6 +196,17 @@ impl Service {
             .commit_stream(STREAM, version, c, &Default::default(), &Default::default())
             .await
     }
+    pub async fn sources(&self) -> Outcome<Vec<Source>> {
+        let Some((_, connection)) = self
+            .store
+            .stream_value::<(u64, Connection)>(STREAM, "")
+            .await?
+        else {
+            return Ok(vec![]);
+        };
+        Ok(connection.sources(self.store.role))
+    }
+
     pub async fn read(&self, path: &str) -> Outcome<Value> {
         // A finished background job must not expose its old snapshot as idle.
         let guard = self.lock.try_lock();
@@ -276,6 +334,13 @@ impl Service {
             }
             Action::Save(settings, account) => {
                 settings.validate()?;
+                if (settings.personal || settings.engineering)
+                    && self.store.role != crate::store::Role::Contributor
+                {
+                    return Err(Problem::invalid(
+                        "Personal pull requests require the IC workspace.",
+                    ));
+                }
                 let viewer = session
                     .discovery
                     .as_ref()
@@ -310,5 +375,25 @@ impl Service {
             service.refresh(v, old, changes).await;
         });
         Ok(())
+    }
+}
+
+impl Connection {
+    fn sources(self, role: crate::store::Role) -> Vec<Source> {
+        let Some(selection) = self.selection else {
+            return vec![];
+        };
+        if self.paused || self.viewer.id.is_empty() || selection.validate().is_err() {
+            return vec![];
+        }
+        selection
+            .repos
+            .into_iter()
+            .map(|slug| Source {
+                slug: slug.to_ascii_lowercase(),
+                role,
+                viewer: self.viewer.id.clone(),
+            })
+            .collect()
     }
 }

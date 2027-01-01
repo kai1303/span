@@ -4,6 +4,7 @@ mod ownership;
 mod transitions;
 pub use assessments::Invitations;
 mod cache;
+mod chats;
 pub use cache::Snapshots;
 mod rows;
 mod sync;

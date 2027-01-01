@@ -48,7 +48,7 @@ impl Reads {
         self.read("gmail").await
     }
     #[tool(
-        description = "Read recent Slack mentions",
+        description = "Read selected Slack excerpts from mentions or scoped channel and thread history",
         annotations(read_only_hint = true)
     )]
     async fn slack(&self) -> String {
@@ -60,6 +60,27 @@ impl Reads {
     )]
     async fn github(&self) -> String {
         self.read("github").await
+    }
+    #[tool(
+        description = "Read up to six synced Asana task titles and selected metadata",
+        annotations(read_only_hint = true)
+    )]
+    async fn asana(&self) -> String {
+        self.read("asana").await
+    }
+    #[tool(
+        description = "Read up to six synced ClickUp task titles and selected metadata",
+        annotations(read_only_hint = true)
+    )]
+    async fn clickup(&self) -> String {
+        self.read("clickup").await
+    }
+    #[tool(
+        description = "Read up to six synced Todoist task titles and selected metadata",
+        annotations(read_only_hint = true)
+    )]
+    async fn todoist(&self) -> String {
+        self.read("todoist").await
     }
     #[tool(
         description = "Read assigned Linear issues",
@@ -90,7 +111,7 @@ impl Reads {
         self.read("confluence").await
     }
     #[tool(
-        description = "Read Notion. 6 recently edited shared pages. Selected titles and edit dates only.",
+        description = "Read Notion. 6 recently edited shared pages. Metadata only except for explicitly selected Knowledge excerpts.",
         annotations(read_only_hint = true)
     )]
     async fn notion(&self) -> String {
@@ -123,6 +144,20 @@ impl Reads {
     )]
     async fn grafana(&self) -> String {
         self.read("grafana").await
+    }
+    #[tool(
+        description = "Read Sentry. Up to 6 unresolved issues with project, level and last-seen details.",
+        annotations(read_only_hint = true)
+    )]
+    async fn sentry(&self) -> String {
+        self.read("sentry").await
+    }
+    #[tool(
+        description = "Read Datadog US1. Up to 6 monitors with overall state and monitor links.",
+        annotations(read_only_hint = true)
+    )]
+    async fn datadog(&self) -> String {
+        self.read("datadog").await
     }
     #[tool(
         description = "Read PagerDuty. Up to 6 recent incidents and on-call entries with selected severity and resolution details.",

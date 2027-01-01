@@ -63,7 +63,13 @@ export function automationRoutes(data: Listing): Route[] {
       output,
       schedule,
       rule: r,
-      hint: [c.name, agentNames[c.agent], stateLabels[signal], schedule, output].join(' · '),
+      hint: [
+        c.name,
+        agentNames[c.agent],
+        r.approval ? 'Needs approval' : stateLabels[signal],
+        schedule,
+        output,
+      ].join(' · '),
     }
   })
 }

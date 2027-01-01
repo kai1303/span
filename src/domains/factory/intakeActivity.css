@@ -1,0 +1,33 @@
+.sf-intake-activity {
+  color: var(--activity-secondary);
+  font-size: 13px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+.sf-intake-activity .sf-match {
+  display: flex;
+  gap: 8px;
+  color: var(--activity-text);
+}
+.sf-intake-activity .sf-match svg {
+  flex: none;
+  width: 15px;
+  height: 15px;
+  margin-top: 2px;
+  color: var(--activity-secondary);
+}
+.sf-intake-activity .sf-match-id {
+  margin-right: 4px;
+  color: var(--activity-secondary);
+}
+.sf-intake-activity .sf-match-section {
+  border-top: 1px solid var(--activity-border);
+  padding-top: 6px;
+}
+.sf-session-result > * + * {
+  margin-top: 4px;
+}
+.sf-session-result + .sf-session-result {
+  border-top: 1px solid var(--activity-border);
+  padding-top: 6px;
+}

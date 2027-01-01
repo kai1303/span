@@ -1,9 +1,25 @@
 {
   "domains": {
-    "Organization": ["team", "department", "role", "responsibility"],
-    "Engineering": ["repository", "component", "api", "database", "environment"],
+    "People": ["team", "department", "role", "responsibility"],
+    "Architecture": ["component", "api", "database", "environment"],
     "Knowledge": ["topic", "concept", "question", "definition"],
-    "Communication": ["conversation", "channel", "message", "transcript"]
+    "Communication": ["conversation", "channel", "message", "transcript"],
+    "Infrastructure": [
+      "cluster",
+      "namespace",
+      "workload",
+      "route",
+      "cloud resource",
+      "application",
+      "alert",
+      "runbook",
+      "symptom",
+      "resolution"
+    ],
+    "Product": ["requirement", "feature", "user story", "acceptance criterion"],
+    "Code": ["repository", "pull request", "commit", "branch", "code review", "code change"],
+    "QA": ["test suite", "test case", "test run", "defect", "regression"],
+    "CI/CD": ["pipeline", "build", "artifact", "release", "feature flag"]
   },
   "relationships": [
     {
@@ -190,6 +206,321 @@
       "from": ["decision", "definition", "api"],
       "to": ["decision", "definition", "api"],
       "sameType": true
+    },
+    {
+      "id": "hostsNamespace",
+      "verb": "hosts namespace",
+      "aliases": [],
+      "from": ["cluster"],
+      "to": ["namespace"]
+    },
+    {
+      "id": "routesTo",
+      "verb": "routes to",
+      "aliases": [],
+      "from": ["route"],
+      "to": ["service"]
+    },
+    {
+      "id": "usesCloudResource",
+      "verb": "uses cloud resource",
+      "aliases": [],
+      "from": ["service"],
+      "to": ["cloud resource"]
+    },
+    {
+      "id": "hostsWorkload",
+      "verb": "hosts workload",
+      "aliases": [],
+      "from": ["namespace"],
+      "to": ["workload"]
+    },
+    {
+      "id": "serves",
+      "verb": "serves",
+      "aliases": [],
+      "from": ["workload"],
+      "to": ["service"]
+    },
+    {
+      "id": "reconciles",
+      "verb": "reconciles",
+      "aliases": [],
+      "from": ["application"],
+      "to": ["workload"]
+    },
+    {
+      "id": "warnsAbout",
+      "verb": "warns about",
+      "aliases": [],
+      "from": ["alert"],
+      "to": ["service"]
+    },
+    {
+      "id": "detects",
+      "verb": "detects",
+      "aliases": [],
+      "from": ["alert"],
+      "to": ["symptom"]
+    },
+    {
+      "id": "guidesRecovery",
+      "verb": "guides recovery of",
+      "aliases": [],
+      "from": ["runbook"],
+      "to": ["service"]
+    },
+    {
+      "id": "documentsRunbook",
+      "verb": "documents runbook",
+      "aliases": [],
+      "from": ["document"],
+      "to": ["runbook"]
+    },
+    {
+      "id": "mitigates",
+      "verb": "mitigates",
+      "aliases": [],
+      "from": ["resolution"],
+      "to": ["symptom"]
+    },
+    {
+      "id": "specifies",
+      "verb": "specifies",
+      "aliases": ["describes"],
+      "from": ["document", "project"],
+      "to": ["requirement", "feature", "user story"]
+    },
+    {
+      "id": "satisfies",
+      "verb": "satisfies",
+      "aliases": ["fulfills"],
+      "from": ["feature", "user story"],
+      "to": ["requirement"]
+    },
+    {
+      "id": "describesFeature",
+      "verb": "describes",
+      "aliases": [],
+      "from": ["user story"],
+      "to": ["feature"]
+    },
+    {
+      "id": "hasCriterion",
+      "verb": "has acceptance criterion",
+      "aliases": ["requires acceptance criterion"],
+      "from": ["user story", "requirement", "feature"],
+      "to": ["acceptance criterion"]
+    },
+    {
+      "id": "implements",
+      "verb": "implements",
+      "aliases": ["implements feature"],
+      "from": ["issue", "pull request", "code change", "commit"],
+      "to": ["requirement", "feature", "user story"]
+    },
+    {
+      "id": "trackedBy",
+      "verb": "is tracked by",
+      "aliases": ["is tracked in"],
+      "from": ["requirement", "feature", "user story", "defect", "regression"],
+      "to": ["issue"]
+    },
+    {
+      "id": "addressesTask",
+      "verb": "addresses",
+      "aliases": ["is linked to"],
+      "from": ["pull request", "commit"],
+      "to": ["issue"]
+    },
+    {
+      "id": "belongsToRepo",
+      "verb": "belongs to",
+      "aliases": ["is part of"],
+      "from": ["pull request", "branch", "commit", "pipeline"],
+      "to": ["repository"]
+    },
+    {
+      "id": "targetsBranch",
+      "verb": "targets",
+      "aliases": ["targets branch"],
+      "from": ["pull request"],
+      "to": ["branch"]
+    },
+    {
+      "id": "mergedAs",
+      "verb": "merged as",
+      "aliases": ["was merged as"],
+      "from": ["pull request"],
+      "to": ["commit"]
+    },
+    {
+      "id": "includesCommit",
+      "verb": "contains",
+      "aliases": ["includes"],
+      "from": ["pull request", "branch"],
+      "to": ["commit"]
+    },
+    {
+      "id": "introducesChange",
+      "verb": "introduces",
+      "aliases": ["includes change"],
+      "from": ["commit", "pull request"],
+      "to": ["code change"]
+    },
+    {
+      "id": "changesComponent",
+      "verb": "modifies",
+      "aliases": ["changes"],
+      "from": ["code change", "commit", "pull request"],
+      "to": ["component", "api", "service"]
+    },
+    {
+      "id": "authored",
+      "verb": "authored",
+      "aliases": ["wrote"],
+      "from": ["person"],
+      "to": ["commit", "pull request", "code review"]
+    },
+    {
+      "id": "reviews",
+      "verb": "reviews",
+      "aliases": ["reviewed"],
+      "from": ["code review"],
+      "to": ["pull request"]
+    },
+    {
+      "id": "approvesPull",
+      "verb": "approves",
+      "aliases": ["approved"],
+      "from": ["code review"],
+      "to": ["pull request"]
+    },
+    {
+      "id": "includesTest",
+      "verb": "contains",
+      "aliases": ["includes"],
+      "from": ["test suite"],
+      "to": ["test case"]
+    },
+    {
+      "id": "verifies",
+      "verb": "verifies",
+      "aliases": ["covers", "validates"],
+      "from": ["test case", "test suite"],
+      "to": ["requirement", "acceptance criterion", "feature", "user story"]
+    },
+    {
+      "id": "executesTest",
+      "verb": "executes",
+      "aliases": ["ran"],
+      "from": ["test run"],
+      "to": ["test case", "test suite"]
+    },
+    {
+      "id": "testsBuild",
+      "verb": "tests",
+      "aliases": ["tested"],
+      "from": ["test run"],
+      "to": ["build", "artifact", "commit", "pull request"]
+    },
+    {
+      "id": "passedTest",
+      "verb": "passed",
+      "aliases": [],
+      "from": ["test run"],
+      "to": ["test case", "test suite"]
+    },
+    {
+      "id": "failedTest",
+      "verb": "failed",
+      "aliases": [],
+      "from": ["test run"],
+      "to": ["test case", "test suite"]
+    },
+    {
+      "id": "foundDefect",
+      "verb": "detected",
+      "aliases": ["found"],
+      "from": ["test run"],
+      "to": ["defect", "regression"]
+    },
+    {
+      "id": "introducedBy",
+      "verb": "was introduced by",
+      "aliases": ["is caused by"],
+      "from": ["regression", "defect"],
+      "to": ["commit", "code change", "release", "pull request"]
+    },
+    {
+      "id": "resolvesDefect",
+      "verb": "resolves",
+      "aliases": ["corrects"],
+      "from": ["pull request", "commit", "code change"],
+      "to": ["defect", "regression"]
+    },
+    {
+      "id": "triggersBuild",
+      "verb": "triggers",
+      "aliases": ["triggered", "started"],
+      "from": ["pipeline"],
+      "to": ["build", "test run"]
+    },
+    {
+      "id": "builtFrom",
+      "verb": "was built from",
+      "aliases": ["builds from", "is built from"],
+      "from": ["build"],
+      "to": ["commit", "branch"]
+    },
+    {
+      "id": "producesArtifact",
+      "verb": "produces",
+      "aliases": ["produced"],
+      "from": ["build"],
+      "to": ["artifact"]
+    },
+    {
+      "id": "packagesArtifact",
+      "verb": "packages",
+      "aliases": ["includes artifact", "ships"],
+      "from": ["release"],
+      "to": ["artifact"]
+    },
+    {
+      "id": "includesFeature",
+      "verb": "includes",
+      "aliases": ["ships feature"],
+      "from": ["release"],
+      "to": ["feature"]
+    },
+    {
+      "id": "controlsFeature",
+      "verb": "controls",
+      "aliases": ["gates"],
+      "from": ["feature flag"],
+      "to": ["feature"]
+    },
+    {
+      "id": "rollsOut",
+      "verb": "deploys",
+      "aliases": ["deployed", "rolled out"],
+      "from": ["deployment"],
+      "to": ["release", "artifact", "commit", "pull request"]
+    },
+    {
+      "id": "targetsEnvironment",
+      "verb": "targets",
+      "aliases": ["targets environment"],
+      "from": ["deployment", "release"],
+      "to": ["environment"]
+    },
+    {
+      "id": "releasedTo",
+      "verb": "was released to",
+      "aliases": ["shipped to"],
+      "from": ["release"],
+      "to": ["environment"]
     }
   ]
 }

@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import { composeMessage } from '../src/design-system/corner/agent.ts'
 import { identifier } from '../src/editor/identifier.ts'
-import { agentContext, localReply } from '../src/shell/agentContext.ts'
+import { agentContext, localReply, readingSource } from '../src/shell/agentContext.ts'
 import { pages, readRoute, routeFor } from '../src/shell/navigation.ts'
 import { draftItem, kinds } from '../src/workspace.ts'
 
@@ -12,8 +12,10 @@ const source = (hash, items = []) => {
   return { page, id, item: items.find((row) => row.id === id), items, today: '2026-12-26' }
 }
 
-test('the agent follows every page across all seven domains', () => {
-  assert.equal(new Set(pages.map((p) => p.group)).size, 7)
+test('the agent follows every page across all seven domains and Extensions', () => {
+  const groups = new Set(pages.map((p) => p.group))
+  assert.ok(groups.delete('Extensions'))
+  assert.equal(groups.size, 7)
   for (const page of pages) {
     const href = '#/' + page.key
     const context = agentContext(source(href))
@@ -34,6 +36,17 @@ test('record context supersedes the origin page and links to the full ID for eve
     assert.equal(context.href, href)
   }
   assert.equal(agentContext(source('#/tasks/missing')), undefined)
+})
+
+test('graph questions link to people without attaching their private profile', () => {
+  const person = record('person', 'maya')
+  const graph = source('#/knowledge', [person])
+  const graphNode = { id: person.id, label: 'Maya', page: graph.page }
+  const pinned = readingSource({ ...graph, graphNode })
+  assert.equal(pinned.item, undefined)
+  assert.deepEqual(pinned.view.rows, [])
+  assert.equal(agentContext(pinned).href, '#/team/maya')
+  assert.equal(agentContext({ ...pinned, items: [] }).href, '#/knowledge')
 })
 
 test('a sent message keeps its own record and reply across edits and route changes', () => {

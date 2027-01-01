@@ -1,0 +1,95 @@
+.profile-page {
+  container-type: inline-size;
+  max-width: 600px;
+  margin: 8px auto;
+  display: grid;
+  gap: 24px;
+  overflow-wrap: anywhere;
+}
+.profile-page h2 {
+  font-weight: 600;
+  padding-bottom: 10px;
+}
+.profile-summary,
+.profile-row {
+  border-top: 1px solid var(--stroke);
+  padding-block: 14px;
+  gap: 12px;
+}
+.profile-summary .ds-initials {
+  width: 42px;
+  height: 42px;
+  font-size: 16px;
+}
+.profile-summary strong {
+  font-size: 15px;
+  font-weight: 550;
+}
+.profile-summary small {
+  display: block;
+}
+.profile-row {
+  display: grid;
+  grid-template-columns: 1fr minmax(0, 314px);
+  align-items: center;
+  color: var(--secondary);
+}
+form.profile-row {
+  align-items: baseline;
+}
+.profile-editor {
+  display: grid;
+  gap: 6px;
+}
+.profile-editor [role='alert'] {
+  color: var(--negative);
+}
+.profile-editor .line {
+  margin-top: 4px;
+}
+@container (max-width: 480px) {
+  .profile-row {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 8px;
+  }
+  .profile-page .ds-switcher {
+    width: 100%;
+  }
+}
+.profile-learning {
+  line-height: 1.5;
+  font-size: 13px;
+}
+.profile-learning > small {
+  display: block;
+  border-top: 1px solid var(--stroke);
+  padding: 12px 0;
+}
+.profile-learning strong {
+  font-weight: 520;
+}
+.profile-learning small {
+  color: var(--muted);
+}
+.profile-learning p {
+  margin: 3px 0 10px;
+  color: var(--secondary);
+}
+.profile-learning p:last-child {
+  margin-bottom: 0;
+}
+.learning-accuracy {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(110px, 100%), 1fr));
+  gap: 8px;
+  margin: 8px 0;
+}
+.learning-accuracy dt {
+  color: var(--muted);
+  font-size: 12px;
+}
+.learning-accuracy dd {
+  margin: 0;
+  font-size: 15px;
+  font-variant-numeric: tabular-nums;
+}

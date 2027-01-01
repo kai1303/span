@@ -1,32 +1,25 @@
+import { TwoToneIcon } from '../../design-system/TwoToneIcon'
+import { workspaceGlyphs } from '../../design-system/workspaceGlyphs'
 import { useState } from 'react'
-import {
-  ArrowUpRight,
-  ChevronDown,
-  CircleHelp,
-  Clock3,
-  Copy,
-  RefreshCw,
-  TriangleAlert,
-  UserRoundSearch,
-} from 'lucide-react'
+import { ArrowUpRight, ChevronDown, RefreshCw } from 'lucide-react'
 import { motion } from 'motion/react'
 import { useControlMotion } from '../../design-system/motion'
 import { Button, Collapse, EmptyState, SearchField, Select, Tooltip } from '../../design-system/primitives'
-import type { Claim, Knowledge, KnowledgeChange } from './knowledge'
+import { knowledgeNames, type Claim, type Knowledge, type KnowledgeChange } from './knowledge'
 import { KnowledgeCoverage } from './KnowledgeCoverage'
 import type { Entry } from './knowledgeMap'
 import { checks, type knowledgeQuality } from './qualityChecks'
 import { typeName } from './ontology'
 import { Recommendation } from './Recommendation'
-import { ActionHistory } from './ActionHistory'
+import { ActionHistoryLinks } from './ActionHistory'
 import './knowledge-ontology.css'
 import './knowledge-quality.css'
 
 const checksUI = {
-  Conflicts: { icon: TriangleAlert, label: 'Conflicting evidence' },
-  Duplicates: { icon: Copy, label: 'Possible duplicate' },
-  Ownership: { icon: UserRoundSearch, label: 'Missing owner' },
-  Age: { icon: Clock3, label: 'Older evidence' },
+  Conflicts: { icon: workspaceGlyphs.risks, label: 'Conflicting evidence' },
+  Duplicates: { icon: workspaceGlyphs.documents, label: 'Possible duplicate' },
+  Ownership: { icon: workspaceGlyphs.candidate, label: 'Missing owner' },
+  Age: { icon: workspaceGlyphs.time, label: 'Older evidence' },
 }
 type Props = {
   report: ReturnType<typeof knowledgeQuality>
@@ -41,7 +34,7 @@ type Props = {
   change: (request: KnowledgeChange) => Promise<boolean>
 }
 const describe = (e: Entry) => typeName(e.row?.kind ?? e.type)
-const providers = { slack: 'Slack', googlemeet: 'Google Meet', documents: 'Span' }
+const providers = { ...knowledgeNames, documents: 'Span' }
 export function KnowledgeQuality({
   report,
   inspect,
@@ -107,7 +100,7 @@ export function KnowledgeQuality({
             change={change}
           />
         )}
-        <ActionHistory refresh={refresh} />
+        <ActionHistoryLinks />
         <div className="line ko-tools">
           <Select
             label="Filter findings"
@@ -128,7 +121,7 @@ export function KnowledgeQuality({
         </div>
         {!findings.length && (
           <EmptyState>
-            <CircleHelp />
+            <TwoToneIcon {...workspaceGlyphs.quality} size="auto" />
             {loading
               ? 'Checking knowledge…'
               : !hasEntities && !report.issues.length
@@ -145,7 +138,7 @@ export function KnowledgeQuality({
         )}
         {findings.map((f) => {
           const open = expanded === f.id
-          const { icon: Icon, label } = checksUI[f.check]
+          const { icon, label } = checksUI[f.check]
           return (
             <article key={f.id}>
               <Button
@@ -153,7 +146,7 @@ export function KnowledgeQuality({
                 aria-expanded={open}
                 onClick={() => toggle(open ? undefined : f.id)}
               >
-                <Icon />
+                <TwoToneIcon {...icon} size={16} />
                 <span>{f.title}</span>
                 <small className="end ko-detail">{label}</small>
                 <ChevronDown />

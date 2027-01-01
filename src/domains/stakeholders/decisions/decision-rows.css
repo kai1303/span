@@ -29,10 +29,11 @@
 .dc-row:is(:hover, :focus-visible) {
   background: var(--subtle-hover);
 }
-.dc-row[aria-expanded='true'] {
+.dc-row:has(.dc-identity[aria-expanded='true']) {
   background: var(--subtle-selected);
 }
 .dc-identity {
+  text-align: left;
   display: grid;
   min-width: 0;
   gap: 3px;
@@ -93,7 +94,7 @@
   border-radius: 7px;
   margin-top: 9px;
 }
-.dc-board .dc-row:is(:hover, :focus-visible, [aria-expanded='true']) {
+.dc-board .dc-row:is(:hover, :focus-within, :has(.dc-identity[aria-expanded='true'])) {
   border-color: var(--overlay-edge);
 }
 .dc-board .dc-identity {
@@ -121,7 +122,7 @@
     grid-area: 1/2;
     align-self: start;
   }
-  .dc-list .state {
+  .dc-list .row-status {
     justify-self: end;
   }
   .dc-list {

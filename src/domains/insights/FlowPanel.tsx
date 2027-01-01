@@ -1,3 +1,4 @@
+import { LoadingIndicator } from '../../design-system/primitives'
 import { useState } from 'react'
 import { CircleHelp, Sparkles } from 'lucide-react'
 import { Panel, Button, Popover, Switcher, Anchor } from '../../design-system'
@@ -115,8 +116,8 @@ export function FlowPanel({
             : enabled
               ? 'Synced ' + syncDate(feed.data!.synced)
               : 'Local task history'}
-          {loading ? ' · Loading transitions…' : ''}
         </small>
+        {loading && <LoadingIndicator label="Loading transitions" />}
         <Button className="end" variant="pill" disabled={!any || loading} onClick={() => show(true)}>
           <Sparkles />
           Investigate with AI

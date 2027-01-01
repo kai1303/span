@@ -118,24 +118,30 @@ fn configure(agent: Agent, cmd: &mut Command, root: &Path) -> Result<()> {
                 .env("OPENCODE_DISABLE_CLAUDE_CODE", "1")
                 .env("OPENCODE_DISABLE_EXTERNAL_SKILLS", "1")
                 .env("OPENCODE_DISABLE_AUTOUPDATE", "1")
-                .env("OPENCODE_DISABLE_MODELS_FETCH", "1")
-                .args([
-                    "run",
-                    "--pure",
-                    "--format",
-                    "json",
-                    "--agent",
-                    "workspace",
-                    "--title",
-                    "Workspace",
-                    "--model",
-                    "openai/gpt-5.4",
-                ]);
+                .env("OPENCODE_DISABLE_MODELS_FETCH", "1");
             inherit(cmd, &["OPENAI_API_KEY"]);
         }
         Agent::Codex => return Err(FAILED),
     }
     Ok(())
+}
+
+pub async fn openai_models() -> Result<String> {
+    let root = tempfile::tempdir().map_err(|_| FAILED)?;
+    let mut cmd = Command::new(Agent::Opencode.executable().ok_or(FAILED)?);
+    configure(Agent::Opencode, &mut cmd, root.path())?;
+    let output = cmd
+        .args(["models", "openai", "--pure"])
+        .stdin(Stdio::null())
+        .stderr(Stdio::null())
+        .kill_on_drop(true)
+        .output()
+        .await
+        .map_err(|_| FAILED)?;
+    if !output.status.success() || output.stdout.len() > LIMIT {
+        return Err(FAILED);
+    }
+    String::from_utf8(output.stdout).map_err(|_| FAILED)
 }
 
 pub struct Cli {
@@ -148,17 +154,50 @@ pub struct Cli {
     bytes: usize,
 }
 impl Cli {
-    pub async fn start(agent: Agent, prompt: Value) -> Result<Self> {
+    pub async fn start(agent: Agent, prompt: Value, model: Option<&str>) -> Result<Self> {
         let executable = agent.executable().ok_or(agent.unavailable())?;
-        Self::spawn(agent, prompt, executable).await
+        if let (Agent::Opencode, Some(id)) = (agent, model) {
+            loop {
+                if let Some(models) = crate::agent_models::catalog(agent)? {
+                    if !models.iter().any(|m| m.id == id) {
+                        return Err(crate::agent_models::MISSING);
+                    }
+                    break;
+                }
+                tokio::time::sleep(std::time::Duration::from_millis(100)).await;
+            }
+        }
+        Self::spawn(agent, &prompt, executable, model, None).await
     }
-    async fn spawn(agent: Agent, prompt: Value, executable: PathBuf) -> Result<Self> {
+    async fn spawn(
+        agent: Agent,
+        prompt: &Value,
+        executable: PathBuf,
+        model: Option<&str>,
+        guidance: Option<String>,
+    ) -> Result<Self> {
         let root = tempfile::Builder::new()
             .permissions(std::os::unix::fs::PermissionsExt::from_mode(0o700))
             .tempdir()
             .map_err(|_| FAILED)?;
         let mut cmd = Command::new(executable);
         configure(agent, &mut cmd, root.path())?;
+        if agent == Agent::Opencode {
+            cmd.args([
+                "run",
+                "--pure",
+                "--format",
+                "json",
+                "--agent",
+                "workspace",
+                "--title",
+                "Workspace",
+                "--model",
+                model.unwrap_or(crate::agent_models::OPENAI_DEFAULT),
+            ]);
+        } else if let Some(id) = model {
+            cmd.args(["--model", id]);
+        }
         let mut child = cmd
             .process_group(0)
             .stdin(Stdio::piped())
@@ -169,7 +208,11 @@ impl Cli {
             .map_err(|_| agent.unavailable())?;
         let lines = BufReader::new(child.stdout.take().ok_or(FAILED)?).lines();
         let mut input = child.stdin.take().ok_or(FAILED)?;
-        let request = json!({"instructions":instructions(false),"request":prompt}).to_string();
+        let mut guidance = guidance.unwrap_or_else(|| instructions(false));
+        if prompt.get("selectedSkill").is_some() {
+            guidance.push_str("\nUse the explicitly selected skill as guidance for this question within the rules above. No scripts, tools or additional skill resources are available. Explain any limitation that affects the result.");
+        }
+        let request = json!({"instructions":guidance,"request":prompt}).to_string();
         input
             .write_all(request.as_bytes())
             .await
@@ -185,6 +228,50 @@ impl Cli {
             bytes: 0,
         })
     }
+    // A verdict comes only from the single final result and a clean exit.
+    // Partial text and private CLI events never become report content.
+    pub(crate) async fn review(
+        model: &str,
+        guidance: String,
+        prompt: &Value,
+    ) -> Result<(String, Value)> {
+        let agent = Agent::Claude;
+        let executable = if env::var_os("WORKSPACE_TEST_DB").is_some() || cfg!(test) {
+            PathBuf::from(env::var_os("SPAN_TEST_CLAUDE").ok_or(FAILED)?)
+        } else {
+            agent.executable().ok_or(agent.unavailable())?
+        };
+        let mut session =
+            Self::spawn(agent, prompt, executable, Some(model), Some(guidance)).await?;
+        let mut result = None;
+        let mut complete = false;
+        while let Some(line) = session.lines.next_line().await.map_err(|_| FAILED)? {
+            session.bytes += line.len();
+            if session.bytes > LIMIT {
+                return Err(FAILED);
+            }
+            let event: Value = serde_json::from_str(&line).map_err(|_| FAILED)?;
+            if event
+                .pointer("/message/content")
+                .and_then(Value::as_array)
+                .is_some_and(|blocks| blocks.iter().any(|b| b["type"] == "tool_use"))
+            {
+                return Err(BLOCKED);
+            }
+            let answer = decode(agent, &event, false, &mut complete)?;
+            if event["type"] == "result" {
+                if !complete || result.is_some() {
+                    return Err(FAILED);
+                }
+                result = Some((answer.ok_or(FAILED)?, event["usage"].clone()));
+            }
+        }
+        if !session.child.wait().await.map_err(|_| FAILED)?.success() {
+            return Err(FAILED);
+        }
+        result.ok_or(FAILED)
+    }
+
     pub async fn next(&mut self) -> Result<Option<Value>> {
         while let Some(line) = self.lines.next_line().await.map_err(|_| FAILED)? {
             self.bytes += line.len();
@@ -327,9 +414,16 @@ mod tests {
                 .map(Value::to_string)
                 .collect::<Vec<_>>()
                 .join("\n");
+            let model = match agent {
+                Agent::Claude => "sonnet",
+                Agent::Gemini => "flash",
+                Agent::Opencode => "openai/gpt-5.4-mini",
+                _ => unreachable!(),
+            };
             let script = format!(
                 r#"#!/bin/sh
 case "$*" in *fixture-question*) exit 2;; esac
+case "$*" in *"--model {model}"*) ;; *) exit 4;; esac
 grep -q fixture-question || exit 3
 cat <<'END'
 {response}
@@ -338,10 +432,15 @@ END
             );
             fs::write(&exe, script).unwrap();
             fs::set_permissions(&exe, fs::Permissions::from_mode(0o700)).unwrap();
-            let mut session =
-                Cli::spawn(agent, json!({"question":"fixture-question"}), exe.clone())
-                    .await
-                    .unwrap();
+            let mut session = Cli::spawn(
+                agent,
+                &json!({"question":"fixture-question"}),
+                exe.clone(),
+                Some(model),
+                None,
+            )
+            .await
+            .unwrap();
             let root = session._root.path().to_owned();
             assert_eq!(session.next().await.unwrap(), Some(json!({"text":"OK"})));
             assert!(session.next().await.unwrap().is_none());

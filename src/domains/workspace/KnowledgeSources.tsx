@@ -1,13 +1,15 @@
+import { TwoToneIcon } from '../../design-system/TwoToneIcon'
+import { workspaceGlyphs } from '../../design-system/workspaceGlyphs'
 import { useState } from 'react'
 import { createPortal } from 'react-dom'
-import { ChevronDown, FileText, Sparkles } from 'lucide-react'
+import { ChevronDown, Sparkles } from 'lucide-react'
 import { Button, Checkbox, Field, MultiSelect, Toggle } from '../../design-system/primitives'
 import type { RecordItem } from '../../workspace'
 import { reportable } from '../insights/privacy'
 import { AgentPicker } from './AgentPicker'
 import { defaultAgent } from './agents'
 import { IntegrationLogo } from './IntegrationLogo'
-import type { Knowledge, KnowledgeChange, Selection } from './knowledge'
+import { canWait, knowledgeApps, type Knowledge, type KnowledgeChange, type Selection } from './knowledge'
 
 type Props = {
   items: RecordItem[]
@@ -19,11 +21,25 @@ type Props = {
 }
 
 const providers = {
-  slack: ['Slack mentions', 'Up to 40 recent synced mentions', 'Connect Slack and enable Mentions.'],
+  slack: [
+    'Slack mentions',
+    'Up to 40 recent synced mentions',
+    'Connect Slack with mentions or channel history.',
+  ],
   googlemeet: [
     'Google Meet transcripts',
     'Up to 5 synced meetings',
     'Connect Google Meet and enable transcripts.',
+  ],
+  notion: [
+    'Notion pages',
+    'Up to 6 recently edited shared pages',
+    'Share pages with the integration, enable Page text and Page links, then sync pages with text.',
+  ],
+  confluence: [
+    'Confluence Cloud pages',
+    'Up to 6 current pages',
+    'Connect a space, enable Page text and Page links in Integrations, then sync pages with text.',
   ],
 }
 
@@ -33,7 +49,7 @@ export function KnowledgeSources({ items, state, busy, footer, change, close }: 
   const [draft, setDraft] = useState<Selection>(() => ({
     agent: selection?.agent ?? defaultAgent(),
     sources: available.filter((a) =>
-      selection?.sources.some((s) => s.id === a.id && s.binding === a.binding),
+      selection?.sources.some((s) => s.id === a.id && s.binding === a.binding && s.scope === a.scope),
     ),
     allDocuments: selection?.allDocuments,
     waiting: selection?.waiting,
@@ -41,12 +57,17 @@ export function KnowledgeSources({ items, state, busy, footer, change, close }: 
   }))
   const [schedule, setSchedule] = useState(!selection || !!next)
   const [automatic, setAutomatic] = useState(!selection || !!state.automatic)
-  const waiting = draft.waiting ?? []
+  const waiting = (draft.waiting ?? []).filter(
+    (id) =>
+      canWait(id) &&
+      !available.some((a) => a.id === id && id === 'slack' && a.scope.startsWith('Channel history')),
+  )
   const count = draft.sources.length + waiting.length + (draft.allDocuments ? 1 : draft.documents.length)
   const overLimit = draft.documents.length > 20
   const stale =
-    draft.sources.some((s) => !available.some((a) => a.id === s.id && a.binding === s.binding)) ||
-    draft.documents.some((id) => !docs.some((r) => r.id === id))
+    draft.sources.some(
+      (s) => !available.some((a) => a.id === s.id && a.binding === s.binding && a.scope === s.scope),
+    ) || draft.documents.some((id) => !docs.some((r) => r.id === id))
   async function start() {
     const ready = available.filter((a) => waiting.some((id) => id === a.id))
     const plan = {
@@ -69,22 +90,32 @@ export function KnowledgeSources({ items, state, busy, footer, change, close }: 
       </div>
       <p className="kn-caption">Choose the sources Span can use to update your knowledge graph.</p>
       <div className="kn-sources">
-        {(['slack', 'googlemeet'] as const).map((id) => {
+        {knowledgeApps.map((id) => {
+          const deferred = schedule && canWait(id)
           const source = available.find((s) => s.id === id)
-          const [label, hint, unavailable] = providers[id]
+          const history = id === 'slack' && source?.scope.startsWith('Channel history')
+          const [label, hint, unavailable] = history
+            ? ['Slack channels and threads', source!.scope, '']
+            : providers[id]
           return (
             <Field key={id} className="kn-source">
               <IntegrationLogo id={id} />
               <span className="kn-copy">
                 <strong>{label}</strong>
                 <small>
-                  {source ? hint : schedule ? 'Start after connection. ' + unavailable : unavailable}
+                  {source
+                    ? id === 'confluence'
+                      ? hint + ' · ' + source.scope
+                      : hint
+                    : deferred
+                      ? 'Start after connection. ' + unavailable
+                      : unavailable}
                 </small>
               </span>
               <Checkbox
                 aria-label={label}
-                checked={waiting.includes(id) || draft.sources.some((s) => s.id === id)}
-                disabled={busy || (!source && !schedule)}
+                checked={waiting.some((app) => app === id) || draft.sources.some((s) => s.id === id)}
+                disabled={busy || (!source && !deferred)}
                 onChange={(e) => {
                   const checked = e.target.checked
                   setDraft({
@@ -93,7 +124,10 @@ export function KnowledgeSources({ items, state, busy, footer, change, close }: 
                       checked && source
                         ? [...draft.sources, source]
                         : draft.sources.filter((s) => s.id !== id),
-                    waiting: checked && !source ? [...waiting, id] : waiting.filter((app) => app !== id),
+                    waiting:
+                      checked && !source && schedule && canWait(id)
+                        ? [...waiting, id]
+                        : waiting.filter((app) => app !== id),
                   })
                 }}
               />
@@ -101,7 +135,7 @@ export function KnowledgeSources({ items, state, busy, footer, change, close }: 
           )
         })}
         <div className="kn-source kn-documents">
-          <FileText aria-hidden />
+          <TwoToneIcon {...workspaceGlyphs.documents} size={16} />
           <div className="kn-copy">
             <strong>Span documents</strong>
             <small>

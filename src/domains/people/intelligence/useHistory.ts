@@ -14,7 +14,7 @@ export function useHistory(today: string) {
   const status = example
     ? 'Example GitHub history'
     : !data && !offline
-      ? 'Loading GitHub…'
+      ? undefined
       : offline && !data
         ? 'GitHub sync unavailable'
         : !enabled

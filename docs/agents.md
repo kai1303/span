@@ -8,16 +8,40 @@ Choose a local CLI for chat, scheduled reports or sync suggestions. The CLI can 
 
 ## AI agents
 
-Open **Integrations** and find **AI agents** below the connection map. **All** shows every supported agent. **My integrations** shows agents installed on the API machine. Select an agent to view its setup instructions or check its sign-in. **Test connection** sends a short test prompt without Span records. It can use billable quota. **Make default** stores only an agent ID in this browser. Individual selections in the AI sync dialog and the chat composer are independent. Credentials stay under the CLI’s control. Use the CLI to sign in or out, then refresh. A failed request never falls back to another agent.
+Open **Integrations** and find **AI agents** below the connection map. **All** shows every supported agent. **My integrations** and the chat picker show installed agents with local sign-in credentials for the provider Span uses. If the saved default is unavailable, chat shows the first connected agent without changing the saved preference. Select an agent to view its setup instructions or check its sign-in. **Test connection** sends a short test prompt without Span records. It can use billable quota. **Make default** stores only an agent ID in this browser. Individual selections in the AI sync dialog and the chat composer are independent. The API checks local credentials without returning them to the browser. Only a connection test confirms the provider can answer. Use the CLI to sign in or out, then refresh. A failed request never falls back to another agent.
 
-| Agent ID | Sign-in on the API machine | Model |
+Choose a model beside the agent in the chat composer. Span remembers each choice per agent and workspace in this browser. **Default** restores the behavior below. Changing the chat model leaves automations and sync alone. If a saved model is unavailable, choose another model or Default before sending.
+
+Codex lists visible account models. OpenCode lists OpenAI chat models from its CLI catalog. Claude Code and Gemini CLI offer their built-in model aliases. Your provider determines model access and pricing. Model discovery runs without sending a prompt. `GET /api/v1/workspaces/{space}/agents/{agent}/models` returns 202 while discovery runs, then a list of IDs, labels and default flags. The optional `model` on an answer request selects an ID for that agent.
+
+| Agent ID | Sign-in on the API machine | Default model |
 | --- | --- | --- |
 | `codex` | Run `codex login` with ChatGPT | Account default |
 | `claude` | Run `claude auth login` or provide `ANTHROPIC_API_KEY` to the API | Claude Code default |
 | `gemini` | Run `gemini` and sign in with Google, or set `GEMINI_API_KEY` for the API | Gemini CLI default |
 | `opencode` | Sign in to OpenAI using `opencode auth login` or set `OPENAI_API_KEY` for the API | `openai/gpt-5.4` |
 
-On Apple silicon, npm installs a project-local OpenCode CLI. Run `node_modules/opencode-darwin-arm64/bin/opencode auth login` from the project folder. The API prefers this binary and otherwise uses PATH. Restart the API after changing its environment. The provider you choose can receive private text. Review data access and your provider’s terms before selecting it. `GET /api/v1/workspaces/personal/agents` reports CLI installation and Tools support. It does not run a prompt.
+On Apple silicon, npm installs a project-local OpenCode CLI. Run `node_modules/opencode-darwin-arm64/bin/opencode auth login` from the project folder. The API prefers this binary and otherwise uses PATH. Restart the API after changing its environment. The provider you choose can receive private text. Review data access and your provider’s terms before selecting it. `GET /api/v1/workspaces/personal/agents` reports CLI installation, local connection status and Tools support. Codex and Claude report sign-in through their CLI status commands. Span shares results for 15 seconds and returns `checking: true` while a command runs. Gemini and OpenCode use provider-specific local credentials. No prompt runs during discovery.
+
+## Agent Studio and Workflow Builder
+
+Open **Extensions → Browse extensions** to add [Agent Studio](http://127.0.0.1:5186/?role=em#/agent-studio) and [Workflow Builder](http://127.0.0.1:5186/?role=em#/workflow-builder) to the sidebar. Both are available separately in IC and EM. [Try the example](http://127.0.0.1:5186/?role=ic&example#/agent-studio) to edit synthetic profiles and paused workflows until reload. The example skips provider calls.
+
+In Agent Studio, choose **New agent** or customize a starter. **Save profile** stores the name, provider, instructions, Knowledge excerpt and Memory notes for that agent. Clear an excerpt or notes and save again to remove them. Renaming an agent keeps its data. Workflows only receive the provider and instructions.
+
+In a personal workspace, **Preview request** shows the instructions, sample, notes and reference text that **Test agent** sends to the selected provider. Tests can consume quota. You can enable **Span MCP** for one Codex test to search public workspace records. File tools stay off. Automation runs additionally enforce AI sync's structured output and evidence rules.
+
+**Run history** keeps the last 10 playground requests and results for each agent, including failed and stopped tests. Existing agents save runs automatically, including any draft text sent for that test. New agents keep their runs when you first save the profile. Saved replies are limited to 32,000 characters. **Reuse input** restores just the sample. **Clear history** immediately clears a saved agent's history. Clearing notes or an excerpt alone leaves previous requests intact. Span uses an append-only ClickHouse log, so clearing data removes it from the current view and does not erase previous storage revisions.
+
+**Use in workflow** starts a paused draft. Select connected sources and choose a schedule and output. Applying a profile copies its instructions and provider and clears the draft's source permissions. Later profile changes or deletion leave saved workflows intact. In Workflow Builder, select a workflow on the map or open it from the list. Select a node inside the editor to jump to its settings. Integrations and Workflow Builder share the same workflows, permissions, schedules and history.
+
+An optional **Second pass** checks the first agent’s findings. Choose **Any findings**, **Risk found** or **No findings**. A match runs the selected profile. **Otherwise** keeps the first result or runs a different profile. Only one second agent can run. It receives the same approved source sample and replaces the first result. A failed pass stops the workflow. Changing either agent clears the source selection. Review the sources before enabling the schedule. **View results** and **AI sync → History** show which second profile ran.
+
+Enable **Approve before running** to hold each scheduled run for review. Open **Review run** to inspect the agents, instructions, output and sources. **Approve and run** processes current data once. **Skip** advances the schedule without an agent call. The workflow holds one request at a time, even after a restart. While waiting, it does not accumulate missed runs. Editing or pausing the workflow cancels that request. Meeting triggers check Calendar before asking for approval and process only meetings from that request that still qualify.
+
+Under the automation resource, a waiting rule has an `approval` with an ID and request time. Send `POST /{id}/approvals/{approvalId}` to approve or `DELETE` at the same path to skip. Both require the workspace and sync revisions. Each ID applies to one occurrence. A pending approval blocks manual runs.
+
+The automation listing includes up to 32 profile templates per workspace. Under the same automation resource, `GET /profiles/{id}` returns that profile, its private studio data and the sync version. Use `POST /profiles`, `PUT /profiles/{id}` or `DELETE /profiles/{id}` with the same revision and sync preconditions as workflow writes. Send `{profile, studio}` to save both together. A template-only update preserves the existing studio data.
 
 ## AI automations
 
@@ -46,12 +70,13 @@ Open **Integrations → AI sync** in your personal workspace. Select sources and
 | GitLab | Up to six merge requests from the configured project with the selected states, author and optional descriptions. |
 | Confluence | Up to six current pages from the selected space with edit dates and optional titles and text excerpts. |
 | Jira | Up to six matching active sprint issues, including due dates, description excerpts, status and selected sprint details. |
-| Notion | Up to six recently edited shared pages with selected title and date metadata. Page contents stay in Notion. |
+| Notion | Up to six recently edited shared pages with selected title and date metadata. General AI sync never reads Notion page text, even when imported for Knowledge. |
 | Google Drive | Up to six files from the last import, with selected names and dates. File contents stay in Drive. |
 | Google Meet | Up to six rows from the last five meetings, including any selected transcript excerpts and possible action items. |
 | Google Calendar | Next six upcoming synced events from selected calendars. Titles and times by default. **Include event details for this run** adds a description excerpt and an indication of video or location availability. Private, confidential, cancelled and declined events and events of unknown visibility are excluded. |
 | Grafana | Up to six alerts with selected state and labels. |
 | PagerDuty | Up to six entries, including up to two on-call rows when incidents are present. |
+| Asana, ClickUp and Todoist | Up to six task titles and selected metadata per app from the last sync. A failed refresh blocks AI use until the next successful sync. Descriptions and comments are excluded. |
 | Linear | Up to six recently updated assigned issues with descriptions, state, project, due date and comments. |
 
 Calendar can generate **Preparation** suggestions for interviews, reviews, demos and other meetings that need advance work. Check **Include event details for this run** for agenda-specific suggestions. Span uses the existing Calendar import without extra Google permissions. It omits the guest list, organizer, conference URL and exact location fields. It filters common links, contact information and passcodes from descriptions, but excerpts can still contain sensitive information. The option resets after a run and on retry. If the model returns no finding for a clearly titled interview, Span can suggest a standard interview checklist. The invitation stays linked for review.
@@ -66,26 +91,56 @@ Open **Review** to check each suggestion against its sources. **Edit** lets you 
 
 Open **Knowledge → Review → Choose sources** in the personal workspace. Choose an installed agent and the sources you can share. Extraction is off until you start it. The agent may send excerpts to its provider and each run can consume quota.
 
-- **Slack mentions** uses up to 40 recent synced mentions with text. Enable Mentions in Slack setup. Thread links are optional.
+- **Slack channels and threads** uses [personal Slack history](integrations.md#personal-slack-history). Select the channels or threads in Integrations first, then explicitly select this source here. A schedule waiting for mentions cannot enroll channel history. When history is enabled, Knowledge only sees the selected conversations.
+- **Slack mentions** is available when channel history is off. Enable Mentions in Slack setup to read up to 40 recent mentions. Thread links are optional.
 - **Google Meet transcripts** uses available transcript text from up to five synced meetings. Enable transcripts in Google Meet setup. Action items alone do not qualify.
+- **Notion pages** and **Confluence Cloud pages** use [synced page evidence](integrations.md#page-evidence-for-knowledge), up to six recently edited shared Notion pages or six current pages from your selected Confluence space. Enable **Page text** and **Page links** in each integration first. Only nonempty text with a safe provider page link qualifies. Select each source here explicitly: neither waiting for a connection nor selecting all Span documents includes these imports.
 - **Span documents** reads the saved text of up to 20 individually selected documents or all eligible documents, including future ones, when explicitly selected. Private records and their descendants are excluded.
 
-With a schedule, you can select Slack and Meet before connecting them. Span starts reading each source on the next scheduled run after it becomes available. It binds the selected account and settings at that point. A subsequent change of account or settings requires a new selection. An empty workspace can wait for documents without making model calls.
+With a schedule, you can select Slack mentions and Meet before connecting them. Span starts reading each source on the next scheduled run after it becomes available. It binds the selected account and settings at that point. A subsequent change of account or settings requires a new selection. An empty workspace can wait for documents without making model calls.
 
 On first setup, **Automatically accept corroborated links** and **Repeat every 4 hours** start checked. Choose **Extract and schedule** to begin. While catching up, automation checks for the next batch after a minute. Turn off the repeat setting for **Extract now**. In **Ontology**, choose **Enable automation** to resume with an existing selection. Keep the local API and ClickHouse running or install [background checks on macOS](#background-checks-on-macos). **Pause schedule** stops future extraction runs. Extraction errors pause the schedule. Running again replaces the source selection and schedule. Changing agents clears the draft selection.
 
-**Knowledge → Ontology** lists 34 built-in entity types and 37 relationships. The agent can add these four domains directly to the graph without creating workspace records.
+The EM workspace uses twelve graph domains. Knowledge arranges populated sectors clockwise in the order below. The example workspace connects the capture worker to its queue, cache, container, pod and network. You can also follow the service to its availability objective and error budget.
 
-| Domain | Entity types | Example |
-| --- | --- | --- |
-| Organization | Team, Department, Role, Responsibility | Platform Team is part of Engineering |
-| Engineering | Repository, Component, API, Database, Environment | Platform Team maintains Billing Repo |
-| Knowledge | Topic, Concept, Question, Definition | Latency definition defines Latency |
-| Communication | Conversation, Channel, Message, Transcript | Launch transcript is a transcript of Launch review |
+| EM domain | Entity types |
+| --- | --- |
+| Strategy | Objective, Initiative, Budget, Metric |
+| Product | Requirement, Feature, User story, Acceptance criterion |
+| Delivery | Project, Task, Document, Link, Risk or dependency, Commitment, Decision |
+| Architecture | Service, Component, API, Database, Microservice, Queue, Cache, Data flow, External dependency |
+| Code | Repository, Pull request, Commit, Branch, Code review, Code change |
+| QA | Test suite, Test case, Test run, Defect, Regression |
+| CI/CD | Pipeline, Build, Artifact, Release, Feature flag, Deployment |
+| Infrastructure | Environment, Cluster, Namespace, Workload, Route, Cloud resource, Application, Pod, Node, Container, VPC, Load balancer, DNS |
+| Operations | Incident, Alert, Runbook, Symptom, Resolution, SLO, SLA, Error budget, Root cause, Postmortem, On-call rotation |
+| People | Team member, Stakeholder, Position, Candidate, Growth note, Delegation, Team check-in, Team, Department, Role, Responsibility |
+| Communication | Meeting, Conversation, Channel, Message, Transcript |
+| Knowledge | Report, Topic, Concept, Question, Definition |
+
+**Knowledge → Ontology** lists 86 built-in EM entity types and 114 relationships, plus observed types such as Factory sessions and certified additions. Choose an example to inspect it in Explorer, then choose **Show on graph**. Approved messages and concepts have their own positions. Their supporting quotes remain available in details.
+
+All 23 workspace record kinds have a sector and branch. Knowledge shows private records with numbered labels such as **Private candidate · 1**. Search these labels by type in Graph or Explorer. Choose **Open record** to see the original. Numbering can change when records are added or removed. Only the local Knowledge view adds these nodes and their saved links. Hiring contributes only IDs for candidates, positions and linked team members, and only in the EM workspace. Private nodes stay out of Home, the search service and the agent graph.
+
+Selected Slack messages, Meet transcripts, imported pages and Span documents can supply explicit assertions such as “Capture worker publishes to Capture events” or “Ledger review identifies disk exhaustion”. Named resources come from the source text. An alert alone cannot establish a root cause. The EM agent also retrieves [live infrastructure relationships](operations.md#automatic-discovery-in-the-em-graph) from the selected scope. Graph steps identify the provider. Temporary observations expire independently of approved text evidence.
+
+The IC workspace keeps its original order, 69 built-in entity types and 82 relationships. Services and deployments remain in Operations, meetings in People, environments in Architecture and operational resources in Infrastructure.
+
+Existing EM schedules revisit selected excerpts once after this vocabulary upgrade. Review decisions stay in place. Use full repository references and commit hashes in source material. Unqualified pull request numbers, short commit IDs and generic branch names such as `main` require review even if repeated by different apps.
+
+### Follow a requirement to production
+
+In the example workspace, search Knowledge for **Trace payment captures**, right-click the requirement and choose **Ask agent**. Try “Did Trace payment captures ship to production? Which tests ran?” The example includes simulated build, test and release evidence. In a personal workspace those facts need explicit evidence from selected Slack messages, meeting transcripts or Span documents. The optional IC GitHub check details appear in task and PR views. They do not create build or test assertions in the graph.
+
+With GitHub Flow enabled for Insights, the IC and EM Knowledge graphs also use selected repositories’ pull requests that match a task label such as `acme/shop#47`, a known pull request in approved evidence, or a successful deployment. Span checks the service repository, revision and merge time. An abbreviated SHA must contain at least seven hexadecimal characters and match a single merge in that repository. Failed, future, canceled and rolled-back deployment records do not create automatic rollout links. Review activity alone does not count as approval. Disabling Flow removes the derived links on refresh. Approved quotes remain subject to the normal source and review rules.
+
+Lifecycle questions can follow up to 24 connected links within the agent context budget. Shared repositories, environments, branches, pipelines and test definitions cannot connect unrelated changes through a lifecycle lookup. Use **Trace** for a specific path. An environment target or a recorded merge alone cannot establish production delivery.
 
 Each run checks up to 12 excerpts of up to 1,400 characters. New and changed sources take priority. Longer texts continue across overlapping excerpts and runs. Automatic extraction uses available batch capacity to revisit earlier excerpts for [knowledge gaps](#automatic-enrichment-and-confidence). The agent can propose up to 24 links per run. Span checks the quoted text, both endpoints and the direction of each built-in relationship. Unfamiliar relationships go to **Ontology → Discovery**.
 
 For example, if a Slack mention and a Meet transcript both say “Platform Team maintains Billing Repo”, Span can accept the link automatically. Two messages from Slack alone leave it in **Review**. If a source changes and only one app still supports the link, Span withdraws the automatic approval. Check the original wording before choosing **Approve link** or **Dismiss**. Accepted claims can also link to the source message or transcript and, when available, the Slack thread and channel. Sharing a source alone does not establish a relationship between two entities.
+
+Manual and scheduled page extraction read the selected ClickHouse snapshots through the same local read-only MCP tools. Span checks the provider, account, settings, scope and page revision again after extraction. A change of connection or settings requires re-selection. Check the provider, page title (or placeholder if disabled), link and exact quote in Review. Only current approved links appear in the graph and Explorer. Dismissing a finding suppresses it for that revision. Editing or removing a page, disabling text or links, a sync error, pausing or disconnecting the source withdraws its evidence on the next freshness check.
 
 For example, “Payment migration depends on Ledger” can connect two uniquely titled records. Approval binds matching record IDs once. Ambiguous or missing matches leave quoted evidence only. Saved owners and objectives take precedence. No workspace record is edited. Use **View approved → Remove link** to withdraw evidence. Changes to saved documents, removal from an import or loss of source access exclude stale evidence on the next read. The current review list holds up to 300 proposals and approvals. Earlier versions of the sync ledger, including short quotes and references, remain in ClickHouse.
 
@@ -93,7 +148,7 @@ For example, “Payment migration depends on Ledger” can connect two uniquely 
 
 Open **Knowledge → Quality → Knowledge gaps**. The list covers missing owners on active projects, services and commitments, missing maintainers on APIs, components, repositories and databases, unlinked project and service dependencies, projects without a recorded decision, and decisions without rationale, a linked source or decision evidence. A missing link is a question to investigate. A service may genuinely have no dependencies. **Single source app** identifies claims with support from only one app, even when that app contains several matching excerpts.
 
-With **Automatically accept corroborated links** and **Repeat every 4 hours** enabled, Span checks these gaps during scheduled extraction. **Check now** runs the same selection immediately and restarts the four-hour interval. The existing personal source selection and account bindings still apply. Span searches the selected document text and synced Slack mentions and Google Meet transcripts locally. It looks for the subject of a gap, or both endpoints of a single-app claim in another app. The agent receives matching excerpts with category hints. It must return exact quotes. Unresolved names and unsupported links stay in review, and dismissals persist for that source revision.
+With **Automatically accept corroborated links** and **Repeat every 4 hours** enabled, Span checks these gaps during scheduled extraction. **Check now** runs the same selection immediately and restarts the four-hour interval. The existing personal source selection and account bindings still apply. Span searches the selected document text and selected Slack messages and Google Meet transcripts locally. It looks for the subject of a gap, or both endpoints of a single-app claim in another app. The agent receives matching excerpts with category hints. It must return exact quotes. Unresolved names and unsupported links stay in review, and dismissals persist for that source revision.
 
 Span tracks hashes of checked questions and windows in the knowledge ledger, up to 64 per revision. During targeted rechecks it selects at most one matching window per source revision in a run. It skips unchanged questions it has checked and makes no model call when there are no inputs. This uses the same agent and quota as extraction. **Pause schedule** stops scheduled enrichment.
 
@@ -179,6 +234,8 @@ Ask the agent with Home or Daily briefing attached. Use one explicit change and 
 
 ### Impact and root cause analysis
 
+On a service or incident, attach page context and choose **Investigate infrastructure** without files. Span handles this shortcut locally. It shows the dependency chain, observations, potentially affected services, owners and matching recovery guidance. The shortcut makes no external model call. Other agent prompts use the usual attached context rules. The agent also shows affected routes, source-specific checks and mapped AWS health. See [Infrastructure investigation](operations.md#investigate-with-logs-traces-routing-and-aws) for source setup and limits.
+
 Expand a risk or commitment in **Daily briefing**. Span traces upstream contributors and lists potentially affected work, owners and dates. Choose **Show paths** to see the links. For example, a provider delay can expose a project and its commitments. Those commitments still need verification. Only an incident’s explicit link to a deployment for the same service and environment at or before the incident supports a recorded deployment cause. A nearby release alone is insufficient.
 
 Span checks open dependencies, project health, missed targets, active production incidents and conflicting upstream dates. It follows saved project, objective, task, commitment and service links along with current approved blocker and dependency claims. Certified API exposure and call relationships can connect services through a named API. A shared mention or owner creates no dependency. The analysis uses visible records, retains one shortest path per endpoint, flags circular dependencies and stops after eight steps or 160 nodes per direction.
@@ -222,7 +279,7 @@ Run `npm run outcomes:install` from this checkout after setting up the full app.
 
 The worker checks the personal EM and IC workspaces separately and skips examples. With the API open, the existing schedulers handle imports and extraction. When the API is closed, the worker continues an enabled knowledge schedule before checking outcomes.
 
-- Only Slack mentions and Google Meet transcripts selected in that schedule can refresh. Imports run when due. Waiting sources bind to the first eligible account and settings. The worker skips paused connections and never follows a changed account automatically.
+- Only Slack, Google Meet, Notion and Confluence Cloud imports selected in that schedule can refresh. Imports run when due. Waiting sources bind to the first eligible account and settings. The worker skips paused connections and never follows a changed account automatically.
 - The selected agent runs on the existing extraction schedule, normally every four hours. It reads eligible saved Span documents and selected imports through the same read-only tools as the API. Extraction can use model quota and share excerpts with the configured provider. If a batch has more work, the next background check can continue it.
 - A failed import leaves the previous snapshot in place. Span still checks saved work and marks affected evidence unavailable. Check **Integrations** for connection errors and **Knowledge → Review** for extraction errors. Other AI automations and integrations still require the API.
 
@@ -244,7 +301,29 @@ On either EM journey board, choose **Scan status** to check both Onboarding and 
 
 Span lists overdue plans first, then blocked plans, then plans due today. Each plan counts once under its most urgent finding. Onboarding deadlines use the start date and task offsets. Offboarding uses the last working day. Missing start dates, access setup prerequisites, outstanding requests, verification and removal reviews can block progress. An unverified removal means evidence is missing in Span. The scan does not query live memberships. Active departures take precedence over paused onboarding, and completed plans are excluded.
 
-Set up an [AI agent](#ai-agents) on the API host. Choose the agent beside the chat controls before sending a message. Open Agent in the bottom right or press Cmd+J or Ctrl+J. Ask a question, for example “Which project does this task belong to?” or “Why is this project off track?” Use Stop to cancel generation. Minimizing keeps the current draft and conversation. Reloading clears the chat history.
+Set up an [AI agent](#ai-agents) on the API host. Choose the agent beside the chat controls before sending a message. Open Agent in the bottom right or press Cmd+J or Ctrl+J. Ask a question, for example “Which project does this task belong to?” or “Why is this project off track?” Use Stop to cancel generation. Minimizing keeps the current draft and conversation. Refreshing restores the selected conversation, its panel size or minimized state, and the page context toggle. **Chat history** opens earlier conversations or starts a new one. Closing a chat leaves its history available. To remove an open conversation, choose **Chat history → Remove current chat** and confirm.
+
+If a reply arrives while the chat is minimized, another conversation is open or the tab is hidden, **Chat history** shows a blue dot and a bolder title. The Agent button shows a dot for one new reply and a count for multiple unread conversations. A failed reply shows an alert. Unread status survives refreshes and API restarts. Opening the conversation in a visible tab marks it read. Opening the history menu alone leaves it unread.
+
+Span stores sent questions, reply text, supported charts, diagrams and page references in local ClickHouse. Each role and example workspace has its own history. The current tab keeps the selected chat, display preferences and a separate text draft for each conversation, including mentions and quotes. On reload, an unfinished question appears as interrupted. Span never resends it automatically. Unsent drafts, original attachments, file session contents, tool activity, and pending action approvals stay out of saved history. Local interactive reports reopen as text summaries.
+
+While the Agent is answering, use **Enter** or **Queue message** to send a follow-up when it finishes. The queue keeps the agent and page you chose. Use the pencil to edit an entry and the × to cancel it. Stop and failed replies pause the queue. Choose **Resume queue** to continue. Switching chats or minimizing keeps the queue in memory. Reloading clears the queue and file attachments.
+
+Select text in a tech blog or an Agent reply and choose **Quote in chat** to attach up to 4,000 characters. You can remove the quote before sending. Sent messages are read-only. Send a follow-up to make a correction.
+
+Use **Cmd+V** or **Ctrl+V** to paste a screenshot. Click a thumbnail to preview it. Codex accepts up to four screenshots per message. Large images are resized locally. Sending a screenshot alone does not enable file tools. Image bytes are excluded from saved chat history and subsequent questions.
+
+Choose **+ → Agent skills** in a personal workspace. Search the selected agent’s installed skills by name or description. Select one to use it for this message. Click its name to change it or × to remove it. Review the question and context before sending. The selected agent can share skill instructions with its model provider. A skill grants no new permissions.
+
+Codex uses its native skill catalog and accepts enabled user and system skills. The picker caches Codex metadata for 30 seconds. Each send checks the live catalog again. Claude Code, Gemini CLI and OpenCode receive the selected `SKILL.md` instructions through standard input in a read-only session. These adapters skip scripts and supporting files. Span looks in each agent’s personal skills folder and includes shared `~/.agents/skills` for Gemini and OpenCode. Portable skills need a regular `SKILL.md` file up to 64 KiB with a YAML name and description inside a direct child folder. Span skips hidden folders, linked files and skills marked `user-invocable: false`.
+
+Drafts and saved questions keep the skill name, agent and identifier. The catalog endpoint `GET /api/v1/workspaces/{space}/agents/{agent}/skills` returns metadata. Send the selected `agent`, `id` and `name` as the optional `skill` object on an answer request. Switching agents requires choosing a matching skill or removing the selection. A new message starts without a skill.
+
+Choose **+ → Add context** to compare up to four documents, tasks or subscribed IC articles. Search by name, publisher or task ID. Each selection stays attached to that draft when you navigate. Turning off page context leaves these selections in place. Each source sends a link, title and up to 3,000 characters of evidence. History saves the links and titles.
+
+Use **Expand composer** for longer questions. Prompts can include up to 12,000 characters including Markdown. Paste a code sample or choose **+ → Code block**. Inside code, Enter adds a line, Tab indents and Shift+Tab outdents. Press Cmd+Enter or Ctrl+Enter to send from inside a block. Press Escape to collapse an expanded composer.
+
+Choose **Dictate** to review how your browser handles audio before starting. Your browser may use an external speech service. Stop dictation to put recognized text at the caret, then review and send it yourself. Cancel discards the recording in progress. When browser speech recognition is unavailable, use keyboard dictation.
 
 The context label follows the page, tab or open record. A ticket preview takes priority over the page behind it. For example, filter **My tasks** and ask “Which of these are overdue?” Open a ticket and ask “What does this depend on?” Close the preview to return to the filtered list.
 
@@ -256,13 +335,35 @@ Type `@` and search by name, identifier or type. Select up to four records. For 
 
 Span takes a snapshot when you send a message. Supported views include the current layout, filters (including list search text), matching record count and selected rows. Linked records are separate from matching rows. The snapshot can include current edits and up to 24 relevant records. In long documents, the excerpt starts near the first visible paragraph when Span can locate it in the document. Calendar context uses local records and excludes external event details.
 
-The agent receives up to three recent turns from the same agent and view. Changing a list filter or switching records starts a new context within the chat. Removing context excludes page facts and conversation history. File requests can still use the chat’s text copies.
+In the IC **Tech blogs** reader, the attachment shows the open article’s publisher and title. When you send a question with that attachment, the selected agent receives the source URL, current section and article text, including code. For a long article, Span sends the opening, an outline, a passage near your reading position, the ending and additional passages selected using your question. These excerpts are marked partial. Images and the rest of the feed stay out of the snapshot. Choose **Remove context** before sending to leave the article out.
+
+In a new chat with an article attached, choose **Visualize architecture** to map the system, **Explain with a diagram** to walk through the current section, or **Compare trade-offs** to compare benefits, costs and risks. The comparison asks for a chart when the article supplies comparable measurements. Each suggestion fills in an editable question. Press **Send** when ready.
+
+For architecture questions about long articles, Span prioritizes figure captions and descriptions of data flow. Select a rendered diagram to expand it. Zoom with **+** and **−**, drag or scroll to pan, and press **0** to fit the diagram to the window. **Escape** returns to the chat.
+
+The agent receives up to three recent turns from the same agent, view and selected sources. Changing a list filter or switching records or articles starts a new context within the chat. Removing context excludes page facts and conversation history. File requests can still use the chat’s text copies.
 
 Ask your question directly. Span chooses the available tools for each message. Recent items, related items and link tracing run locally.
 
 On an open work record, choose **Trace links** in a new chat and send it. Span shows up to eight connected records locally. For example, open **Review API proposal** in the example workspace. The task belongs to **Payment migration**, which supports **Reduce checkout failures**. Try asking “Which objective does this task support, and who owns the project?” to get an answer from the selected agent with links to the evidence.
 
+### Investigate an issue
+
+Open a task and choose **Investigate with AI** below its description or use the same action in the preview toolbar. Span opens an editable draft with the issue attached. Add symptoms, reproduction steps or an @mention of a service or incident, then choose **Send message**. The original issue must still be attached. An existing chat draft stays intact. You can also type “Investigate this issue” with a task attached.
+
+Span follows directed blockers and sources through up to three steps, checks approved evidence and traces linked pull requests, tests and deployments. It compares up to three completed tasks or resolved incidents with similar titles. Title matches and @mentions are leads only. For up to two linked or mentioned services, the investigation engine checks recorded incidents, upstream dependencies, potential impact and matching runbooks. EM investigations can include recent monitoring signals from a single matching scope. Historical incidents exclude current signals. Missing evidence leaves the cause open.
+
+The selected agent receives a fresh snapshot without prior chat conclusions. With Span MCP, Codex has five read-only lookups, including failed attempts. It can search public workspace records and approved knowledge, then follow record IDs returned by that search or by related records. The chat shows progress while the agent gathers evidence.
+
+The report asks for findings, ranked hypotheses, next checks, proposed fixes and regression tests. Span adds the observed service and provider for each signal and shows the graph paths behind the investigation. It checks citation titles and destinations against the snapshot, attached sources and successful lookups. A matching link identifies the source. You still need to check whether it supports the claim. If the agent times out or exceeds the call limit, the chat can show a partial report with available evidence.
+
+Choose **Reinvestigate** with the same issue attached and an empty composer to send the question again using current evidence. For a request with files, skills, quoted text or attached sources, prepare a new draft. Reports stay in chat. Investigation does not edit issues, run code, start Factory or monitor future changes.
+
+Run `node tests/issue-investigation-browser.mjs` after building to check both roles with example records and simulated agent responses.
+
 ### Graph RAG
+
+The ring usually shows up to 180 nodes. It prioritizes selected connections and reserves room for a representative of each populated type before filling remaining slots with connected pairs. Search covers all twelve domains beyond the ring limit. Explorer shows 100 results per page and opens the selected node in view. See [Testing large knowledge graphs](knowledge-scale.md) for the read-only preview and measurements.
 
 With page context attached, the agent uses graph retrieval automatically. Ask “Which teams depend on Billing API?” Span looks for an exact name or known alias, follows callers and dependencies downstream and looks for their owners or maintainers. “What does Billing API call?” goes upstream. A potential dependency is not proof of an outage.
 
@@ -270,7 +371,7 @@ On **Knowledge**, try “Which team handles the retry storm?” Span can start w
 
 For “What are the recurring themes across our workspace?”, Span samples across connected groups of matching facts. An overview is a sample, so ask about a named entity for more detail. A selected path or evidence quote takes priority. The agent can cite up to five supporting excerpts and their original links. It reloads approved evidence for each attached question. Text matching runs locally on approved evidence and entity names, without a separate embedding service or an additional model call.
 
-Span builds its knowledge graph in memory when you send. It follows saved links and approved links with resolved record IDs up to three steps in either direction and preserves the direction of each fact. Links include ownership, participants, projects, objectives, sources, dependencies, services, deployments, incident causes and fixes. Editing a link changes the next snapshot. Span does not infer links from similar names or save a second copy of the graph.
+Span checks fresh evidence each time you send. Each Agent session reuses an in-memory graph while the sources are unchanged. Ordinary record edits update the affected entries and connections. Changes to approved evidence, development links or monitoring trigger a fresh build. It follows saved links and approved links with resolved record IDs up to three steps in either direction and preserves the direction of each fact. Links include ownership, participants, projects, objectives, sources, dependencies, services, deployments, incident causes and fixes. Editing a link changes the next snapshot. Span does not infer links from similar names or save a second copy of the graph.
 
 The question, attached view and mentions guide which paths fit within the same 24-record limit. Additional records reached through the graph share only their title, type, identifier, workspace link and applicable status or operational metadata. Graph traversal skips private 1:1s, growth notes, hiring, delegation, team check-ins, reports and records sourced from them. Ordinary context expansion stops at a linked person. An explicit path can include people as intermediate steps. Insights and specific member tabs keep their existing scope. An omitted connection may be outside the selected paths.
 
@@ -284,7 +385,17 @@ Attach a UTF-8 text file with **+ → Attach files** or drag it into the panel. 
 
 File tools send your question, selected context and text copies to the local API. Codex can send file contents and command results to OpenAI. Use up to 20 text files, each up to 32,000 bytes. Hidden paths, links, special files and binary data are unsupported. There is no network access for commands, connected MCP, elevated access or direct editing of Span records. The API uses an ephemeral folder and validates output independently. It saves added and modified text files in a new folder under `~/Library/Application Support/Workspace-EM/Agent Files/{space}` on macOS. Saved copies remain after reload. Deleting a file in chat removes it from subsequent turns. Your originals and previous exports stay intact.
 
-`POST /api/v1/workspaces/{space}/answers` accepts a question, optional `agent` (defaults to `codex`), optional context and optional history. Including `toolFiles` (an array of relative path and content pairs, empty for a new folder) explicitly selects Tools. Each request uses a fresh CLI process and passes the prompt through standard input. The response is newline-delimited JSON with status, optional commentary, tool updates keyed by id, toolDelta output, final text, optional verified outputs and a final done or error event. Set `spanMcp: true` to enable the private Span MCP client for one Codex message. The API rejects requests that combine MCP with `toolFiles`. Chat requests leave the workspace revision unchanged.
+`GET /api/v1/workspaces/{space}/agent-chats` lists chat titles and any unread status. Append `/{chatId}` to read a conversation or remove it with `DELETE`. `PUT /api/v1/workspaces/{space}/agent-chats/{chatId}/turns/{turnId}` saves a question and later its answer. Set `unread` to `true` when saving an unseen final reply. To acknowledge the displayed reply, send `PUT /api/v1/workspaces/{space}/agent-chats/{chatId}/read` with `{"turn":"<turnId>"}` using the returned `unreadTurn`. Acknowledging an older turn leaves any newer unread reply intact. Writes require the workspace ETag in `If-Match`. Chat writes leave the record revision unchanged.
+
+`POST /api/v1/workspaces/{space}/answers` accepts a question, optional `agent` (defaults to `codex`), optional context, history, `sources` and `quote`. Codex also accepts `images` as inline PNG or JPEG data URLs. Including `toolFiles` (an array of relative path and content pairs, empty for a new folder) explicitly selects Tools. Each request uses a fresh CLI process and passes the prompt through standard input. The response is newline-delimited JSON with status, optional commentary, tool updates keyed by id, toolDelta output, final text, optional verified outputs and a final done or error event. Set `spanMcp: true` to enable the private Span MCP client for one Codex message. The API rejects requests that combine MCP with `toolFiles`. Chat requests leave the workspace revision unchanged.
+
+If Codex ends a read-only chat attempt with a confirmed HTTP 429 before answering, Span keeps the question in the same ephemeral session. The chat shows a countdown and retry number. **Stop response** cancels the wait. Keep the tab open until the answer arrives.
+
+With Tools and Span MCP off, Span waits 8, 60 and 90 seconds before up to three retries. These waits release the active answer slot and pause the 90-second active budget. A graph retry gets up to 25 seconds to begin answering within that budget. Up to four sessions can wait at once. The stream reports `status` of `retrying` with `retryAfterSeconds`, `attempt` and `limit`.
+
+Span MCP retains its 8, 18 and 34 second waits within the original deadline and stops retrying once a tool is called. Span never automatically replays a partial reply, a file session or a coding task. Sign-in errors, exhausted account quotas and a full local queue require separate attention.
+
+For an EM rehearsal, open [example Knowledge with quick answers](http://127.0.0.1:5186/?example&role=em&quickGraph=1#/knowledge). Select Codex, attach the page and ask “Did Trace payment captures reach production?” Span can answer supported factual questions from the current example graph. **Span graph** identifies these local replies. They use the relationships retrieved for this turn and require no model call. Analysis, unsupported requests and missing evidence go to Codex. Start a question with `Codex:` to request a live reply, or use `quickGraph=0` to turn off local answers for the tab. The company demo enables quick answers by default. Personal workspaces keep their normal provider.
 
 ## Span MCP
 
@@ -297,16 +408,45 @@ The same Rust MCP server supports two connections. Chat uses a private in-proces
 | `span_draft_task` | Review in chat | Unavailable |
 | `span_draft_task_update` | Review changes in chat | Unavailable |
 | `span_draft_record_update` | Review changes in chat | Unavailable |
+| `factory_discover_context`, `factory_get_session` | Factory context only | Unavailable |
+| `factory_generate_spec`, `factory_revise_spec`, `factory_start_coding` | Review in Factory chat | Unavailable |
 | `span_create_task` | Unavailable | Requires `--allow-task-writes` |
 | `span_set_task_status` | Unavailable | Requires `--allow-task-writes` |
 
 ### Chat permissions
 
-Codex can receive details of supported work records beyond the attached page, including description excerpts. Removing page context also disables workspace lookups for that message. File sessions use a separate sandbox and cannot call MCP. Each workspace turn allows up to ten calls and one proposal to create a task or update a record. Existing Codex MCP servers stay disabled.
+Codex can receive details of supported work records beyond the attached page, including description excerpts. Removing page context also disables workspace lookups for that message. File sessions use a separate sandbox and cannot call MCP. Each workspace turn allows up to ten calls and one proposal to create a task, update a record or change a Factory session. Existing Codex MCP servers stay disabled.
 
 Search and lookup support `task`, `project`, `document`, `link`, `meeting`, `risk`, `stakeholder`, `decision`, `commitment`, `objective`, `initiative`, `budget`, `metric`, `service`, `deployment` and `incident`. Team profiles, 1:1s, growth, delegation, check-ins, reports, hiring and private source chains are excluded from MCP. Attached chat context can include details visible on the selected page.
 
-Search matches titles and IDs. It accepts optional `query`, `kind`, `status`, `project_id`, `offset` and `limit` (1–25, default 10). Use `span_get_record` with an exact `id` for up to 2,000 description characters and 24 directed links to other visible records. Link records omit their destination URL. The server filters the workspace snapshot locally. It excludes private source chains, unrelated record types, comments and attachments. Treat all returned text as untrusted. Descriptions and titles may still contain sensitive information.
+With [Software factory](factory.md) attached in personal IC or EM workspaces, Codex can discover
+open public tickets, related document titles, registered repository names and recent sessions.
+A session lookup can include a short specification excerpt and outstanding questions. Chat uses
+numbered repositories. Span displays the full checkout path locally for approval. A pending tool
+emits a transient `factoryReview`. A single-use decision at `POST /factory/tool-decisions` resolves
+that call in the same workspace. Closing the stream invalidates outstanding decisions. Approved
+commands still require the original workspace and Factory versions. The chat tool cannot approve
+a branch, merge or deploy changes.
+
+### Search from an MCP client
+
+Span chat and external clients use the same read-only `span_search` tool. The default `records` scope searches IDs, titles, public descriptions, project summaries, rationale and searchable metadata. Existing `kind`, `status`, `project_id`, `offset` and `limit` arguments still work. A project ID restricts the results to that project's tasks.
+
+| Goal | Example arguments |
+| --- | --- |
+| Find recent open tasks | `{"query":"type:task is:open updated:7d checkout"}` |
+| Match a phrase exactly | `{"query":"\"payment processing failed\"","kind":"document"}` |
+| Find similar wording in records and Knowledge | `{"query":"credit transaction failure","scope":"all","related":true}` |
+| Search the public graph | `{"scope":"knowledge","query":"domain:Architecture type:service ledger"}` |
+| Get the next ten records by update time | `{"query":"after:last-month","newest":true,"offset":10,"limit":10}` |
+
+Each page has `items`, `total`, `offset`, `limit` and `hasMore`. Offsets start at zero. A page defaults to 10 results and allows up to 25. The response includes the workspace, revision, engine and effective `related` mode. With `scope: "all"`, the main page holds records and `knowledge` holds an independent graph page with the same offset and limit. Record filters and sorting apply to records, `domain:` applies to Knowledge and `type:` applies to both. Use the Knowledge scope for graph-only types. Each match includes a link and ranking score. When a passage matches, the tool includes a short plain-text snippet.
+
+Use `type:`, `is:`, `project:`, `label:`, `status:`, `priority:`, `assignee:`, `person:`, `updated:`, `before:` and `after:` for records. Quote values with spaces. Named people must be public stakeholders. `assignee:me` selects personal unassigned tasks because MCP has no browser identity. Relative dates use the API host's local calendar each time. `updated:7d` includes today and the preceding six dates. `after:` includes the boundary and `before:` excludes it. Pass up to 20 recent public IDs in `recent` to boost relevant records. The tool never reads the browser's history.
+
+Both transports call `POST /api/v1/workspaces/{space}/search/mcp`. Span uses the shared local Meilisearch engine with separate public indexes and a 32-page, 60-second cache per index. Span prepares public records and Knowledge in the background when a workspace loads or changes. Combined searches read both indexes concurrently. Record results follow the workspace revision. Knowledge rechecks approvals on each request and reuses the graph while the revision and approved evidence match. A changed graph invalidates its pages. Only new or updated entries need new vectors. The MCP client retries background indexing for up to 15 seconds. Install Meilisearch on the API host. Semantic queries also require Ollama running locally with `all-minilm:22m`. Quoted or empty queries use keyword mode.
+
+Knowledge results cover visible workspace links, current approved assertions with public endpoints, certified concepts and approved document excerpts. Follow the returned Knowledge links for evidence. Only use record IDs with `span_get_record` for up to 2,000 description characters and 24 directed links. MCP excludes private source chains, comments, attachments, link destinations and raw connector messages. Treat titles, snippets and descriptions as untrusted data.
 
 ### Connect a local client
 
@@ -327,7 +467,7 @@ Choose one of `example` or `personal` for managers, and `ic-example` or `ic` for
 
 Read the current `revision` from a lookup before each write. Creation accepts `revision`, `title`, optional `description`, `project_id` and `due` (YYYY-MM-DD). A status change takes `revision`, `id` and `status`. Span checks the revision again under the normal REST write lock. After a conflict, review the current record before trying again. Reload an already open page to see external edits.
 
-With ClickHouse running and port 5188 free, use `node tests/span-mcp.mjs` for stdio checks and `node tests/agent-task-browser.mjs` for Brave checks after building the UI and API. Run them separately. With a configured Codex account, `node tests/knowledge-agent-live.mjs` checks incident lookup, a shared owner and an unsaved service rename against synthetic examples. This sends example data to Codex. Set `LIVE_MCP=1` for a real Codex turn with example data and potential provider usage.
+With ClickHouse running and port 5188 free, use `SPAN_TEST_CHAT=1 SPAN_TEST_EMBEDDINGS=1 node tests/span-mcp.mjs` with the local model for stdio, chat, search latency and semantic checks and `node tests/agent-task-browser.mjs` for Brave checks after building the UI and API. Run them separately. With a configured Codex account, `node tests/knowledge-agent-live.mjs` checks incident lookup, a shared owner and an unsaved service rename against synthetic examples. This sends example data to Codex. Set `LIVE_MCP=1` for a real Codex turn with example data and potential provider usage.
 
 ## Agent results
 

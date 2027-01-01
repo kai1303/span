@@ -1,5 +1,8 @@
+import { type AskGraph } from '../graphQuestion'
 import type { ReactNode } from 'react'
 import type { SummaryProps } from '../../contracts'
+import { example } from '../repository'
+import { LatestBlogs } from './LatestBlogs'
 import type { BriefingModel } from './useBriefing'
 import { DailyBriefing } from './DailyBriefing'
 import { Delivery, Goals } from './Outcomes'
@@ -13,7 +16,7 @@ export function Home({
 }: SummaryProps & {
   planner: ReactNode
   briefing: BriefingModel
-  askGraph?: (prompt: string) => void
+  askGraph?: AskGraph
   now?: Date
 }) {
   return (
@@ -27,6 +30,7 @@ export function Home({
         <People {...props} />
         <Goals {...props} />
       </div>
+      {!example && <LatestBlogs today={props.today} />}
     </div>
   )
 }

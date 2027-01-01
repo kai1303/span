@@ -1,19 +1,20 @@
 import { ArrowUpRight, Pencil, Plus } from 'lucide-react'
 import { Button, DetailsPane, TrendChart } from '../../../design-system'
-import { Status } from '../../../design-system/WorkflowStatus'
+import { Status, type StatusEdit } from '../../../design-system/WorkflowStatus'
 import type { RecordItem } from '../../../workspace'
 import type { SummaryProps } from '../../contracts'
 import type { Detail } from './model'
 import { Health, period, Progress, Results } from './Progress'
 import { Actions, Projects, type RowProps } from './ObjectiveRows'
 
-type Props = Pick<SummaryProps, 'open' | 'edit' | 'create' | 'today'> & {
-  item: RecordItem
-  detail: Detail
-  act: RowProps['act']
-  close: () => void
-}
-export function ObjectivePanel({ item, detail, open, edit, create, today, close, act }: Props) {
+type Props = Pick<SummaryProps, 'open' | 'edit' | 'create' | 'today'> &
+  StatusEdit & {
+    item: RecordItem
+    detail: Detail
+    act: RowProps['act']
+    close: () => void
+  }
+export function ObjectivePanel({ item, detail, open, edit, create, today, close, act, change, busy }: Props) {
   const { owner, health, metrics, keys, blockers, initiatives } = detail
   return (
     <DetailsPane title={item.title} moveFocus onClose={close}>
@@ -41,7 +42,7 @@ export function ObjectivePanel({ item, detail, open, edit, create, today, close,
           <small>Period</small>
           <span>{period(item, today)}</span>
           <small>Status</small>
-          <Status stage={item.status} />
+          <Status item={item} change={change} busy={busy} />
           <small>Health</small>
           <Health value={health} />
         </div>

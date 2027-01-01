@@ -1,18 +1,8 @@
+import { TwoToneIcon } from './TwoToneIcon'
+import { workspaceGlyphs } from './workspaceGlyphs'
 import { useState, type ReactNode } from 'react'
 import { motion } from 'motion/react'
-import {
-  ArrowUpRight,
-  CalendarDays,
-  ChevronDown,
-  Clock3,
-  MapPin,
-  Repeat2,
-  Users,
-  Video,
-  UserRound,
-  Check,
-  LockKeyhole,
-} from 'lucide-react'
+import { ArrowUpRight, ChevronDown, Video, Check } from 'lucide-react'
 import { Modal, Button, Anchor, Initials } from './primitives'
 import { useControlMotion } from './motion'
 import { clock, type Meeting } from './home/schedule'
@@ -76,7 +66,7 @@ export function MeetingJoinButton({ url }: { url?: string }) {
 export function RecurrenceLabel({ value }: { value?: string }) {
   return value ? (
     <div className="line ev-meta">
-      <Repeat2 />
+      <TwoToneIcon {...workspaceGlyphs.recurring} size="auto" />
       {value}
     </div>
   ) : null
@@ -95,7 +85,7 @@ export function AttendeeGroup({ people }: { people: Participant[] }) {
   return (
     <div>
       <Button className="line ev-meta ev-guests" aria-expanded={open} onClick={() => toggle(!open)}>
-        <Users />
+        <TwoToneIcon {...workspaceGlyphs.team} size="auto" />
         <span>
           {people.length} {people.length === 1 ? 'guest' : 'guests'}
         </span>
@@ -170,7 +160,7 @@ export function EventDetailPanel({ event, children, onClose, footer, busy, edit 
         <div className="ev-heading">
           <h2>{event.title}</h2>
           <div className="line ev-meta">
-            <Clock3 />
+            <TwoToneIcon {...workspaceGlyphs.time} size="auto" />
             <EventTimeRange event={event} full />
             {event.busy === false && <small>Free</small>}
           </div>
@@ -178,27 +168,27 @@ export function EventDetailPanel({ event, children, onClose, footer, busy, edit 
         </div>
         <div className="ev-facts">
           <div className="line ev-meta">
-            <CalendarDays />
+            <TwoToneIcon {...workspaceGlyphs.calendar} size="auto" />
             <span>
               {event.readOnly ? 'Google Calendar' : 'Span'}
               {event.calendar ? ' · ' + event.calendar : event.detail ? ' · ' + event.detail : ''}
             </span>
             {event.readOnly && (
               <small className="end" title="Read only">
-                <LockKeyhole /> Read only
+                <TwoToneIcon {...workspaceGlyphs.lock} size="auto" /> Read only
               </small>
             )}
           </div>
           {event.location && (
             <div className="line ev-meta">
-              <MapPin />
+              <TwoToneIcon {...workspaceGlyphs.location} size="auto" />
               <span>{event.location}</span>
             </div>
           )}
           <RecurrenceLabel value={event.recurrence} />
           {event.organizer && (
             <div className="line ev-meta">
-              <UserRound />
+              <TwoToneIcon {...workspaceGlyphs.person} size="auto" />
               <span>{event.organizer}</span>
               <small className="end">Organizer</small>
             </div>

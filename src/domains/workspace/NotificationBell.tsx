@@ -1,17 +1,8 @@
 import { useState } from 'react'
-import {
-  AlarmClock,
-  Bell,
-  Sparkles,
-  ArrowRight,
-  CalendarClock,
-  CheckCheck,
-  Clock3,
-  GitPullRequest,
-  TriangleAlert,
-  Volume2,
-  VolumeX,
-} from 'lucide-react'
+import { TwoToneIcon } from '../../design-system/TwoToneIcon'
+import { workspaceGlyphs } from '../../design-system/workspaceGlyphs'
+import { ArrowRight, CheckCheck, Volume2, VolumeX } from 'lucide-react'
+import { notificationIcons } from './notificationIcons'
 import { Anchor, Button, EmptyState, Popover, Switcher, Tooltip } from '../../design-system/primitives'
 import type { RecordItem } from '../../workspace'
 import type { InboxModel } from './inbox/useInbox'
@@ -23,16 +14,6 @@ type Props = {
   inbox: InboxModel
   today: string
   open: (item: RecordItem) => void
-}
-
-const icons = {
-  briefing: Sparkles,
-  overdue: AlarmClock,
-  prep: CalendarClock,
-  risk: TriangleAlert,
-  decision: GitPullRequest,
-  today: Clock3,
-  soon: Clock3,
 }
 
 export function NotificationBell({ inbox, today, open, showBriefing }: Props) {
@@ -49,7 +30,7 @@ export function NotificationBell({ inbox, today, open, showBriefing }: Props) {
       align="end"
       trigger={
         <>
-          <Bell aria-hidden />
+          <TwoToneIcon {...workspaceGlyphs.notifications} />
           {unread.length > 0 && <span aria-hidden>{unread.length > 99 ? '99+' : unread.length}</span>}
         </>
       }
@@ -95,7 +76,6 @@ export function NotificationBell({ inbox, today, open, showBriefing }: Props) {
             )}
             {visible.map((row) => {
               const { r, label, reason, unread } = row
-              const Icon = icons[reason]
               const when =
                 reason === 'briefing'
                   ? undefined
@@ -117,7 +97,7 @@ export function NotificationBell({ inbox, today, open, showBriefing }: Props) {
                     if (unread) void update([row])
                   }}
                 >
-                  <Icon aria-hidden />
+                  <TwoToneIcon {...notificationIcons[reason]} size={16} />
                   <span>
                     {r.title}
                     <small>{detail}</small>

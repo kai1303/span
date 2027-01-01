@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useLayoutEffect, useRef, useState } from 'react'
 import { motion } from 'motion/react'
 import { Plus } from 'lucide-react'
 import { useControlMotion } from '../motion'
@@ -9,6 +9,8 @@ import { workdayLayout } from './workdayLayout'
 import { clock, duration } from './schedule'
 import { slotTone, WorkdayHeader, WorkdaySummary } from './WorkdayDetails'
 import './workday.css'
+
+const minLabelSpacing = 40
 
 type Props = Pick<NextUpProps, 'now' | 'focus' | 'onSelect' | 'eventProps' | 'onReset'> & {
   plan: ReturnType<typeof planWorkday>
@@ -48,15 +50,37 @@ export function WorkdayTrack({
   const active = slots.find((slot) => slot.key === (pointer ?? keyboard))
   const percent = (ms: number) => (100 * ms) / (end - start) + '%'
   const current = now.getTime()
+  const onTrack = current >= start && current < end
+  const ruler = useRef<HTMLDivElement>(null)
+  const [rulerWidth, setRulerWidth] = useState(0)
+  useLayoutEffect(() => {
+    const element = ruler.current!
+    const measure = () => setRulerWidth(element.clientWidth)
+    const observer = new ResizeObserver(measure)
+    measure()
+    observer.observe(element)
+    return () => observer.disconnect()
+  }, [])
+
   return (
     <div className="nu-overview">
-      <WorkdayHeader {...{ now, active, focus, onReset }} />
-      <motion.div className="nu-ruler" initial={false} animate={{ height }} transition={transition}>
-        {Array.from({ length: 9 }, (_, i) => (
-          <span aria-hidden key={i} className="nu-tick" style={{ left: i * 12.5 + '%' }}>
-            <time>{clock(start + ((end - start) * i) / 8)}</time>
-          </span>
-        ))}
+      <WorkdayHeader {...{ now, active, focus, onReset }} showTime={!onTrack} />
+      <motion.div
+        ref={ruler}
+        className="nu-ruler"
+        initial={false}
+        animate={{ height }}
+        transition={transition}
+      >
+        {Array.from({ length: 9 }, (_, i) => {
+          const tick = start + ((end - start) * i) / 8
+          const distance = (Math.abs(tick - current) * rulerWidth) / (end - start)
+          return (
+            <span aria-hidden key={i} className="nu-tick" style={{ left: i * 12.5 + '%' }}>
+              {(!onTrack || distance >= minLabelSpacing) && <time>{clock(tick)}</time>}
+            </span>
+          )
+        })}
         {slots.map((slot) => {
           const { key, meeting, barHeight } = slot
           const left = Math.max(start, slot.start)
@@ -126,8 +150,10 @@ export function WorkdayTrack({
             </MotionButton>
           )
         })}
-        {current >= start && current < end && (
-          <span aria-hidden className="nu-now" style={{ left: percent(current - start) }} />
+        {onTrack && (
+          <span className="nu-now" style={{ left: percent(current - start) }}>
+            <time>{clock(current)}</time>
+          </span>
         )}
       </motion.div>
       <WorkdaySummary {...{ plan, resolving, onConflict }} />

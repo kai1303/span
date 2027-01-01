@@ -1,3 +1,4 @@
+import type { Impact } from './impact/model'
 import { storageKey, type Workspace, type NotificationReads, type RecordItem } from '../../workspace'
 import type { Operation } from './recommendationActions'
 import { confirmedSnapshot } from './confirmedSnapshot'
@@ -18,10 +19,12 @@ async function request(
   body?: unknown,
   syncVersion?: number,
   actionKey?: string,
+  connectionVersion?: number,
 ) {
   const headers: Record<string, string> = {}
   if (revision !== undefined) headers['If-Match'] = '"' + revision + '"'
   if (syncVersion !== undefined) headers['X-Sync-Version'] = String(syncVersion)
+  if (connectionVersion !== undefined) headers['X-Connection-Version'] = String(connectionVersion)
   if (actionKey) headers['X-Span-Action'] = actionKey
   if (body) headers['Content-Type'] = 'application/json'
   const response = await fetch(endpoint + path, {
@@ -148,12 +151,10 @@ export async function activity(item: RecordItem): Promise<Change[]> {
   return (await request('/' + resources[item.kind] + '/' + item.id + '/activity')).value
 }
 
-export type BackgroundCheck = { checkedAt: number; incomplete: boolean; impacts?: number; forecasts?: number }
-
-export async function backgroundCheck(): Promise<BackgroundCheck | undefined> {
-  if (example) return
-  const { value } = await request('/action-outcomes')
-  if (Number.isSafeInteger(value?.checkedAt) && value.checkedAt > 0) return value
+export async function workspaceActivity(offset: number) {
+  const { value, tag } = await request('/activity?offset=' + offset)
+  if (!Array.isArray(value?.entries)) throw Error('Workspace activity unavailable.')
+  return { entries: value.entries as import('./actionLog').RecordChange[], more: Boolean(value.more), tag }
 }
 
 // A per-browser view preference, isolated by role and example mode.
@@ -173,4 +174,87 @@ export function rememberHome(visit: import('./home/visitChanges').Visit) {
   } catch {
     return false
   }
+}
+
+type TelemetryReader = {
+  provider: 'VictoriaLogs' | 'Loki' | 'Tempo' | 'Jaeger'
+  url: string
+  entryService: string | null
+}
+export type InvestigationSources = {
+  ingress: boolean
+  gateway: boolean
+  logs: TelemetryReader | null
+  traces: TelemetryReader | null
+  aws: {
+    profile: string
+    region: string
+    account: string
+    resources: { kind: string; service: string; name: string }[]
+  } | null
+}
+export type InfrastructureSettings = {
+  investigation: InvestigationSources
+  context: string
+  namespace: string
+  environment: string
+  metricsUrl: string | null
+  argoNamespace: string | null
+  paused: boolean
+  registerServices: boolean
+}
+export type InfrastructureFleet = { enabled: boolean; clusters: InfrastructureSettings[] }
+export type InfrastructureConnection = InfrastructureFleet &
+  InfrastructureReport & {
+    reports: InfrastructureReport[]
+    revision: number
+    version: number
+    setup: InfrastructureSettings | null
+    managed: boolean
+  }
+type InfrastructureReport = {
+  status: 'disabled' | 'loading' | 'ready' | 'unavailable'
+  at: number | null
+  services: number | null
+  sources: { name: string; count: number }[] | null
+  workloads: number
+  applications: number
+  dependencies: number
+  gaps: number
+  missing: string[] | null
+}
+export async function infrastructureConnection(update?: {
+  current: InfrastructureConnection
+  next: InfrastructureSettings | InfrastructureFleet | null
+}): Promise<InfrastructureConnection> {
+  const { tag, value } = await request(
+    '/infrastructure/setup',
+    update ? (update.next ? 'PUT' : 'DELETE') : 'GET',
+    update?.current.revision,
+    update?.next ?? undefined,
+    undefined,
+    undefined,
+    update?.current.version,
+  )
+  if (!tag || !/^"\d+"$/.test(tag)) throw Error('Could not verify the workspace version.')
+  return { ...value, revision: Number(tag.slice(1, -1)) }
+}
+
+export async function impactEntries() {
+  const { tag, value } = await request('/impact-entries')
+  if (!tag || !/^"\d+"$/.test(tag)) throw Error('Could not verify the journal revision.')
+  if (!Array.isArray(value)) throw Error('Could not load journal entries.')
+  return { revision: Number(tag.slice(1, -1)), rows: value as Impact[] }
+}
+export async function persistImpact(
+  saved: Snapshot,
+  row: Impact,
+  method: 'POST' | 'PUT' | 'DELETE',
+): Promise<Snapshot> {
+  const path = '/impact-entries' + (method === 'POST' ? '' : '/' + encodeURIComponent(row.id))
+  const { tag } = await request(path, method, saved.revision, method === 'DELETE' ? undefined : row)
+  const revision = saved.revision + 1
+  if (tag === '"' + revision + '"') return { ...saved, revision }
+  if (tag === '"' + saved.revision + '"') return saved
+  return load()
 }

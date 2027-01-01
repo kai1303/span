@@ -1,0 +1,298 @@
+.ds-illos {
+  color: var(--secondary);
+  font-size: 13px;
+  min-width: 0;
+  font-variant-numeric: tabular-nums;
+  container-type: inline-size;
+}
+.ds-illos .ds-illos-field {
+  display: block;
+  pointer-events: none;
+  width: 100%;
+  height: 182px;
+  --illos-secondary: #a6abff;
+  --r1: #9ff3e6;
+  --r2: #3fdec9;
+  --r3: #26b8a5;
+  --slow: var(--warning);
+  --ink: var(--text);
+  --illos-ground: var(--pane);
+}
+:root[data-theme='light'] .ds-illos-field {
+  --illos-secondary: #5551b4;
+  --r1: #16645a;
+  --r2: #1a8a7b;
+  --r3: #1daf9c;
+}
+.ds-illos-readout {
+  display: grid;
+  gap: 5px;
+  margin: 16px 0 22px;
+}
+.ds-illos-readout strong {
+  color: var(--text);
+  font-size: 28px;
+  line-height: 1.2;
+  letter-spacing: -0.035em;
+  font-weight: 540;
+}
+.ds-illos-readout span {
+  color: var(--secondary);
+  border-radius: 6px;
+  background: var(--raised);
+  padding: 3px 6px;
+  margin-left: 6px;
+  font-size: 12px;
+}
+.ds-illos-stream {
+  position: relative;
+  padding-top: 22px;
+}
+.ds-illos-loss {
+  position: absolute;
+  top: 0;
+  transform: translateX(-50%);
+  color: var(--muted);
+  font-size: 12px;
+}
+.ds-illos-loss[data-largest='true'] {
+  color: var(--warning);
+}
+.ds-illos-steps {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
+  margin-top: 8px;
+}
+.ds-illos-steps button.quiet {
+  position: relative;
+  display: grid;
+  height: auto;
+  min-width: 0;
+  gap: 4px;
+  padding: 6px;
+  text-align: left;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  border-radius: 8px;
+  font-size: 12px;
+  color: var(--muted);
+}
+.ds-illos-steps button.quiet::before {
+  content: '';
+  position: absolute;
+  inset: -212px 0 0;
+}
+.ds-illos-steps button.quiet:is(:hover, [aria-pressed='true'], :focus-visible) {
+  background: var(--subtle-selected);
+  color: var(--secondary);
+}
+.ds-illos-steps b {
+  font-weight: 540;
+  font-size: 15px;
+  color: var(--text);
+}
+.ds-illos-steps[data-pin='true'] button.quiet:is(:hover, [aria-pressed='true'], :focus-visible) {
+  background: transparent;
+  color: var(--text);
+}
+.ds-illos-steps[data-pin='true'] button > i {
+  position: absolute;
+  inset: auto 15% 0;
+  height: 2px;
+  border-radius: 2px;
+  background: var(--r2, #3fdec9);
+}
+.ds-illos button:focus-visible,
+.ds-illos-range:focus-visible {
+  outline: 2px solid var(--link);
+  outline-offset: 1px;
+}
+.ds-illos-plot {
+  position: relative;
+  margin: 0 8px 0 40px;
+}
+.ds-illos-axis {
+  position: absolute;
+  inset: 0 0 28px;
+  pointer-events: none;
+}
+.ds-illos-axis span {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 1px;
+  background: var(--stroke);
+  color: var(--muted);
+  text-indent: -40px;
+  line-height: 1px;
+  font-size: 11px;
+}
+.ds-illos-range {
+  position: relative;
+  cursor: crosshair;
+  touch-action: pan-y;
+  user-select: none;
+  border-radius: 5px;
+}
+.ds-illos-ticks {
+  position: relative;
+  height: 28px;
+  font-size: 11px;
+  color: var(--muted);
+  white-space: nowrap;
+}
+.ds-illos-ticks > * {
+  position: absolute;
+  top: 8px;
+}
+.ds-illos-ticks:has(b) > span {
+  visibility: hidden;
+}
+.ds-illos-ticks b {
+  transform: translateX(-50%);
+  padding: 3px 6px;
+  background: var(--raised);
+  border-radius: 5px;
+  color: var(--text);
+  font-weight: 510;
+}
+.ds-illos-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 12px;
+}
+.ds-illos-actions button.quiet {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 8px;
+  font-size: 12px;
+  border-radius: 6px;
+  color: var(--secondary);
+}
+.ds-illos-actions button.quiet[aria-pressed='false'] {
+  color: var(--muted);
+}
+.ds-illos-actions i {
+  width: 18px;
+  border-top: 1.5px dashed currentColor;
+}
+.ds-illos-actions [aria-pressed='false'] i {
+  opacity: 0.35;
+}
+@container (max-width:365px) {
+  .ds-illos-steps button.quiet {
+    padding-inline: 1px;
+    font-size: 11px;
+  }
+  .ds-illos-ticks span:nth-child(even) {
+    display: none;
+  }
+  .ds-illos-loss {
+    font-size: 10px;
+  }
+}
+
+.ds-illos.ds-spark {
+  display: block;
+  width: 100%;
+  cursor: crosshair;
+}
+.ds-illos.ds-spark .ds-illos-field {
+  height: 56px;
+}
+.ds-spark[data-tone='violet'] .ds-illos-field {
+  --r1: #cfcdff;
+  --r2: var(--illos-secondary);
+  --r3: #777dd6;
+}
+.ds-spark[data-tone='blue'] .ds-illos-field {
+  --r1: #a5dcff;
+  --r2: #6dbaf6;
+  --r3: #437eb3;
+}
+:root[data-theme='light'] .ds-spark[data-tone='blue'] .ds-illos-field {
+  --r2: #1c70af;
+}
+
+.ds-spark {
+  position: relative;
+  height: 56px;
+}
+.ds-spark-layer {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: flex-end;
+  gap: 3px;
+  pointer-events: none;
+}
+.ds-spark-layer > i {
+  flex: 1;
+  background: #3fdec9;
+  mask: radial-gradient(circle, black 1.42px, transparent 1.65px) center bottom / 4px 4px;
+}
+.ds-spark[data-tone='blue'] .ds-spark-layer > i {
+  background: #6dbaf6;
+}
+.ds-spark[data-tone='violet'] .ds-spark-layer > i {
+  background: #a6abff;
+}
+:root[data-theme='light'] .ds-spark-layer > i {
+  background: #147968;
+}
+:root[data-theme='light'] .ds-spark[data-tone='blue'] .ds-spark-layer > i {
+  background: #1c70af;
+}
+:root[data-theme='light'] .ds-spark[data-tone='violet'] .ds-spark-layer > i {
+  background: #5551b4;
+}
+.ds-illos.ds-mini-donut {
+  display: flex;
+  gap: 12px;
+  width: 100%;
+  align-items: center;
+}
+.ds-mini-donut.ds-illos .ds-illos-field {
+  width: 58px;
+  height: 58px;
+  flex: none;
+}
+.ds-mini-donut > span {
+  display: grid;
+  flex: 1;
+  gap: 6px;
+}
+.ds-mini-donut > span > span {
+  display: flex;
+  gap: 5px;
+  align-items: center;
+  font-size: 11px;
+  line-height: 1.3;
+  color: var(--secondary);
+}
+.ds-mini-donut i {
+  width: 6px;
+  height: 6px;
+  flex: none;
+  border-radius: 50%;
+}
+.ds-mini-donut b {
+  margin-left: auto;
+  font-weight: 550;
+  color: var(--text);
+}
+@container (max-width: 175px) {
+  .ds-mini-donut.ds-illos .ds-illos-field {
+    width: 44px;
+    height: 44px;
+  }
+  .ds-mini-donut > span > span {
+    font-size: 10px;
+    gap: 3px;
+  }
+}

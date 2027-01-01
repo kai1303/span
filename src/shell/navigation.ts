@@ -5,11 +5,15 @@ import {
   Siren,
   LayoutDashboard,
   House,
+  History,
+  Rss,
   Inbox,
   Puzzle,
   CalendarDays,
   ListTodo,
+  UserRound,
   Users,
+  Route,
   BriefcaseBusiness,
   ClipboardCheck,
   UserRoundMinus,
@@ -19,7 +23,7 @@ import {
   Gauge,
   TriangleAlert,
   Network,
-  GitPullRequest,
+  Signpost,
   Handshake,
   Compass,
   Target,
@@ -33,7 +37,15 @@ import {
 } from 'lucide-react'
 import { headings, strategyPath, type Section } from '../domains/strategy/sections.ts'
 import type { Kind, RecordItem } from '../workspace'
+import { extensions } from './extensions.ts'
 export type Page = {
+  blogArticle?: string
+  blogTopic?: string
+  impactView?: string
+  reviewInbox?: boolean
+  pullFilter?: string
+  extensionQuery?: string
+  repositorySettings?: boolean
   key: string
   label: string
   icon: LucideIcon
@@ -43,15 +55,12 @@ export type Page = {
   onboardingId?: string
   offboardingId?: string
   hiringView?:
-    | 'rules'
-    | 'screening'
-    | 'pipeline'
-    | 'insights'
-    | 'overview'
-    | 'positions'
-    | 'candidates'
-    | 'interviews'
+    'rules' | 'screening' | 'pipeline' | 'insights' | 'overview' | 'positions' | 'candidates' | 'interviews'
   memberTab?: string
+  knowledgeNode?: string
+  knowledgeReview?: boolean
+  incidentTraceId?: string
+  topologyQuery?: string
   serviceQuery?: string
   deploymentQuery?: string
   insightQuery?: string
@@ -75,7 +84,10 @@ export const pages = [
     ['tasks', 'My tasks', ListTodo, 'issue'],
     ['documents', 'Documents', Files, 'document'],
     ['knowledge', 'Knowledge', Waypoints, 'document'],
+    ['blogs', 'Tech blogs', Rss, 'link'],
+    ['action-history', 'Action history', History, 'issue'],
     ['integrations', 'Integrations', Puzzle, 'meeting'],
+    ['profile', 'Profile', UserRound, 'issue'],
   ]),
   ...group('People', [
     ['team', 'Team', Users, 'person'],
@@ -95,9 +107,13 @@ export const pages = [
     ['deployments', 'Deployments', Rocket, 'deployment'],
     ['incidents', 'Incidents', Siren, 'incident'],
   ]),
+  ...group(
+    'Extensions',
+    extensions.map(({ key, label, icon }) => [key, label, icon, 'service']),
+  ),
   ...group('Stakeholders', [
     ['stakeholders', 'Stakeholder map', Network, 'stakeholder'],
-    ['decisions', 'Decisions', GitPullRequest, 'decision'],
+    ['decisions', 'Decisions', Signpost, 'decision'],
     ['commitments', 'Commitments', Handshake, 'commitment'],
   ]),
   ...group('Strategy', [['strategy', 'Strategy', Compass, 'strategy']]),
@@ -108,7 +124,31 @@ export const pages = [
     ['reports', 'Reports', NotebookText, 'report'],
   ]),
 ]
-export const groups = [...new Set(pages.map((p) => p.group))]
+export const groups = [...new Set(pages.map((p) => p.group)), 'Settings']
+export const teamInsightsPath = 'team?view=insights'
+const overview = {
+  path: 'team',
+  label: 'Overview',
+  icon: Users,
+  tabs: [
+    { path: 'team', label: 'Directory', icon: Users },
+    { path: 'delegation', label: 'Responsibilities', icon: UserRoundCheck },
+    { path: teamInsightsPath, label: 'Insights', icon: ChartNoAxesCombined },
+  ],
+}
+const lifecycle = {
+  path: 'hiring',
+  label: 'Lifecycle',
+  icon: Route,
+  tabs: pages
+    .filter((p) => ['hiring', 'onboarding', 'offboarding'].includes(p.key))
+    .map(({ key, label, icon }) => ({ path: key, label, icon })),
+}
+const peopleLinks = [overview, lifecycle]
+export function peopleSection(page: Page) {
+  if (page.group === 'People')
+    return peopleLinks.find((link) => link.tabs.some((tab) => tab.path === pagePath(page)))
+}
 const strategyLinks = [
   { path: strategyPath(), label: 'Overview', icon: LayoutDashboard },
   { path: strategyPath('objective'), label: headings.objective, icon: Target },
@@ -117,17 +157,26 @@ const strategyLinks = [
 ]
 
 export function sidebarLinks(group: string) {
+  if (group === 'People') return peopleLinks
   if (group === 'Strategy') return strategyLinks
-  return pages.filter((p) => p.group === group).map(({ key, label, icon }) => ({ path: key, label, icon }))
+  return pages
+    .filter((p) => (p.key === 'profile' ? 'Settings' : p.group) === group)
+    .map(({ key, label, icon }) => ({ path: key, label, icon }))
 }
 
-export const commandDestinations = groups.flatMap((group) =>
-  sidebarLinks(group).map(({ path, icon, label }) => ({
+const peopleCommands: Record<string, string> = {
+  team: 'People overview',
+  hiring: 'Lifecycle · Hiring',
+  [teamInsightsPath]: 'Team insights',
+}
+export const commandDestinations = groups.flatMap((group) => {
+  const links = group === 'People' ? peopleLinks.flatMap((link) => link.tabs) : sidebarLinks(group)
+  return links.map(({ path, icon, label }) => ({
     key: path,
     icon,
-    label: label === 'Overview' ? group + ' overview' : label,
-  })),
-)
+    label: peopleCommands[path] ?? (label === 'Overview' ? group + ' overview' : label),
+  }))
+})
 
 export function pagePath(page: Page) {
   return page.path ?? page.key
@@ -154,6 +203,36 @@ export function readRoute(hash = location.hash): { page: Page; id: string | unde
     views: 'tasks',
   }
   const page = pages.find((p) => p.key === (alias[key] ?? key)) ?? pages[0]
+  if (page.key === 'profile' || page.key === 'action-history') return { page, id: undefined }
+  const params = new URLSearchParams(query)
+  if (key === 'team' && !id && params.get('view') === 'insights')
+    return { page: { ...page, path: teamInsightsPath, label: 'Team insights' }, id }
+  if (key === 'blogs')
+    return {
+      page: {
+        ...page,
+        blogTopic: params.get('topic') || undefined,
+        blogArticle: params.get('article') || undefined,
+      },
+      id: undefined,
+    }
+  if (key === 'factory' && !id && params.get('settings') === 'repositories' && !params.has('run'))
+    return readRoute('#/integrations?view=repositories')
+  if (key === 'integrations' && !id && params.get('view') === 'repositories')
+    return { page: { ...page, repositorySettings: true }, id }
+  if (key === 'knowledge' && !id && params.get('view') === 'review')
+    return { page: { ...page, knowledgeReview: true }, id }
+  if (key === 'knowledge' && !id && params.get('node'))
+    return { page: { ...page, knowledgeNode: params.get('node')! }, id }
+  if (key === 'infrastructure' && params.get('view') === 'topology') {
+    const incidentTraceId = params.get('incident') || undefined
+    params.delete('incident')
+    return {
+      page: { ...page, extensionQuery: query, topologyQuery: params.toString(), incidentTraceId },
+      id: undefined,
+    }
+  }
+  if (page.group === 'Extensions') return { page: { ...page, extensionQuery: query }, id: undefined }
   if (key === 'hiring' && id === 'position' && parts[2])
     return {
       page: {
@@ -168,7 +247,16 @@ export function readRoute(hash = location.hash): { page: Page; id: string | unde
   if (id && page.key === 'services' && query) return { page: { ...page, serviceQuery: query }, id }
   if (!id && page.key === 'deployments' && query) return { page: { ...page, deploymentQuery: query }, id }
   if (!id && page.group === 'Insights' && query) return { page: { ...page, insightQuery: query }, id }
-  const params = new URLSearchParams(query)
+  if (
+    page.key === 'knowledge' &&
+    !id &&
+    (params.get('incident') || params.get('domain') === 'Infrastructure')
+  ) {
+    const incidentTraceId = params.get('incident') || undefined
+    params.delete('incident')
+    const topologyQuery = params.get('domain') === 'Infrastructure' ? params.toString() : undefined
+    return { page: { ...page, incidentTraceId, topologyQuery }, id }
+  }
   if (key === 'offboarding' && id) return { page: { ...page, offboardingId: id }, id: undefined }
   if (key === 'onboarding' && id) return { page: { ...page, onboardingId: id }, id: undefined }
   if (key === 'hiring') {
@@ -228,7 +316,12 @@ export function routeFor(item: RecordItem, current: Page) {
     ![
       'home',
       'inbox',
+      'pull-requests',
+      'waiting-on',
+      'impact',
       'search',
+      'profile',
+      'action-history',
       'capacity',
       'insights',
       'knowledge',

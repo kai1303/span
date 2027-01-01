@@ -3,6 +3,7 @@ import test from 'node:test'
 import { draftItem } from '../src/workspace.ts'
 import { readingSource } from '../src/shell/agentContext.ts'
 import { agentSuggestions } from '../src/shell/agentSuggestions.ts'
+import { contributorRoute } from '../src/shell/contributorNavigation.ts'
 import { readRoute } from '../src/shell/navigation.ts'
 
 const today = '2026-12-27'
@@ -13,6 +14,35 @@ const source = (path, items = [], view, preview) => {
 }
 const first = (s) => agentSuggestions(s)[0]
 const labels = (s) => agentSuggestions(s).map((p) => p.label)
+
+test('article prompts follow the active EM or IC reader and keep publisher content out of drafts', () => {
+  const route = (hash) => ({ ...contributorRoute(hash), role: 'ic', items: [], today })
+  const reader = readingSource(route('#/blogs?article=one'), {
+    page: 'blogs',
+    layout: 'Reader',
+    article: { id: 'one', title: 'Publisher text', snapshot: () => assert.fail('Premature snapshot') },
+  })
+  const prompts = agentSuggestions(reader)
+  assert.deepEqual(labels(reader), [
+    'Summarize this article',
+    'Explain this section',
+    'Visualize architecture',
+    'Explain with a diagram',
+    'Compare trade-offs',
+  ])
+  assert.doesNotMatch(JSON.stringify(prompts), /Publisher text/)
+  assert.match(prompts[2].prompt, /Mermaid architecture diagram/)
+  assert.match(prompts[3].prompt, /visible excerpt/)
+  assert.match(prompts[4].prompt, /only for comparable numbers/)
+  assert.deepEqual(agentSuggestions({ ...reader, role: 'em' }), prompts)
+  for (const other of [
+    route('#/blogs'),
+    route('#/blogs?article=two'),
+    { role: undefined },
+    { example: true },
+  ])
+    assert.ok(!labels({ ...reader, ...other }).includes('Visualize architecture'))
+})
 
 test('task prompts respect filters, closed work and the supplied workspace day', () => {
   const late = row('issue', 'late', { target: '2026-12-25' })

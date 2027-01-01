@@ -1,6 +1,18 @@
 import type { AgentId } from './agents.ts'
 import type { Source } from './syncReview.ts'
 
+export const knowledgeApps = ['slack', 'googlemeet', 'notion', 'confluence'] as const
+export const knowledgeNames = {
+  slack: 'Slack',
+  googlemeet: 'Google Meet',
+  notion: 'Notion',
+  confluence: 'Confluence Cloud',
+  documents: 'Span documents',
+}
+export function canWait(id: string): id is 'slack' | 'googlemeet' {
+  return id === 'slack' || id === 'googlemeet'
+}
+
 export const relations = {
   custom: 'related to',
   ownedBy: 'owned by',
@@ -55,7 +67,7 @@ export type Claim = {
   pattern?: Pattern
   definition?: Revision
   id: string
-  app: 'slack' | 'googlemeet' | 'documents'
+  app: keyof typeof knowledgeNames
   title: string
   url: string
   subject: string
@@ -68,9 +80,10 @@ export type Claim = {
   subjectId?: string
   objectId?: string
 }
+type KnowledgeSource = Source & { id: (typeof knowledgeApps)[number] }
 export type Selection = {
   agent: AgentId
-  sources: Source[]
+  sources: KnowledgeSource[]
   documents: string[]
   allDocuments?: boolean
   waiting?: ('slack' | 'googlemeet')[]
@@ -80,7 +93,7 @@ export type Knowledge = {
   automatic?: boolean
   ontology?: Definition[]
   claims: Claim[]
-  available: Source[]
+  available: KnowledgeSource[]
   selection: Selection | null
   next: number | null
   last: null | {

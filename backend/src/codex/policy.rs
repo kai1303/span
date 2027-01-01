@@ -1,9 +1,10 @@
-use super::{Result, UNSAFE_SESSION};
+use super::{skills, Result, UNSAFE_SESSION};
 use serde_json::{json, Value};
 use std::path::Path;
 use tokio::process::Command;
 
-const PROFILE: &str = "workspace-chat";
+pub(crate) const PROFILE: &str = "workspace-chat";
+pub(crate) const FILESYSTEM: &str = r#"permissions.workspace-chat={filesystem={":minimal"="read",":workspace_roots"="write"},network={enabled=false}}"#;
 
 pub fn configure(command: &mut Command, tools: bool) {
     if !tools {
@@ -17,7 +18,7 @@ pub fn configure(command: &mut Command, tools: bool) {
     }
     // Normal workspace-write can read elsewhere on the Mac. Only grant minimal runtime reads.
     for flag in [
-        r#"permissions.workspace-chat={filesystem={":minimal"="read",":workspace_roots"="write"},network={enabled=false}}"#,
+        FILESYSTEM,
         r#"default_permissions="workspace-chat""#,
         r#"shell_environment_policy.inherit="none""#,
         r#"shell_environment_policy.set={PATH="/usr/bin:/bin:/usr/sbin:/sbin:/opt/homebrew/bin"}"#,
@@ -62,13 +63,34 @@ pub fn verify(thread: &Value, root: &Path, tools: bool) -> Result<()> {
     Ok(())
 }
 
-pub fn disabled_skills(list: &Value) -> Vec<Value> {
-    list["data"]
-        .as_array()
-        .into_iter()
-        .flatten()
-        .flat_map(|group| group["skills"].as_array().into_iter().flatten())
-        .filter_map(|skill| skill["path"].as_str())
-        .map(|path| json!({"path":path,"enabled":false}))
-        .collect()
+// Factory can enable only the exact staged skill. Chat uses a verified catalog path.
+// A user or project skill with the same name is never a fallback.
+pub fn skill_config(
+    list: &Value,
+    factory_skill: Option<(&str, &Path)>,
+    selected: Option<&Path>,
+) -> Result<Vec<Value>> {
+    let mut found = false;
+    let mut config = Vec::new();
+    if factory_skill.is_some_and(|(_, path)| Some(path) == selected) {
+        return Err(UNSAFE_SESSION);
+    }
+    for skill in skills::items(list) {
+        let Some(path) = skill["path"].as_str() else {
+            continue;
+        };
+        let enabled = factory_skill
+            .is_some_and(|(name, expected)| expected == Path::new(path) && skill["name"] == name)
+            && skill["scope"] == "repo"
+            && skill["enabled"] == true;
+        found |= enabled;
+        let chat = selected == Some(Path::new(path))
+            && skill["enabled"] == true
+            && matches!(skill["scope"].as_str(), Some("user" | "system"));
+        config.push(json!({"path":path,"enabled":enabled||chat}));
+    }
+    if factory_skill.is_some() && !found {
+        return Err("Codex could not load the native Spec Kit skill. Check the CLI version and project skill permissions.");
+    }
+    Ok(config)
 }

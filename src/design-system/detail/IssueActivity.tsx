@@ -147,7 +147,7 @@ export function IssueActivity({ changes, error, data, update }: Props) {
     <Tooltip
       variant="quiet"
       hint="Updates in other open Span tabs"
-      aria-label={watched ? 'Unsubscribe from issue' : 'Subscribe to issue'}
+      aria-label={watched ? 'Unsubscribe from task' : 'Subscribe to task'}
       onClick={() => update({ watching: !watched })}
     >
       {watched ? 'Unsubscribe' : 'Subscribe'}

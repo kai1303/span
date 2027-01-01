@@ -6,6 +6,9 @@ import { exampleData } from '../src/domains/workspace/sample.ts'
 import { draftItem } from '../src/workspace.ts'
 
 const data = exampleData()
+// Exercise both the record-only EM legend and the grouped domain selector.
+const guide = data.items.find((r) => r.id === 'ops-checkout-guide')
+data.items = data.items.filter((r) => r !== guide)
 data.items.push({ ...draftItem('document'), id: 'plan', title: 'Rollout plan' })
 const claims = ['slack', 'googlemeet', 'documents', 'slack'].map((app, i) => ({
   app,
@@ -35,28 +38,83 @@ const knowledge = {
 }
 const server = await preview({
   configFile: false,
-  preview: { host: '127.0.0.1', port: 5297, strictPort: true },
+  preview: { host: '127.0.0.1', port: 5297, strictPort: false },
 })
 const browser = await chromium.launch({
   executablePath: process.env.BRAVE_PATH ?? '/Applications/Brave Browser.app/Contents/MacOS/Brave Browser',
 })
 try {
-  const page = await browser.newPage({ viewport: { width: 1440, height: 990 }, reducedMotion: 'reduce' })
+  // Each feed can finish last. The first visible frame must already have the full ring.
+  const projectRow = { ...draftItem('project'), id: 'store', title: 'Storefront' }
+  const task = { ...draftItem('issue'), id: 'task', title: 'Update checkout', projectId: projectRow.id }
+  const repositories = [{ id: 'repo', name: 'Store', github: null, sessions: [] }]
+  const feeds = ['/repositories/graph', '/pull-requests', '/ai-sync']
+  for (const last of [...feeds, '/infrastructure', 'offline']) {
+    const opening = await browser.newPage({ reducedMotion: 'no-preference' })
+    const canvas = opening.locator('.ds-radial-canvas')
+    const loading = opening.getByRole('status', { name: 'Loading knowledge graph' })
+    const role = last === '/infrastructure' ? 'em' : 'ic'
+    const gate = Promise.withResolvers()
+    await opening.route('**/api/**', async (route) => {
+      const path = new URL(route.request().url()).pathname
+      if (last === 'offline' && feeds.some((p) => path.endsWith(p)))
+        return route.fulfill({ status: 503, json: { title: 'Feed unavailable' } })
+      if (path.endsWith(last)) await gate.promise
+      if (path.endsWith('/repositories/graph')) return route.fulfill({ json: { repositories } })
+      if (path.endsWith('/pull-requests')) return route.fulfill({ json: { selection: null, samples: [] } })
+      if (path.endsWith('/infrastructure')) return route.fulfill({ json: { status: 'disabled' } })
+      if (path.endsWith('/ai-sync')) return route.fulfill({ json: { version: 1 } })
+      await route.fulfill({
+        json: { revision: 1, data: { ...data, items: [projectRow, task] } },
+        headers: { ETag: '"1"' },
+      })
+    })
+    const others = feeds.filter((path) => path !== last).map((path) => opening.waitForResponse('**' + path))
+    await opening.goto(server.resolvedUrls.local[0] + '?role=' + role + '#/knowledge')
+    await Promise.all(others)
+    if (last !== 'offline') {
+      await expect(loading).toBeVisible()
+      await opening.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))))
+      await expect(canvas).toHaveCount(0)
+      await expect(opening.locator('.kg-map-status')).toHaveCount(0)
+      gate.resolve()
+    }
+    await expect(canvas.locator('.ds-radial-hub-name')).toHaveCount(last === 'offline' ? 1 : 2)
+    await expect(canvas.locator('.ds-radial-point')).toHaveCount(last === 'offline' ? 2 : 3)
+    await expect(canvas.locator('.ds-radial-links path')).toHaveCount(1)
+    await expect(loading).toHaveCount(0)
+    await opening.close()
+  }
+
+  const browserContext = await browser.newContext({
+    viewport: { width: 1440, height: 990 },
+    reducedMotion: 'reduce',
+  })
+  const page = await browserContext.newPage()
   let version = 1
   const errors = []
   page.on('pageerror', (e) => errors.push(e.message))
   page.setDefaultTimeout(5000)
-  await page.route('**/api/**', async (r) => {
+  await browserContext.route('**/api/**', async (r) => {
     const path = new URL(r.request().url()).pathname
+    if (path === '/api/v1/workspaces/personal/search' && r.request().method() === 'POST') {
+      const { knowledge } = r.request().postDataJSON()
+      if (!knowledge?.digest || JSON.stringify(knowledge).includes('Pending proposal')) errors.push(path)
+      return r.fulfill({ status: 503, json: {} }) // Exercise local search with the remote index offline.
+    }
     if (r.request().method() !== 'GET') errors.push(path)
     await r.fulfill({
-      json: path.endsWith('/ai-sync') ? { version, knowledge } : { revision: 1, data },
+      json: path.endsWith('/ai-sync')
+        ? { version, knowledge }
+        : path.endsWith('/infrastructure')
+          ? { status: 'disabled' }
+          : { revision: 1, data },
       headers: { ETag: JSON.stringify(version) },
     })
   })
   const b = (name) => page.getByRole('button', { name, exact: true })
   const tab = (name) => page.getByRole('tab', { name, exact: true })
-  await page.goto('http://127.0.0.1:5297/?role=em#/knowledge')
+  await page.goto(server.resolvedUrls.local[0] + '?role=em#/knowledge')
   await expect(tab('Review 1')).toBeVisible()
   const map = page.locator('.ds-radial-canvas')
   const checkLabels = async () => {
@@ -64,15 +122,16 @@ try {
     await expect(
       map.locator('.ds-radial-point:not([data-neighbor]) text, .ds-radial-extension text, foreignObject'),
     ).toHaveCount(0)
-    await expect(page.locator('.ds-radial [role=tooltip]')).toHaveCount(0)
   }
+  const hint = page.locator('.ds-radial-hint[role=tooltip]')
+  await expect(hint).toHaveCount(0)
   await checkLabels()
   await expect(map.locator('.ds-radial-hub-name')).toHaveCount(await map.locator('.ds-radial-sector').count())
   await expect(map.locator('.ds-radial-branch-name')).toHaveCount(
     await map.locator('.ds-radial-segment').count(),
   )
   await expect(map.locator('.ds-radial-hub-name').filter({ hasText: 'Delivery' })).toBeVisible()
-  const status = page.locator('.kg-legend [role=status]')
+  const status = page.locator('.kg-map-status')
   const chords = map.locator('.ds-radial-links path')
   const ambient = map.locator('.ds-radial-ambient')
   await expect(ambient).toHaveCount(0)
@@ -87,10 +146,21 @@ try {
       return { color, label }
     }),
   )
+  const filters = page.getByRole('button', { name: /^Search filters/ })
+  const chooseDomain = async (value) => {
+    await filters.click()
+    await page.getByRole('button', { name: /^Filter domain,/ }).click()
+    await page.getByRole('option', { name: value, exact: true }).click()
+    await page.keyboard.press('Escape')
+  }
+  await filters.click()
+  await b('Filter domain, All domains').click()
   const legend = await page
-    .locator('.kg-legend i')
+    .locator('[role=option] .kg-domain-dot')
     .evaluateAll((dots) => dots.map((dot) => getComputedStyle(dot).backgroundColor))
-  assert.equal(new Set(legend).size, 4)
+  await page.keyboard.press('Escape')
+  await page.keyboard.press('Escape')
+  assert.equal(new Set(legend).size, 7)
   assert.deepEqual(
     palette,
     legend.map((color) => ({ color, label: color })),
@@ -140,6 +210,9 @@ try {
   const details = page.getByRole('complementary', { name: 'Knowledge details' })
   const overlay = map.locator('.ds-radial-highlight')
   const platform = b('Platform reliability')
+  const leo = map.locator('[data-node="leo"]')
+  const previous = b('Back to previous node')
+  const pressed = map.locator('[data-node][aria-pressed=true]')
   const highlighted = async (node) => {
     await expect(overlay).toHaveAttribute('data-highlight', await node.getAttribute('data-node'))
     await expect(overlay.locator('path').first()).toBeVisible()
@@ -262,6 +335,8 @@ try {
   // Stay on the same dot beyond the old 380 ms hover-to-center delay.
   await new Promise((resolve) => setTimeout(resolve, 550))
   await highlighted(project)
+  await expect(hint).toContainText('Payment migration')
+  await expect(hint).toHaveCSS('pointer-events', 'none')
   await expect(map).toHaveAttribute('viewBox', before)
   await expect(map.locator('[data-center]')).toHaveCount(0)
   await expect(details).toHaveCount(0)
@@ -269,9 +344,12 @@ try {
   if (process.env.CAPTURE) await page.screenshot({ path: process.env.CAPTURE + '/span-knowledge-hover.png' })
   await page.mouse.move(1, 1)
   await expect(overlay).toHaveCount(0)
+  await expect(hint).toHaveCount(0)
   await project.press('ArrowRight')
   await expect(platform).toBeFocused()
   await highlighted(platform)
+  await expect(hint).toContainText('Platform reliability')
+  await expect(platform).toHaveAttribute('aria-describedby', await hint.getAttribute('id'))
   await expect(map).toHaveAttribute('viewBox', before)
   await expect(details).toHaveCount(0)
   await page.keyboard.press('Enter')
@@ -312,7 +390,63 @@ try {
   await expect(map.locator('[data-direct]')).toHaveCount(links)
   assert.equal(await project.evaluate((node) => node.getAnimations().length), 0)
   if (process.env.CAPTURE) await page.screenshot({ path: process.env.CAPTURE + '/span-knowledge-focus.png' })
-  await b('Leo Tran').click()
+  // Zoom the existing Sankey in place, including pointer-anchored wheel and pan.
+  const viewWidth = () => map.evaluate((svg) => svg.viewBox.baseVal.width)
+  const fitted = await map.getAttribute('viewBox')
+  const fullWidth = await viewWidth()
+  await b('Zoom in').click()
+  await expect.poll(viewWidth).toBeLessThan(fullWidth)
+  await expect(project.locator('.ds-radial-dot')).toBeInViewport()
+  if (process.env.CAPTURE) await page.screenshot({ path: process.env.CAPTURE + '/span-sankey-zoom.png' })
+  const enlarged = await viewWidth()
+  await b('Zoom out').click()
+  await expect.poll(viewWidth).toBeCloseTo(fullWidth)
+  await project.press('=')
+  await expect.poll(viewWidth).toBeCloseTo(enlarged)
+  await project.press('-')
+  await expect.poll(viewWidth).toBeCloseTo(fullWidth)
+  const anchor = await project.evaluate((el) => {
+    const { e, f } = el.getScreenCTM()
+    return { x: e, y: f }
+  })
+  await page.mouse.move(anchor.x, anchor.y)
+  await page.mouse.wheel(0, -360)
+  await expect.poll(viewWidth).toBeLessThan(enlarged)
+  const anchored = await project.evaluate((el) => {
+    const { e, f } = el.getScreenCTM()
+    return { x: e, y: f }
+  })
+  assert.ok(Math.hypot(anchored.x - anchor.x, anchored.y - anchor.y) < 2)
+  const wheelBox = await map.getAttribute('viewBox')
+  await page.mouse.down()
+  await page.mouse.move(anchor.x + 60, anchor.y + 25, { steps: 5 })
+  await page.mouse.up()
+  await expect(map).not.toHaveAttribute('viewBox', wheelBox)
+  await flat('Payment migration')
+  await b('Fit map').click()
+  await expect(map).toHaveAttribute('viewBox', fitted)
+  await flat('Payment migration')
+  await expect(previous).toHaveCount(0)
+  await leo.click()
+  await flat('Leo Tran')
+  await expect(pressed).toHaveAttribute('data-node', 'leo')
+  const leoView = await map.getAttribute('viewBox')
+  await platform.hover()
+  await expect(status).toContainText('Platform reliability')
+  await expect(map).toHaveAttribute('viewBox', leoView)
+  await expect(pressed).toHaveAttribute('data-node', 'leo')
+  await platform.press('Enter')
+  await expect(pressed).toHaveAttribute('data-node', 'platform')
+  await previous.press('Enter')
+  await expect(pressed).toHaveAttribute('data-node', 'leo')
+  await expect(leo).toBeFocused()
+  await flat('Leo Tran')
+  await previous.click()
+  await expect(pressed).toHaveAttribute('data-node', 'migrate')
+  await expect(project).toBeFocused()
+  await flat('Payment migration')
+  await expect(previous).toHaveCount(0)
+  await leo.press('Space')
   await flat('Leo Tran')
   const next = context.first()
   const nextId = await next.getAttribute('data-node')
@@ -323,6 +457,8 @@ try {
   await expect(map.locator('[aria-pressed=true]')).toHaveAttribute('data-node', nextId)
   await page.keyboard.press('Escape')
   await expect(flow).toHaveCount(0)
+  await expect(previous).toHaveCount(0)
+  await expect(pressed).toHaveCount(0)
   assert.deepEqual(await positions(), original)
   assert.deepEqual(await map.boundingBox(), canvasBefore)
   const projects = b('Focus Projects')
@@ -346,7 +482,10 @@ try {
   await b('Back to ring').click()
   await projects.locator('.ds-radial-branch-name').click()
   await flat('Projects')
+  await b('Zoom in').click()
+  await expect.poll(viewWidth).toBeLessThan(fullWidth)
   await b('Back to ring').click()
+  await expect(map).toHaveAttribute('viewBox', before)
   await expect(details).toHaveCount(0)
   await b('Zoom in').click()
   await expect(map).not.toHaveAttribute('viewBox', before)
@@ -374,8 +513,16 @@ try {
   await expect(details.getByRole('heading', { name: 'Leo Tran' })).toBeVisible()
   await b('Show on graph').click()
   await flat('Leo Tran')
+  await expect(previous).toHaveCount(0)
   await tab('Free').click()
   await focused(b('Leo Tran'))
+  await project.press('Enter')
+  await expect(pressed).toHaveAttribute('data-node', 'migrate')
+  await previous.press('Space')
+  await expect(tab('Free')).toHaveAttribute('aria-selected', 'true')
+  await expect(leo).toBeFocused()
+  await focused(leo)
+  await expect(previous).toHaveCount(0)
   await expect(dots).toHaveCount(original.length)
   await expect(map.locator('[data-name="migrate"]')).toBeVisible()
   const collisions = await map.evaluate((svg) => {
@@ -390,6 +537,10 @@ try {
   assert.equal(collisions, 0)
   const freeView = await map.getAttribute('viewBox')
   const freeTarget = map.locator('[data-center]')
+  await freeTarget.click({ button: 'right' })
+  await expect(page.getByRole('menu', { name: 'Actions for Leo Tran' })).toBeVisible()
+  await page.getByPlaceholder('Search knowledge').click()
+  await expect(page.getByRole('menu')).toHaveCount(0)
   await freeTarget.hover()
   await highlighted(freeTarget)
   await expect(map).toHaveAttribute('viewBox', freeView)
@@ -402,27 +553,54 @@ try {
   await expect(details).toHaveCount(0)
   await tab('Explorer').click()
   await expect(details.getByRole('heading', { name: otherTitle, exact: true })).toBeVisible()
+  await b('Show on graph').click()
+  await expect(pressed).toHaveAttribute('data-node', 'migrate')
+  await expect(previous).toHaveCount(0)
+  await tab('Explorer').click()
   await b('Close details').click()
   await tab('Review 1').click()
   await expect(page.getByText(/Pending proposal/)).toBeVisible()
   await tab('Explorer').click()
   const search = page.getByRole('searchbox', { name: 'Search knowledge' })
-  await search.fill('pending proposal')
+  // Separate linked records contain “pending” and “proposal”. Only the
+  // unapproved quote contains the phrase, so check the exact phrase.
+  await search.fill('"pending proposal"')
   await expect(page.getByText(/No matches/)).toBeVisible()
   await search.fill('Rollout plan')
   await page.getByRole('button', { name: /^Rollout plan document/ }).click()
   await b('Show on graph').click()
   await flat('Rollout plan')
   await search.fill('')
+  await project.press('Enter')
+  await leo.press('Enter')
+  await expect(previous).toBeVisible()
+  await search.fill('Payment migration')
+  await expect(previous).toHaveCount(0)
+  await search.fill('')
+  await expect(pressed).toHaveCount(0)
+  const theme = async (name) => {
+    // Change the shared preference without navigating away from the current graph.
+    const profile = await browserContext.newPage()
+    await profile.goto(server.resolvedUrls.local[0] + '?role=em#/profile')
+    await profile.getByRole('tablist', { name: 'Theme' }).getByRole('tab', { name }).click()
+    await expect(page.locator('html')).toHaveAttribute('data-theme', name.toLowerCase())
+    await profile.close()
+  }
+  await theme('Light')
   for (const width of [944, 320, 390]) {
     await page.setViewportSize({ width, height: 854 })
     await page.mouse.move(0, 0)
     await expect(status).toContainText(/nodes · \d+ links/)
-    const filter = await page.locator('.kg-legend button').first().boundingBox()
+    await expect(page.locator('.kg-legend')).toHaveCount(0)
+    const toolbar = await page.locator('.ds-radial-controls').boundingBox()
+    const chart = await page.locator('.kg-main').boundingBox()
     const counts = await status.boundingBox()
-    assert.ok(counts.y >= filter.y && counts.y + counts.height <= filter.y + filter.height)
+    assert.ok(chart.x + chart.width - counts.x - counts.width <= 15)
+    assert.ok(chart.y + chart.height - counts.y - counts.height <= 24)
+    assert.ok(counts.x >= toolbar.x + toolbar.width || counts.y >= toolbar.y + toolbar.height)
     assert.ok(await status.locator('span').evaluate((el) => el.scrollWidth <= el.clientWidth))
     const overview = await map.boundingBox()
+    assert.ok(counts.y >= overview.y + overview.height)
     await checkTargets()
     await project.hover()
     await expect(status).toContainText('Payment migration')
@@ -430,10 +608,17 @@ try {
   }
   await b('Payment migration').press('Enter')
   await flat('Payment migration')
+  await leo.press('Enter')
+  await expect(previous).toBeInViewport({ ratio: 1 })
+  for (const button of ['Back to ring', 'Zoom in', 'Zoom out', 'Fit map'])
+    await expect(b(button)).toBeInViewport({ ratio: 1 })
+  if (process.env.CAPTURE) await page.screenshot({ path: process.env.CAPTURE + '/span-sankey-mobile.png' })
   await expect(map.locator('[data-marker]')).toHaveCount(original.length)
   await expect(map.locator('[data-lane]')).toHaveCount(total)
   assert.ok(await page.locator('.kg-page').evaluate((el) => el.scrollWidth <= el.clientWidth))
   await b('Back to ring').click()
+  await expect(previous).toHaveCount(0)
+  await expect(pressed).toHaveCount(0)
   await expect(details).toHaveCount(0)
   await expect(branch).toHaveCSS('opacity', '0')
   await checkSectorFocus()
@@ -441,12 +626,18 @@ try {
   await b('Zoom in').click()
   await expect(branch).toHaveCSS('opacity', '1')
   await b('Fit map').click()
-  await b('Delivery').click()
+  await project.press('Enter')
+  await leo.press('Enter')
+  await expect(previous).toBeVisible()
+  await chooseDomain('Delivery')
+  await expect(previous).toHaveCount(0)
+  await expect(pressed).toHaveCount(0)
   await expect(b('Leo Tran')).toHaveCount(0)
-  await b('Delivery').click()
+  await chooseDomain('All domains')
   await expect(b('Leo Tran')).toHaveCount(1)
   // Background sync while inspecting a record must preserve manual navigation.
   await page.setViewportSize({ width: 1440, height: 990 })
+  await theme('Dark')
   const addEvidence = async (count) => {
     version++
     const size = await map.locator('.ds-radial-point').count()
@@ -491,10 +682,45 @@ try {
   assert.equal(updated.get('migrate'), freePositions.get('migrate'))
   for (const id of freePositions.keys()) assert.ok(updated.has(id))
   await expect(map.locator('[data-node="evidence:new4"]')).toHaveAttribute('data-neighbor', 'true')
+  await map.locator('[data-node="evidence:new4"]').press('Shift+F10')
+  await expect(page.getByRole('menuitem', { name: 'Show in Explorer' })).toBeVisible()
+  await expect(page.getByRole('menuitem', { name: /Open record|Trace path|Show impact/ })).toHaveCount(0)
+  await page.keyboard.press('Escape')
   await b('Fit map').click()
   await expect(map.locator('[data-center]')).toHaveCount(0)
+
+  // Sync can withdraw a past or current node without changing the page context.
+  const evidence = map.locator('[data-node="evidence:new4"]')
+  const refreshEvidence = async (visible) => {
+    version++
+    await b('Refresh knowledge').click()
+    await expect(evidence).toHaveCount(visible ? 1 : 0)
+  }
+  await project.press('Enter')
+  await evidence.press('Enter')
+  await leo.press('Enter')
+  const index = claims.findIndex((c) => c.id === 'new4')
+  assert.ok(index >= 0)
+  const [withdrawn] = claims.splice(index, 1)
+  await refreshEvidence(false)
+  await previous.click()
+  await expect(project).toHaveAttribute('aria-pressed', 'true')
+  await expect(previous).toHaveCount(0)
+  claims.splice(index, 0, withdrawn)
+  await refreshEvidence(true)
+  await evidence.press('Enter')
+  await expect(evidence).toHaveAttribute('aria-pressed', 'true')
+  claims.splice(index, 1)
+  await refreshEvidence(false)
+  await expect(pressed).toHaveCount(0)
+  await expect(previous).toHaveCount(0)
+  claims.splice(index, 0, withdrawn)
+  await refreshEvidence(true)
+  await expect(pressed).toHaveCount(0)
   await page.emulateMedia({ reducedMotion: 'no-preference' })
   await page.reload()
+  // Wait for the asynchronous evidence projection before measuring the ring.
+  await expect(map.locator('[data-node="evidence:new4"]')).toHaveCount(1)
   await expect(ambient).toHaveCount(6)
   // The ring's own dots and paths travel both ways. A canvas crossfade can't pass.
   const verifyTravel = async (selector) => {
@@ -554,7 +780,16 @@ try {
   await page.reload()
   await page.setViewportSize({ width: 390, height: 844 })
   const trace = page.locator('.kt')
-  await b('Trace connections').click()
+  await expect(b('Trace connections')).toHaveCount(0)
+  await map.click({ position: { x: 8, y: 8 } })
+  await expect(map).toHaveCSS('outline-style', 'none')
+  await map.click({ button: 'right', position: { x: 8, y: 8 } })
+  await expect(page.getByRole('menuitem', { name: 'Trace connections' })).toBeVisible()
+  await page.keyboard.press('Escape')
+  await expect(map).toBeFocused()
+  await expect(map).toHaveCSS('outline-style', 'none')
+  await map.click({ button: 'right', position: { x: 8, y: 8 } })
+  await page.getByRole('menuitem', { name: 'Trace connections' }).click()
   await b('Starting point').click()
   await page.getByRole('option', { name: /^Payment migration · project/i }).click()
   await b('Destination').click()
@@ -575,6 +810,7 @@ try {
   for (const [id, from, subject, verb, to, object] of [
     ['squad', 'team', 'Platform Team', 'maintains', 'repository', 'Billing Repo'],
     ['api', 'api', 'Billing API', 'is implemented in', 'repository', 'Billing Repo'],
+    ['pod', 'pod', 'prod/ledger-101', 'runs on', 'node', 'prod/worker-2'],
     ['term', 'definition', 'Latency definition', 'defines', 'concept', 'Latency'],
   ]) {
     claims.push({
@@ -624,12 +860,19 @@ try {
       quote: 'From ' + validFrom + ', Platform Team is part of ' + object + '.',
     })
   }
+  data.items.push(guide)
   version++
   await page.reload()
+  await filters.click()
   await b('Filter domain, All domains').click()
-  await page.getByRole('option', { name: 'Engineering' }).click()
+  await expect(page.getByRole('option', { name: 'Infrastructure' })).toBeVisible()
+  for (const name of ['Communication', 'Knowledge'])
+    await expect(page.getByRole('option', { name, exact: true })).toBeVisible()
+  for (const name of ['Organization', 'Engineering'])
+    await expect(page.getByRole('option', { name, exact: true })).toHaveCount(0)
+  await page.getByRole('option', { name: 'Architecture' }).click()
   await tab('Explorer').click()
-  await expect(page.locator('.kg-row')).toHaveCount(2)
+  await expect(page.locator('.kg-row')).toHaveCount(1 + data.items.filter((r) => r.kind === 'service').length)
   await page.locator('.kg-row').filter({ hasText: 'Billing API' }).click()
   await expect(page.locator('.kg-detail-body')).toContainText('Billing Repo')
   await expect(page.locator('.kg-detail-body')).toContainText('Also known as PayEdge')
@@ -650,10 +893,23 @@ try {
   }
   await b('Back to links').click()
   await tab('Ontology').click()
-  await expect(page.locator('.ko-title')).toContainText('34 entity types · 37 relationships')
-  for (const domain of ['Organization', 'Engineering', 'Knowledge', 'Communication']) {
+  await expect(page.locator('.ko-title')).toContainText('86 entity types · 114 relationships')
+  for (const [domain, count] of Object.entries({
+    People: 11,
+    Delivery: 7,
+    Operations: 11,
+    Strategy: 4,
+    Architecture: 9,
+    Communication: 5,
+    Knowledge: 5,
+    Infrastructure: 13,
+    Product: 4,
+    Code: 6,
+    QA: 5,
+    'CI/CD': 6,
+  })) {
     await page.getByLabel('Search ontology').fill(domain)
-    await expect(page.locator('.ko article')).toHaveCount(domain === 'Engineering' ? 5 : 4)
+    await expect(page.locator('.ko article')).toHaveCount(count)
   }
   await tab('Relationships').click()
   await page.getByLabel('Search ontology').fill('maintains')

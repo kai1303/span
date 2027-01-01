@@ -5,6 +5,16 @@
   flex-wrap: wrap;
   padding-bottom: 16px;
 }
+@container (max-width: 520px) {
+  .pt-tools .ds-stack-icons {
+    grid-template-columns: 1fr 1.3fr 0.85fr;
+  }
+}
+@container (max-width: 340px) {
+  .pt-tools .ds-stack-icons .ds-segment {
+    font-size: 11px;
+  }
+}
 .pt-team thead th:nth-child(1) {
   width: 21%;
 }

@@ -9,6 +9,8 @@ fn settings() -> Selection {
         insights: true,
         people: false,
         flow: false,
+        personal: false,
+        engineering: false,
     }
 }
 #[test]
@@ -39,6 +41,16 @@ fn only_specific_repositories_and_chosen_data_are_valid() {
     s.requests = false;
     s.first_review = false;
     s.merge_time = false;
+    assert!(s.validate().is_err());
+}
+#[test]
+fn engineering_requires_both_flow_and_insights() {
+    let mut s = settings();
+    s.engineering = true;
+    assert!(s.validate().is_err());
+    s.flow = true;
+    assert!(s.validate().is_ok());
+    s.insights = false;
     assert!(s.validate().is_err());
 }
 #[test]
@@ -136,4 +148,25 @@ fn history_is_opt_in_scoped_and_replaced_by_number() {
     assert_eq!(fresh[0].history[0].title, "Revised");
     history::retain(&mut fresh, vec![], now + 181 * 86400);
     assert!(fresh[0].history.is_empty());
+}
+
+#[test]
+fn only_active_selections_supply_factory_sources() {
+    let role = crate::store::Role::Contributor;
+    let connection = |paused, id: &str| Connection {
+        selection: Some(settings()),
+        viewer: Account {
+            id: id.into(),
+            login: "tester".into(),
+        },
+        paused,
+        ..Connection::default()
+    };
+    assert!(connection(true, "account").sources(role).is_empty());
+    assert!(connection(false, "").sources(role).is_empty());
+    assert!(Connection::default().sources(role).is_empty());
+    let sources = connection(false, "account").sources(role);
+    assert_eq!(sources.len(), 1);
+    assert_eq!(sources[0].slug, "cli/cli");
+    assert!(sources[0].role == role);
 }

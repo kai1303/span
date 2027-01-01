@@ -68,7 +68,15 @@ test('every gallery entry has a dedicated Brave interaction check', () => {
   const cli = fileURLToPath(import.meta.resolve('@playwright/test/cli'))
   const list = execFileSync(
     process.execPath,
-    [cli, 'test', '--config', 'tests/brave.config.mjs', '--list', '--reporter=json'],
+    [
+      cli,
+      'test',
+      '--config',
+      'tests/brave.config.mjs',
+      'gallery-.*\\.spec\\.mjs$',
+      '--list',
+      '--reporter=json',
+    ],
     { encoding: 'utf8' },
   )
   const { suites } = JSON.parse(list)

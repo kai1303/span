@@ -1,17 +1,7 @@
+import { TwoToneIcon } from '../../../design-system/TwoToneIcon'
+import { workspaceGlyphs } from '../../../design-system/workspaceGlyphs'
 import { useMemo, useState } from 'react'
-import {
-  ArrowRightLeft,
-  Bot,
-  ChevronDown,
-  ClipboardCheck,
-  CodeXml,
-  Gauge,
-  Pencil,
-  Plus,
-  Sprout,
-  UserRound,
-  Users,
-} from 'lucide-react'
+import { ArrowRightLeft, ChevronDown, ClipboardCheck, Pencil, Plus, Sprout, Users } from 'lucide-react'
 import {
   Button,
   Collapse,
@@ -41,7 +31,11 @@ type Props = SummaryProps & {
   loadSamples?: () => Promise<void>
   save: (item: RecordItem) => Promise<void>
 }
-const icons = { 'Human-led': UserRound, 'AI-assisted': CodeXml, 'Agent-led': Bot }
+const icons = {
+  'Human-led': workspaceGlyphs.person,
+  'AI-assisted': workspaceGlyphs.code,
+  'Agent-led': workspaceGlyphs.agent,
+}
 export function DelegationPage(props: Props) {
   const { items, today, create, save } = props
   const [query, search] = useState('')
@@ -144,7 +138,7 @@ export function DelegationPage(props: Props) {
           </Button>
         )}
         <Button variant="quiet" className="end" onClick={() => props.go('capacity')}>
-          <Gauge />
+          <TwoToneIcon {...workspaceGlyphs.capacity} size="auto" />
           Capacity planning
         </Button>
       </div>
@@ -206,7 +200,6 @@ type RowProps = {
 function DelegationRow({ row, props, expanded, toggle, review, transfer }: RowProps) {
   const { item, person, work, project, due } = row
   const { today, edit, open, go, create } = props
-  const Icon = icons[item.execution!]
   const action = active(item) ? 'Review' : 'Reopen'
   const late = due && item.target < today
   const last = item.comments?.at(-1)
@@ -231,12 +224,12 @@ function DelegationRow({ row, props, expanded, toggle, review, transfer }: RowPr
           </Button>
         ) : (
           <span className="line dg-person">
-            <UserRound />
+            <TwoToneIcon {...workspaceGlyphs.person} size="auto" />
             Me
           </span>
         )}
         <span className="line dg-mode" data-agent={item.execution === 'Agent-led'}>
-          <Icon />
+          <TwoToneIcon {...icons[item.execution!]} size="auto" />
           {item.execution}
         </span>
         <span className="dg-level">{item.autonomy}</span>

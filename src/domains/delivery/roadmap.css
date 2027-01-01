@@ -175,6 +175,7 @@
   }
   .rm-toolbar .rm-period {
     flex: 1 1 100%;
+    min-width: 0;
   }
   .dm .rm-period .ds-switcher {
     flex: 1;

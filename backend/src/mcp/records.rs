@@ -15,19 +15,6 @@ const MISSING: &str = "Record not found in this workspace.";
 
 #[derive(Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
-pub struct Find {
-    query: Option<String>,
-    /// task, project, document, link, meeting, risk, stakeholder, decision, commitment, objective, initiative, budget, metric, service, deployment or incident. Omit for all visible kinds.
-    kind: Option<String>,
-    status: Option<String>,
-    /// Filter tasks by the exact project ID.
-    project_id: Option<String>,
-    offset: Option<usize>,
-    /// From 1 to 25, default 10.
-    limit: Option<usize>,
-}
-#[derive(Deserialize, JsonSchema)]
-#[serde(deny_unknown_fields)]
 pub struct Get {
     id: String,
 }
@@ -54,12 +41,15 @@ pub struct ChangeStatus {
 
 #[derive(Clone)]
 pub struct Workspace {
-    client: Client,
-    base: String,
-    space: String,
+    pub(super) reviews: Option<super::factory::Reviews>,
+    pub(super) triage_chat: Option<String>,
+    pub(super) intake_selection: Option<crate::factory::effort::Selection>,
+    pub(super) client: Client,
+    pub(super) base: String,
+    pub(super) space: String,
 }
 
-fn visible(snapshot: &Snapshot) -> BTreeSet<&str> {
+pub(super) fn visible(snapshot: &Snapshot) -> BTreeSet<&str> {
     reportable_records(&snapshot.data.items, KINDS)
 }
 
@@ -100,13 +90,16 @@ impl Workspace {
             .build()
             .map_err(|_| OFFLINE)?;
         Ok(Self {
+            reviews: None,
+            triage_chat: None,
+            intake_selection: None,
             client,
             base: format!("http://127.0.0.1:{port}/api/v1/workspaces/{space}"),
             space: space.into(),
         })
     }
 
-    async fn load(&self, expected: Option<u64>) -> Result<Snapshot> {
+    pub(super) async fn load(&self, expected: Option<u64>) -> Result<Snapshot> {
         let response = self
             .client
             .get(&self.base)
@@ -123,45 +116,36 @@ impl Workspace {
         Ok(snapshot)
     }
 
-    pub async fn search(&self, filter: Find) -> Result<Value> {
-        let limit = filter.limit.unwrap_or(10);
-        if !(1..=25).contains(&limit) {
-            return Err("Limit must be between 1 and 25.");
-        }
-        let kind = match filter.kind.as_deref() {
-            Some("task") => Some("issue"),
-            Some("initiative") => Some("strategy"),
-            Some(k) if KINDS.contains(&k) => Some(k),
-            None => None,
-            _ => return Err("Choose a public Span record kind."),
-        };
-        let query = filter.query.unwrap_or_default().trim().to_lowercase();
-        let snapshot = self.load(None).await?;
-        let visible = visible(&snapshot);
-        let rows = snapshot.data.items.iter().filter(|r| {
-            visible.contains(r["id"].as_str().unwrap_or_default())
-                && kind.is_none_or(|k| r["kind"] == k)
-                && filter.status.as_ref().is_none_or(|s| r["status"] == *s)
-                && filter
-                    .project_id
-                    .as_ref()
-                    .is_none_or(|p| r["kind"] == "issue" && r["projectId"] == *p)
-                && ["title", "id"].iter().any(|key| {
-                    r[*key]
-                        .as_str()
-                        .is_some_and(|v| v.to_lowercase().contains(&query))
-                })
-        });
-        let offset = filter.offset.unwrap_or_default();
-        let mut items = Vec::with_capacity(limit);
-        let mut total = 0;
-        for row in rows {
-            if total >= offset && items.len() < limit {
-                items.push(public_fields(row, false));
+    pub async fn search(&self, filter: super::search::Find) -> Result<Value, String> {
+        filter.validate()?;
+        let url = format!("{}/search/mcp", self.base);
+        // Background indexing and slow model calls return 202. Keep retries
+        // inside one MCP call, including for the in-process chat bridge.
+        let start = tokio::time::Instant::now();
+        let mut delay = 35;
+        loop {
+            let response = self
+                .client
+                .post(&url)
+                .json(&filter)
+                .send()
+                .await
+                .map_err(|_| OFFLINE)?;
+            match response.status().as_u16() {
+                200 => return response.json().await.map_err(|_|OFFLINE.to_owned()),
+                202 if start.elapsed() < Duration::from_secs(15) => {
+                    tokio::time::sleep(Duration::from_millis(delay)).await;
+                    delay = (delay * 2).min(300);
+                }
+                202 => return Err("Span is still indexing. Retry the same search shortly.".into()),
+                422 => {
+                    let problem: Value = response.json().await.map_err(|_|OFFLINE)?;
+                    return Err(problem["title"].as_str().unwrap_or("Invalid search.").to_owned())
+                }
+                404 => return Err("Start the updated Span API to use search.".into()),
+                _ => return Err("Search unavailable. Check Meilisearch and, for related matches, local Ollama. Retry shortly.".into())
             }
-            total += 1;
         }
-        Ok(json!({"workspace":self.space,"revision":snapshot.revision,"total":total,"items":items}))
     }
 
     pub async fn get(&self, get: Get) -> Result<Value> {

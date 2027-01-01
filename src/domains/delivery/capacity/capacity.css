@@ -42,10 +42,6 @@
   font-weight: 550;
   letter-spacing: -0.7px;
 }
-.cap-metrics > div:last-child svg,
-.cap-flow[data-agent='true'] svg {
-  color: var(--accent-icon);
-}
 .cap-team,
 .cap-scope {
   margin-top: 24px;

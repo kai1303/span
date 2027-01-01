@@ -1,19 +1,7 @@
+import { TwoToneIcon } from './TwoToneIcon'
+import { workspaceGlyphs } from './workspaceGlyphs'
 import { useState, type ReactNode } from 'react'
-import {
-  ArrowRight,
-  CalendarCheck,
-  ChevronDown,
-  CircleAlert,
-  Clock3,
-  Folder,
-  Link2,
-  ListChecks,
-  LockKeyhole,
-  MapPin,
-  Plus,
-  UsersRound,
-  X,
-} from 'lucide-react'
+import { ArrowRight, CalendarCheck, ChevronDown, CircleAlert, Plus, X } from 'lucide-react'
 import { motion } from 'motion/react'
 import {
   Button,
@@ -80,7 +68,7 @@ function MeetingSchedule({ item, update, plan, changeEnd, warning, loading }: Pr
         </div>
       </div>
       <div className="line mc-length">
-        <Clock3 aria-hidden />
+        <TwoToneIcon {...workspaceGlyphs.time} size="auto" />
         <span>{duration(item.minutes ?? 0)}</span>
         <DurationPresets value={item.minutes} onChange={(minutes) => update({ minutes })} />
       </div>
@@ -140,7 +128,7 @@ function Participants({ item, contacts, update }: Props) {
   return (
     <div className="mc-row">
       <span>
-        <UsersRound />
+        <TwoToneIcon {...workspaceGlyphs.team} size="auto" />
         Participants
       </span>
       <div className="line mc-people">
@@ -254,7 +242,7 @@ export function MeetingComposer(props: Props) {
         !editing
           ? () => (
               <small className="line mc-local">
-                <LockKeyhole />
+                <TwoToneIcon {...workspaceGlyphs.lock} size="auto" />
                 Span only · No invites sent
               </small>
             )
@@ -280,7 +268,7 @@ export function MeetingComposer(props: Props) {
         <MeetingContext key={item.people?.join(',')} history={props.history} />
         <div className="mc-row">
           <span>
-            <Folder />
+            <TwoToneIcon {...workspaceGlyphs.projects} size="auto" />
             Project
           </span>
           <div className="line mc-links">
@@ -289,7 +277,7 @@ export function MeetingComposer(props: Props) {
           </div>
         </div>
         <Button className="line mc-disclose" aria-expanded={details} onClick={() => showDetails(!details)}>
-          <MapPin />
+          <TwoToneIcon {...workspaceGlyphs.location} size="auto" />
           {details
             ? 'Location and meeting link'
             : item.location || (item.joinUrl ? 'Meeting link added' : 'Add location or meeting link')}
@@ -305,7 +293,7 @@ export function MeetingComposer(props: Props) {
               onChange={(e) => update({ location: e.target.value })}
             />
             <div className="line">
-              <Link2 />
+              <TwoToneIcon {...workspaceGlyphs.link} size="auto" />
               <Input
                 type="url"
                 aria-label="Meeting link"
@@ -322,7 +310,7 @@ export function MeetingComposer(props: Props) {
         {linkInvalid && <small role="alert">Use an HTTPS link without embedded credentials.</small>}
       </div>
       <Button className="line mc-disclose" aria-expanded={expanded} onClick={() => toggle(!expanded)}>
-        <ListChecks />
+        <TwoToneIcon {...workspaceGlyphs.explorer} size="auto" />
         {expanded || item.body ? 'Agenda and private notes' : 'Add agenda and private notes'}
         <ChevronDown className="end" />
       </Button>

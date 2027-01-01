@@ -1,5 +1,8 @@
+import { TwoToneIcon } from '../../design-system/TwoToneIcon'
+import { workspaceGlyphs } from '../../design-system/workspaceGlyphs'
+import type { knowledgeMap } from './knowledgeMap'
 import { useMemo, useState } from 'react'
-import { ArrowUpRight, Check, ChevronDown, Shapes, Sparkles, Waypoints } from 'lucide-react'
+import { ArrowUpRight, Check, ChevronDown, Sparkles } from 'lucide-react'
 import { motion } from 'motion/react'
 import { useControlMotion } from '../../design-system/motion'
 import {
@@ -13,13 +16,20 @@ import {
   Switcher,
 } from '../../design-system/primitives'
 import type { RecordItem } from '../../workspace'
-import type { Decision, Definition, Knowledge, KnowledgeChange } from './knowledge'
+import {
+  knowledgeNames,
+  type Decision,
+  type Definition,
+  type Knowledge,
+  type KnowledgeChange,
+} from './knowledge'
 import { catalog, signature, type CatalogRow } from './ontology'
 import './knowledge-ontology.css'
 
 const sections = ['Entities', 'Relationships', 'Discovery'] as const
 type Props = {
   items: RecordItem[]
+  model: ReturnType<typeof knowledgeMap>
   state?: Knowledge
   example: boolean
   busy: boolean
@@ -62,7 +72,7 @@ function DefinitionReview({
         <div className="kg-evidence" key={c.id}>
           <p>“{c.quote}”</p>
           <small>
-            {{ slack: 'Slack', googlemeet: 'Google Meet', documents: 'Span' }[c.app]} ·{' '}
+            {c.app === 'documents' ? 'Span' : knowledgeNames[c.app]} ·{' '}
             {c.url && /^(https:\/\/|#\/documents\/)/.test(c.url) ? (
               <Anchor href={c.url} target="_blank" rel="noreferrer">
                 {c.title}
@@ -156,14 +166,19 @@ function DefinitionReview({
 
 export function KnowledgeOntology(props: Props) {
   const { state, items, change, example, busy, inspect, review } = props
-  const data = useMemo(() => catalog(items, state), [items, state])
+  const { model } = props
+  const data = useMemo(() => catalog(items, state, model), [items, state, model])
   const pending = data.Discovery.filter((r) => r.definition?.status === 'pending').length
   const [section, switchTo] = useState<(typeof sections)[number]>(pending ? 'Discovery' : 'Entities')
   const [query, search] = useState('')
   const [expanded, expand] = useState('')
   const discovery = section === 'Discovery'
   const { update } = useControlMotion()
-  const Icon = discovery ? Sparkles : section === 'Entities' ? Shapes : Waypoints
+  const glyph = discovery
+    ? workspaceGlyphs.briefing
+    : section === 'Entities'
+      ? workspaceGlyphs.ontology
+      : workspaceGlyphs.knowledge
   const q = query.trim().toLowerCase()
   function matches(row: CatalogRow) {
     const revision = row.definition?.history.at(-1)
@@ -209,7 +224,7 @@ export function KnowledgeOntology(props: Props) {
           <div className="ko-intro">
             <p>
               {example
-                ? 'Discovery uses selected Slack mentions, Meet transcripts and Span documents in your personal workspace.'
+                ? 'Discovery uses selected Slack messages, Meet transcripts, Notion and Confluence Cloud pages and Span documents in your personal workspace.'
                 : state?.automatic
                   ? 'Span learns a relationship type when two apps use it. Matching facts enter the graph automatically when their records are unambiguous. Review exceptions below.'
                   : 'Check the original wording before certifying a definition.'}
@@ -282,7 +297,7 @@ export function KnowledgeOntology(props: Props) {
           return (
             <article key={r.id}>
               <Button className="kg-row line" aria-expanded={open} onClick={() => expand(open ? '' : r.id)}>
-                <Icon />
+                <TwoToneIcon {...glyph} size={16} />
                 <span>{r.label}</span>
                 <small className="ko-detail">{r.detail}</small>
                 <small className="end">

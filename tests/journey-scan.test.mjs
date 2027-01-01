@@ -7,6 +7,8 @@ import { journeyCommand, scanPrompt } from '../src/shell/journeyCommand.ts'
 import { requestBody } from '../src/shell/agentClient.ts'
 import { composeMessage, followUps } from '../src/design-system/corner/agent.ts'
 import { agentSuggestions } from '../src/shell/agentSuggestions.ts'
+import { peopleSummary } from '../src/shell/peopleSummary.ts'
+import { newCandidate, move } from '../src/domains/hiring/model.ts'
 import { readRoute } from '../src/shell/navigation.ts'
 
 const today = '2026-12-28'
@@ -141,4 +143,27 @@ test('local scan commands support both boards, stay out of tools and cannot fall
   assert.equal(msg.spanMcp, false)
   assert.equal(msg.tools, false)
   assert.deepEqual(followUps([msg], context), [])
+})
+
+test('People counts active records once and surfaces only follow-ups and plans needing attention', () => {
+  const due = newCandidate(today)
+  due.candidate.followUp = today
+  due.title = 'Private applicant'
+  const items = [
+    person('automatic'),
+    person('future', { onboarding: plan('2027-02-01') }),
+    person('confirmed', { onboarding: plan(today, stages.length) }),
+    person('leaving', { onboarding: plan(today), offboarding: departure(today) }),
+    person('former', { offboarding: departure(today, { completed: today }) }),
+  ]
+  const records = [
+    ...items,
+    due,
+    newCandidate(today),
+    move(newCandidate(today), 'Rejected', today, 'Missing qualifications'),
+  ]
+  assert.deepEqual(peopleSummary(records, items, today, new Set(['automatic'])), {
+    counts: { hiring: 2, onboarding: 2, offboarding: 1 },
+    attention: { hiring: 1, onboarding: 1, offboarding: 1 },
+  })
 })

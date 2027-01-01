@@ -1,5 +1,7 @@
+import { TwoToneIcon } from '../../design-system/TwoToneIcon'
+import { workspaceGlyphs } from '../../design-system/workspaceGlyphs'
 import { useState } from 'react'
-import { CalendarOff, Plus, X } from 'lucide-react'
+import { Plus, X } from 'lucide-react'
 import { DraftDialog } from '../../design-system/DraftDialog'
 import { Button, DatePicker, Tooltip } from '../../design-system/primitives'
 import { moveDay, parseDay } from '../../design-system/dates'
@@ -26,7 +28,7 @@ export function DaysOffButton({ member, today, edit }: { member: Member; today: 
       onClick={edit}
       aria-label={['Days off for ' + person.title, label, dates].filter(Boolean).join(', ')}
     >
-      {timeOff ? <CalendarOff aria-hidden /> : <Plus aria-hidden />}
+      {timeOff ? <TwoToneIcon {...workspaceGlyphs.away} size="auto" /> : <Plus aria-hidden />}
       <span>
         {label}
         {dates && <small>{dates}</small>}

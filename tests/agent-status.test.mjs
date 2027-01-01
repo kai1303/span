@@ -30,7 +30,16 @@ test('only opening the matching conversation clears its unread state', () => {
 })
 test('each history row identifies its own status', () => {
   assert.match(chatLabel(waiting), /Working/)
-  assert.match(chatLabel(ready), /Unread/)
+  assert.equal(chatLabel(ready), '')
   assert.match(chatLabel(failed), /Failed/)
   assert.equal(chatLabel(markRead([ready], 'two')[0]), '')
+})
+test('unopened history counts toward the badge and a stale receipt cannot clear a newer reply', () => {
+  const stored = { id: 'stored', title: 'First question', unread: 'ready' }
+  const live = { ...ready, unreadTurn: 'new' }
+  assert.equal(agentStatus([stored, live, waiting]).count, 2)
+  assert.equal(agentStatus([stored, waiting]).target, stored.id)
+  assert.equal(agentStatus([{ ...stored, unread: undefined }]), undefined)
+  assert.equal(markRead([live], live.id, 'previous')[0].unread, 'ready')
+  assert.equal(markRead([live], live.id, 'new')[0].unread, undefined)
 })

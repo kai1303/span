@@ -14,6 +14,9 @@ for (const [name, label, item] of [
     await expect(b('Back to overview', chart)).toBeVisible()
     await b('Back to overview', chart).click()
     await expect(b('Reset camera', chart)).toBeVisible()
+    for (const mode of ['2D', '3D']) {
+      await expect(tab(mode, chart).locator(':scope > .ds-two-tone')).toBeVisible()
+    }
     await tab('2D', chart).click()
     await expect(tab('2D', chart)).toHaveAttribute('aria-selected', 'true')
     await tab('3D', chart).click()
@@ -46,6 +49,11 @@ demo('BubbleChart', 'change the quarter and inspect a bubble', async ({ role, ta
   await plot.locator('.recharts-scatter-symbol').first().hover()
   await expect(plot).toContainText('Benefit')
   await expect(plot).toContainText('Cost')
+  await role('button', 'Direct labels').click()
+  await expect(plot).toContainText('Cost 9')
+  const marker = role('button', 'Index', plot)
+  await marker.press('Enter')
+  await expect(marker).toHaveAttribute('aria-pressed', 'true')
 })
 demo('TrendChart', 'change quarters and inspect the latest measurement', async ({ role, tab, b }) => {
   await tab('Q1', role('tablist', /Success rate/)).click()
@@ -76,6 +84,15 @@ demo('DailyTimeline', 'open an engineering sync from the time track', async ({ b
 demo('DonutChart', 'focus a time slice and verify the percentage', async ({ b, s }) => {
   await b(/^Meetings, 2.25h/).focus()
   await expect(s.locator('#allocation-preview')).toContainText('28%')
+})
+demo('TrafficFlow', 'trace two stops and clear the route', async ({ b }) => {
+  await b('Web, 78 requests').click()
+  const link = b('Search → Cache, 75 requests')
+  await link.press('Enter')
+  await expect(link).toHaveAttribute('aria-pressed', 'true')
+  await expect(b('Web, 75 requests')).toHaveAttribute('aria-pressed', 'true')
+  await link.press('Escape')
+  await expect(b('Web, 78 requests')).toHaveAttribute('aria-pressed', 'false')
 })
 demo('SankeyChart', 'isolate a flow and restore all paths', async ({ b }) => {
   const path = b('Bug → Web, 2')

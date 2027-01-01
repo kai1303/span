@@ -1,0 +1,118 @@
+.cg-analysis {
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.cg-analysis .ds-switcher + button {
+  margin-left: auto;
+}
+.cg-ask form {
+  margin-left: auto;
+  flex: 1 1 250px;
+  max-width: 450px;
+  gap: 6px;
+}
+.cg-ask input {
+  min-width: 0;
+  flex: 1;
+}
+.cg-editor {
+  padding: 16px 20px;
+  display: grid;
+  gap: 16px;
+}
+.cg-editor p,
+.cg-inspector p,
+.cg-reply {
+  font-size: 13px;
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+  margin: 0;
+}
+.cg-inspector p {
+  margin: 10px 0 14px;
+}
+.cg-editor small {
+  color: var(--muted);
+}
+.cg-reply {
+  justify-content: space-between;
+}
+.cg-inspector .cg-row svg {
+  width: 14px;
+  height: 14px;
+}
+.cg-analysis ~ .cg-stage {
+  --cg-height: clamp(480px, calc(100dvh - 300px), 860px);
+}
+@container (max-width: 500px) {
+  .cg-ask form {
+    flex-basis: 100%;
+  }
+  .cg-analysis .ds-switcher + button {
+    margin-left: 0;
+  }
+}
+.cg-discoveries {
+  flex-wrap: wrap;
+  gap: 6px;
+  overflow-wrap: anywhere;
+}
+.cg-discoveries button {
+  max-width: 100%;
+  white-space: normal;
+}
+.cg-discoveries ~ .cg-stage {
+  --cg-height: clamp(455px, calc(100dvh - 380px), 820px);
+}
+.cg-concepts {
+  max-height: min(50dvh, 440px);
+  overflow-y: auto;
+  scrollbar-width: thin;
+}
+.cg-concepts .cg-row {
+  justify-content: flex-start;
+}
+.cg-concepts .cg-link {
+  white-space: normal;
+}
+
+.cg-model-bar,
+.cg-model-tools {
+  min-width: 0;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.cg-model-bar .cg-trail {
+  flex: 1 1 220px;
+}
+.cg-model-bar ~ .cg-stage {
+  --cg-height: clamp(455px, calc(100dvh - 338px), 820px);
+}
+.cg-model-tools {
+  width: max-content;
+  max-width: 100%;
+}
+.cg-model-details {
+  max-height: 70dvh;
+  overflow-y: auto;
+}
+.cg-model-details p {
+  margin: 10px 0;
+}
+.cg-model-details small {
+  font-size: 12px;
+}
+.cg-model-details .cg-link,
+.cg-model-details .cg-section h3 {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+@container (max-width: 520px) {
+  .cg-model-tools {
+    gap: 8px;
+  }
+  .cg-model-tools .cg-impact-count {
+    order: 1;
+    flex-basis: 100%;
+  }
+}

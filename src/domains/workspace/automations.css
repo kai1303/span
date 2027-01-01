@@ -92,20 +92,8 @@
   display: grid;
   place-items: center;
   background: color-mix(in srgb, currentColor 10%, transparent);
-  color: #acb2ff;
+  color: var(--nav-text);
   flex: none;
-}
-.auto-template:nth-child(1) .auto-icon {
-  color: #eab77c;
-}
-.auto-template:nth-child(3) .auto-icon {
-  color: #f2988d;
-}
-.auto-template:nth-child(4) .auto-icon {
-  color: #7ddac4;
-}
-.auto-template:nth-child(5) .auto-icon {
-  color: #8abaf8;
 }
 .auto-template .auto-icon svg {
   width: 17px;
@@ -225,9 +213,6 @@
   }
 }
 @media (max-width: 500px) {
-  .ds-modal-footer:has(.auto-enable) {
-    flex-wrap: wrap;
-  }
   .auto-enable {
     flex-basis: 100%;
   }
@@ -242,4 +227,151 @@
 
 .ic-key span[data-kind='preview']::before {
   border-top: 1.5px dashed #ad9bff;
+}
+
+.workflow-editor [id^='wf-']:focus-visible {
+  outline: 1px solid var(--accent);
+  outline-offset: 3px;
+  border-radius: 6px;
+}
+.workflow-editor .cm-node :is(img, svg) {
+  width: 16px;
+  height: 16px;
+  flex: none;
+}
+.workflow-editor .auto-settings .ds-trigger {
+  max-width: 100%;
+}
+.workflow-page > .auto-heading {
+  margin-bottom: 16px;
+}
+
+.auto-modes {
+  margin: 12px auto 18px;
+  font-size: 13px;
+  min-width: 0;
+}
+.auto-mode-bar,
+.auto-editor-bar,
+.auto-map-foot,
+.auto-editor-status {
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.auto-mode-bar {
+  margin-bottom: 14px;
+  scroll-margin-top: 16px;
+}
+.auto-mode-bar .ds-trigger {
+  max-width: min(100%, 320px);
+}
+.auto-editor-bar .auto-field {
+  flex: 1 1 220px;
+  white-space: nowrap;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.auto-editor-bar .auto-enable {
+  margin-right: 0;
+}
+.auto-editor-bar .ds-input {
+  min-width: 0;
+  flex: 1;
+}
+.workflow-editor,
+.auto-settings-panel {
+  display: grid;
+  gap: 14px;
+  grid-template-columns: minmax(0, 1fr);
+}
+.auto-map-frame {
+  overflow: hidden;
+  border: 1px solid var(--edge);
+  border-radius: 12px;
+}
+.auto-map-foot {
+  padding: 8px 12px;
+  justify-content: space-between;
+  border-top: 1px solid var(--edge);
+}
+.auto-map-foot small {
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
+.auto-editor-status {
+  min-height: 26px;
+}
+.auto-settings-panel {
+  padding: 14px 0;
+  border-top: 1px solid var(--edge);
+  min-width: 0;
+}
+.auto-modes .pub-body {
+  min-width: 0;
+}
+@container (max-width:590px) {
+  .auto-editor-bar .auto-field {
+    flex-basis: 100%;
+  }
+  .auto-editor-bar .auto-enable {
+    margin-right: auto;
+  }
+}
+.auto-history {
+  gap: 4px;
+  flex-wrap: wrap;
+}
+.auto-history svg {
+  height: 14px;
+  width: 14px;
+}
+.auto-versions,
+.auto-version-columns > div,
+.auto-compare-actions > div {
+  display: grid;
+  min-width: 0;
+  gap: 4px;
+}
+.auto-versions {
+  gap: 12px;
+  grid-template-columns: minmax(0, 1fr);
+}
+.auto-versions .line {
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.auto-compare-actions {
+  justify-content: space-between;
+}
+.auto-version-columns {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+.auto-version-columns .ds-trigger {
+  max-width: 100%;
+  justify-self: start;
+}
+.auto-version-row {
+  border-top: 1px solid var(--edge);
+  padding: 10px 0;
+  white-space: pre-wrap;
+  line-height: 1.5;
+}
+.auto-version-row[data-changed='true'] > small {
+  color: var(--accent);
+}
+.auto-version-row .auto-version-columns small {
+  display: none;
+}
+@container (max-width: 590px) {
+  .auto-version-columns {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 8px;
+  }
+  .auto-version-row .auto-version-columns small {
+    display: block;
+  }
 }

@@ -64,6 +64,7 @@ export function barTotal(values: Record<string, number>, series: BarData['series
 }
 
 export function BarReadout({
+  showValues = true,
   data,
   series,
   unit,
@@ -72,6 +73,7 @@ export function BarReadout({
   summary,
   percent,
 }: BarData & {
+  showValues?: boolean
   percent?: boolean
   unit: string
   hidden: string[]
@@ -93,10 +95,10 @@ export function BarReadout({
   }
   return (
     <div className="hm-legend" data-single={series.length === 1}>
-      <small aria-live="polite">{row?.label ?? 'Total'}</small>
+      {showValues && <small aria-live="polite">{row?.label ?? 'Total'}</small>}
       {series.map((s, i) => {
         const enabled = !hidden.includes(s.key)
-        const amount = (
+        const amount = showValues && (
           <motion.strong
             key={row?.label ?? 'total'}
             initial={reduced ? false : { opacity: 0.65 }}

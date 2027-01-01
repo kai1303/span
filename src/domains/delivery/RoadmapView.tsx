@@ -1,5 +1,7 @@
 import { useId, useMemo, useState } from 'react'
-import { CalendarRange, X } from 'lucide-react'
+import { X } from 'lucide-react'
+import { TwoToneIcon } from '../../design-system/TwoToneIcon'
+import { workspaceGlyphs } from '../../design-system/workspaceGlyphs'
 import { reviewDimensions } from './reviewDimensions'
 import { Button, Panel, useView, useViewMotion, EmptyState } from '../../design-system'
 import type { SummaryProps } from '../contracts'
@@ -66,7 +68,7 @@ export function Roadmap({ items, today, open, create }: SummaryProps) {
             ))}
             {!scheduled.length && (
               <EmptyState variant="page">
-                <CalendarRange />
+                <TwoToneIcon {...workspaceGlyphs.roadmap} size="auto" />
                 <h2>
                   {noMatch
                     ? 'No matching projects'

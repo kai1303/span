@@ -12,6 +12,35 @@ const cornerMotion = {
   exit: { opacity: 0, y: 10, scale: 0.975, transition: { duration: 0.15, ease: 'easeIn' } },
 } satisfies MotionProps
 
+// Resolve the preview bounds again on exit in case the reader or chat resized.
+// A uniform scale keeps diagram labels and lines in proportion throughout.
+function viewerMotion(origin: HTMLElement): MotionProps {
+  return {
+    initial: 'preview',
+    animate: 'expanded',
+    exit: 'preview',
+    variants: {
+      preview: () => {
+        const { left, top, width, height } = origin.getBoundingClientRect()
+        return {
+          x: left + width / 2 - window.innerWidth / 2,
+          y: top + height / 2 - window.innerHeight / 2,
+          scale: Math.min(width / window.innerWidth, height / window.innerHeight),
+          opacity: 0,
+          transition: { duration: 0.22, ease: [0.4, 0, 0.2, 1] },
+        }
+      },
+      expanded: {
+        x: 0,
+        y: 0,
+        scale: 1,
+        opacity: 1,
+        transition: { duration: 0.32, ease: [0.22, 0.8, 0.24, 1], opacity: { duration: 0.12 } },
+      },
+    },
+  }
+}
+
 type Props = {
   title: string
   onClose: () => void
@@ -19,7 +48,8 @@ type Props = {
   headerAction?: ReactNode
   side?: ReactNode
   footer?: ReactNode
-  size?: 'regular' | 'project' | 'command' | 'compact' | 'event' | 'drawer' | 'task' | 'corner'
+  size?: 'regular' | 'project' | 'command' | 'compact' | 'event' | 'drawer' | 'task' | 'corner' | 'viewer'
+  origin?: HTMLElement
   expanded?: boolean
   contentKey?: string
   describedBy?: string
@@ -36,6 +66,7 @@ export function Modal({
   size = 'regular',
   contentKey,
   describedBy,
+  origin,
   expanded,
   busy,
 }: Props) {
@@ -44,7 +75,8 @@ export function Modal({
   const ref = useRef<HTMLDialogElement>(null)
   const trigger = useRef<HTMLElement | null>(null)
   const { interactive, reduced, transition } = useControlMotion()
-  const closing = !useIsPresent() && corner
+  const present = useIsPresent()
+  const closing = !present && corner
   const dismiss = useEffectEvent(onClose)
   useLayoutEffect(() => {
     if (!corner || closing || busy) return
@@ -67,13 +99,19 @@ export function Modal({
     }
   }, [corner, closing, busy])
   const animation =
-    corner && !reduced
-      ? cornerMotion
-      : {
-          initial: reduced ? (false as const) : drawer ? { opacity: 0, x: 24 } : { opacity: 0, scale: 0.985 },
-          animate: { opacity: 1, scale: 1, ...(drawer ? { x: 0 } : {}) },
-          transition,
-        }
+    size === 'viewer' && origin && !reduced
+      ? viewerMotion(origin)
+      : corner && !reduced
+        ? cornerMotion
+        : {
+            initial: reduced
+              ? (false as const)
+              : drawer
+                ? { opacity: 0, x: 24 }
+                : { opacity: 0, scale: 0.985 },
+            animate: { opacity: 1, scale: 1, ...(drawer ? { x: 0 } : {}) },
+            transition,
+          }
   useLayoutEffect(() => {
     const dialog = ref.current!
     if (closing) {
@@ -112,6 +150,7 @@ export function Modal({
       aria-modal={corner ? false : undefined}
       className="ds-modal"
       data-size={size}
+      data-exiting={(size === 'viewer' && !present) || undefined}
       data-expanded={expanded || undefined}
       data-side={side ? true : undefined}
       aria-label={title}

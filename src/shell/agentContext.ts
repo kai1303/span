@@ -1,4 +1,6 @@
 import type { ReadingView } from '../readingView'
+import { recordGlyphs, workspaceGlyphs } from '../design-system/workspaceGlyphs.ts'
+import { navigationGlyphs } from './navigationGlyphs.ts'
 import { visibleKnowledge } from '../domains/workspace/knowledgeMap.ts'
 import { reportable } from '../domains/insights/privacy.ts'
 import { insightView } from '../domains/insights/view.ts'
@@ -13,6 +15,18 @@ import { names, type RecordItem } from '../workspace.ts'
 import { pagePath, routeFor, type Page } from './navigation.ts'
 
 export type AgentSource = {
+  projectKnowledge?: ReturnType<typeof import('../domains/workspace/knowledgeIndex').knowledgeIndex>
+  repositories?: import('../domains/workspace/knowledgeMap').RepositoryNode[]
+  development?: import('../domains/workspace/developmentGraph').Development
+  observationTime?: number
+  example?: boolean
+  monitoring?: import('../domains/operations/infrastructure').Topology
+  graphNode?: import('../domains/workspace/graphQuestion').QuestionNode & {
+    page: Page
+    monitoring: import('../domains/operations/infrastructure').Topology
+    now: number
+    example: boolean
+  }
   preferences?: import('../domains/workspace/learning.ts').Preferences
   briefing?: Pick<
     import('../domains/workspace/home/briefingInputs.ts').BriefingInputs,
@@ -39,6 +53,26 @@ export function readingSource(
   preview?: RecordItem,
 ): AgentSource {
   const { page, items } = route
+  // A node question is attached to the chosen point, even if the graph selection changes.
+  if (route.graphNode) {
+    const node = route.graphNode
+    const row = node.group
+      ? undefined
+      : visibleKnowledge(items).find((r) => r.id === node.id && r.kind !== 'person')
+    return {
+      ...route,
+      page: node.page,
+      item: row,
+      id: row?.id,
+      surface: 'details',
+      view: {
+        page: node.page.key,
+        layout: 'Graph',
+        rows: row ? [row] : [],
+        summary: { selectedNode: (row?.title || node.label).slice(0, 200) },
+      },
+    }
+  }
   if (preview && items.some((row) => row.id === preview.id)) {
     return {
       ...route,
@@ -62,7 +96,24 @@ export function readingSource(
   return { ...route, view: published }
 }
 
-export function agentContext({ page, id, item, view, surface }: AgentSource) {
+export function currentArticle({ page, view, role, example, id, item, graphNode }: AgentSource) {
+  if (!role || example || id || item || graphNode || page.key !== 'blogs' || view?.page !== 'blogs') return
+  return view.article?.id === page.blogArticle ? view.article : undefined
+}
+
+export function agentContext(source: AgentSource) {
+  const { page, id, item, items, view, surface, graphNode } = source
+  if (page.key === 'blogs' && page.blogArticle && !id && !graphNode) {
+    const article = currentArticle(source)
+    if (!article) return
+    return {
+      id: article.publisher,
+      title: article.title,
+      href: '#/blogs?article=' + encodeURIComponent(article.id),
+      glyph: workspaceGlyphs.blogs,
+      mention: article.title,
+    }
+  }
   // Local filters are not part of the URL, but they change what "these" refers to.
   const viewKey =
     view || surface || page.hiringView
@@ -75,17 +126,31 @@ export function agentContext({ page, id, item, view, surface }: AgentSource) {
           view?.selectedClaimId,
           view?.selectedConceptId,
           view?.trace,
+          graphNode?.id,
           page.onboardingId,
           page.offboardingId,
           page.hiringView,
         ])
       : undefined
+  if (graphNode) {
+    // Link to the profile without attaching its private fields to the question.
+    const person =
+      !graphNode.group && !item && items.find((row) => row.kind === 'person' && row.id === graphNode.id)
+    const path = item ? routeFor(item, page) : person ? memberPath(person.id, 'Overview', false) : 'knowledge'
+    return {
+      id: 'Knowledge',
+      title: item?.title || graphNode.label,
+      href: '#/' + path,
+      glyph: item ? recordGlyphs[item.kind] : workspaceGlyphs.knowledge,
+      viewKey,
+    }
+  }
   if (!id) {
     return {
       id: page.group,
       viewKey,
       title: view && view.layout !== page.label ? page.label + ' · ' + view.layout : page.label,
-      icon: page.icon,
+      glyph: navigationGlyphs[pagePath(page)],
       href: '#/' + pagePath(page) + (page.insightQuery ? '?' + page.insightQuery : ''),
       mention: page.label,
     }
@@ -97,6 +162,7 @@ export function agentContext({ page, id, item, view, surface }: AgentSource) {
   const title = item.title || 'Untitled ' + names[item.kind]
   return {
     id: identifier(item),
+    glyph: recordGlyphs[item.kind],
     viewKey,
     title: tab === 'Overview' ? title : title + ' · ' + tab,
     href: '#/' + path,
@@ -105,6 +171,7 @@ export function agentContext({ page, id, item, view, surface }: AgentSource) {
 
 export function scopedRows({ page, item, items, today, view }: AgentSource) {
   if (!item) {
+    if (page.key === 'blogs') return []
     if (view?.rows) {
       // Use only workspace records. A view can narrow and order them, never supply new data.
       const byId = new Map(items.map((row) => [row.id, row]))

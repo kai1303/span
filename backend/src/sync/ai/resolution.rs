@@ -2,7 +2,6 @@
 // name, or an inferred end date over the quoted statement.
 use super::{
     claims::Claim,
-    graph_schema,
     ontology::{Ontology, KINDS},
     temporal::Period,
 };
@@ -84,14 +83,14 @@ impl Fact {
     fn new(o: &Ontology, c: &Claim) -> Self {
         let p = o.effective(c);
         let period = Period::read(&c.quote);
-        let id = p.and_then(graph_schema::resolve).map(|r| r.id.as_str());
+        let id = p.and_then(|p| o.schema().resolve(p)).map(|r| r.id.as_str());
         let endpoint = |kind: &str, s: &str| (kind.to_owned(), key(kind, s));
         Self {
             from: endpoint(p.map_or("", |p| &p.from), &c.subject),
             to: endpoint(p.map_or("", |p| &p.to), &c.object),
             predicate: json!([c.relation, p]).to_string(),
             alias: id == Some("alsoKnownAs"),
-            exclusive: c.single_target() || id == Some("partOf"),
+            exclusive: c.single_target() || matches!(id, Some("partOf" | "mergedAs")),
             enabled: period.is_some() && o.enabled(c),
             period: period.unwrap_or_default(),
         }

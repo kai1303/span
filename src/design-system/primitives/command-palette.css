@@ -89,6 +89,9 @@
 .ds-command-caption {
   color: var(--overlay-muted);
 }
+.ds-command-list [aria-selected='false'] > .ds-two-tone {
+  color: var(--nav-text);
+}
 .ds-command-list .ds-keys,
 .ds-command-caption {
   flex: none;

@@ -384,7 +384,7 @@ await isolatedWorkspace(async () => {
     await tab('Insights')
     const flow = page.getByRole('group', { name: 'Candidate flow' })
     await expect(flow).toBeVisible()
-    const icons = flow.locator('.ds-process-step svg')
+    const icons = flow.locator('.ds-process-step > svg')
     await expect(icons).toHaveCount(8)
     assert.equal(
       await icons.evaluateAll((nodes) => new Set(nodes.map((el) => getComputedStyle(el).color)).size),

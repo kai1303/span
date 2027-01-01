@@ -1,3 +1,5 @@
+import { TwoToneIcon } from './TwoToneIcon'
+import { recordGlyphs } from './workspaceGlyphs'
 import { useState, lazy, Suspense } from 'react'
 import { HsvColorPicker, HexColorInput, type HsvColor } from 'react-colorful'
 import { colord } from 'colord'
@@ -103,7 +105,7 @@ import {
   Telescope,
   type LucideIcon,
 } from 'lucide-react'
-import { Button, Input, Popover, Switcher, Tooltip } from './primitives'
+import { LoadingIndicator, Button, Input, Popover, Switcher, Tooltip } from './primitives'
 import type { RecordItem } from '../workspace'
 import './project-icon.css'
 
@@ -211,6 +213,7 @@ const icons: Record<string, LucideIcon> = {
 type IconFields = Pick<RecordItem, 'projectIcon' | 'projectColor'>
 const defaultColor = '#8586ed'
 export function ProjectIcon({ item }: { item: IconFields }) {
+  if (!item.projectIcon && !item.projectColor) return <TwoToneIcon {...recordGlyphs.project} size={16} />
   const name = item.projectIcon || 'Box'
   const Icon = Object.hasOwn(icons, name) ? icons[name] : Box
   return (
@@ -333,7 +336,7 @@ export function ProjectIconPicker({
             />
             <div key={q} className="pc-grid" style={{ color }}>
               {emoji ? (
-                <Suspense fallback={<small>Loading…</small>}>
+                <Suspense fallback={<LoadingIndicator block label="Loading emojis" />}>
                   <EmojiList q={q} select={select} />
                 </Suspense>
               ) : (

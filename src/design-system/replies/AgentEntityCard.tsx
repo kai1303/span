@@ -1,3 +1,4 @@
+import { TwoToneIcon, type TwoToneGlyph } from '../TwoToneIcon'
 import { createContext, useContext, useState, type ComponentProps, type ReactNode } from 'react'
 import { ArrowUpRight, ChevronDown, FileText, type LucideIcon } from 'lucide-react'
 import { Button, Collapse, Initials, Pill, TooltipLink } from '../primitives'
@@ -10,6 +11,7 @@ export type AgentEntity = {
   label: string
   fields?: [string, string][]
   icon?: LucideIcon
+  glyph?: TwoToneGlyph
   avatar?: boolean
   status?: string
   tone?: ComponentProps<typeof Pill>['tone']
@@ -50,7 +52,13 @@ export function AgentEntityCard({ entity, children }: { entity: AgentEntity; chi
       }
     >
       <span className="ar-entity-icon" aria-hidden>
-        {entity.avatar ? <Initials name={entity.title} /> : <Icon />}
+        {entity.avatar ? (
+          <Initials name={entity.title} />
+        ) : entity.glyph ? (
+          <TwoToneIcon {...entity.glyph} size={16} />
+        ) : (
+          <Icon />
+        )}
       </span>
       {children ?? entity.title}
     </TooltipLink>

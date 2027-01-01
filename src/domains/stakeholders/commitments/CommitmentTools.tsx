@@ -1,5 +1,5 @@
-import { CalendarDays, Columns3, List, SlidersHorizontal, X } from 'lucide-react'
-import { Select, Switcher, ViewTabs, SearchField, Tooltip } from '../../../design-system'
+import { SlidersHorizontal, X } from 'lucide-react'
+import { LayoutIcon, Select, Switcher, ViewTabs, SearchField, Tooltip } from '../../../design-system'
 import { stages, type RecordItem } from '../../../workspace'
 import {
   layouts,
@@ -25,7 +25,7 @@ type Props = {
   toggle: () => void
   reset?: () => void
 }
-const icons = { List: <List />, Board: <Columns3 />, Calendar: <CalendarDays /> }
+
 export function CommitmentTools({
   index,
   filters,
@@ -109,7 +109,7 @@ export function CommitmentTools({
           panelId={panelId}
           value={layout}
           onChange={show}
-          icon={(name) => icons[name]}
+          icon={(name) => <LayoutIcon name={name} />}
         />
       </div>
     </>
